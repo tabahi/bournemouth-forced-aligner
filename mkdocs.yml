@@ -98,4 +98,5 @@ nav:
       - Evaluation: evaluation.md
       - Evaluation methods: evaluation-methods.md
   - Developer guide: developer-guide.md
+  - Windows Setup & Troubleshooting: windows-trouble.md
   - Changelog: https://github.com/speech-industry/bournemouth-forced-aligner/blob/main/CHANGELOG.md
