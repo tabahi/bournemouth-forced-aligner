@@ -8,14 +8,49 @@
 // Entries BFA marks `inserted` (the SIL / noise it labels where the text has no phone: before the
 // first word, after the last, at pauses between words) belong to NO word: their `_w` is null,
 // they keep `target_seq_idx` -1, and they are left out of the target lists and `words_ts`.
+// A `breath` entry is one of them: a stretch of a pause the VAD (huffvad) heard as breath, with
+// `auto: "breath"`, labels "breath", the model's `noise` id, and confidence = mean P(breath).
 //
 // After every edit `rebuildSegment` regenerates what BFA derives from `phoneme_ts`: the id,
 // group, IPA, word and tone/stress/length lists, `words_ts`, and each phone's confidence (the
 // peak posterior of its id over its own frames, as `utils._calculate_confidences` computes it).
 
-import { peakProbs } from "./api.js";
+import { peakProbs, prob } from "./api.js";
 
 export const MIN_PHONE_MS = 5;      // one model frame
+
+/** The VAD's classes, in the order of its probabilities (`analysis.segments[i].vad`). */
+export const VAD = [
+  { name: "speech", css: "--vad-speech" },
+  { name: "silence", css: null },
+  { name: "breath", css: "--vad-breath" },          // huffvad's `human`: breath, body noise
+  { name: "other noise", css: "--vad-noise" },      // huffvad's `nonhuman`: clicks, bumps
+];
+const VAD_BREATH = 2;
+
+export const BREATH = "breath";
+
+/** A breath entry (from the VAD, or one the annotator marked). */
+export function isBreath(p) {
+  return !!p && (p.auto === BREATH || p.phoneme_label === BREATH);
+}
+
+/** The id a breath entry carries: the model's `noise` class, else SIL. */
+export function breathId(inv) {
+  const i = inv.tokens.indexOf("noise");
+  return i >= 0 && i !== inv.pad_id ? i : inv.sil_id;
+}
+
+/** Mean probability of VAD class c over frames [f0, f1) of a segment's analysis, or null. */
+export function meanVad(an, f0, f1, c) {
+  if (!an || !an.vad) return null;
+  const T = an.vad.shape[0];
+  f0 = Math.max(0, Math.min(f0, T - 1));
+  f1 = Math.max(f0 + 1, Math.min(f1, T));
+  let s = 0;
+  for (let f = f0; f < f1; f++) s += prob(an.vad, f, c);
+  return s / (f1 - f0);
+}
 const SHARED_EPS_MS = 0.5;          // edges closer than this are one boundary
 
 // ---------------------------------------------------------------------------------------------
@@ -144,6 +179,18 @@ export function rebuildSegment(clip, si) {
       p.inserted = true;
       p.index = -1;
       p.target_seq_idx = -1;
+      if (isBreath(p)) {
+        // Mean P(breath) from the VAD, as BFA computes it; kept as it is without the VAD.
+        p.phoneme_label = p.ipa_label = BREATH;
+        p.auto = BREATH;
+        if (an) {
+          const [f0, f1] = frameSpan(an, p.start_ms, p.end_ms);
+          const v = meanVad(an, f0, f1, VAD_BREATH);
+          if (v !== null) p.confidence = v;
+        }
+        for (const k of ["tone", "stress", "length"]) if (p[k] === undefined) p[k] = 0;
+        return;
+      }
       p.phoneme_label = inv.tokens[p.phoneme_id] ?? p.phoneme_label;
       // Peak SIL posterior, for noise too: no model predicts its `noise` class.
       if (an) {
@@ -245,10 +292,23 @@ export function setTimes(clip, si, j, startMs, endMs) {
 
 export function relabel(clip, si, j, id) {
   const p = clip.vs.segments[si].phoneme_ts[j];
+  if (isBreath(p)) delete p.auto;
   p.phoneme_id = id;
-  p.ipa_label = clip.inventory.tokens[id];
+  p.phoneme_label = p.ipa_label = clip.inventory.tokens[id];
   mark(p);
   rebuildSegment(clip, si);
+}
+
+/** Mark an inserted entry (no word) as breath. False for one of the text's phonemes. */
+export function markBreath(clip, si, j) {
+  const p = clip.vs.segments[si].phoneme_ts[j];
+  if (p._w !== null) return false;
+  p.phoneme_id = breathId(clip.inventory);
+  p.phoneme_label = p.ipa_label = BREATH;
+  p.auto = BREATH;
+  mark(p);
+  rebuildSegment(clip, si);
+  return true;
 }
 
 export function setTone(clip, si, j, tone) {
@@ -260,6 +320,10 @@ export function setTone(clip, si, j, tone) {
 export function setWord(clip, si, j, w) {
   const p = clip.vs.segments[si].phoneme_ts[j];
   p._w = w; mark(p);
+  if (w !== null && isBreath(p)) {            // into a word: an ordinary phoneme from now on
+    delete p.auto;
+    p.phoneme_label = p.ipa_label = clip.inventory.tokens[p.phoneme_id];
+  }
   rebuildSegment(clip, si);
 }
 

@@ -79,10 +79,15 @@ jobs:
           balign --help > /dev/null
           python - <<'PY'
           import bournemouth_aligner
+          import torch
+          from bournemouth_aligner import huffvad
           from bournemouth_aligner.web_interface.server import create_app
 
           print("Testing", bournemouth_aligner.__file__)
           assert "site-packages" in bournemouth_aligner.__file__
+          vad = huffvad.frame_logprobs(torch.zeros(huffvad.SR))
+          assert vad.shape == (huffvad.SR // huffvad.HOP, 4)
+          assert bool(torch.isfinite(vad).all())
           client = create_app(device="cpu").test_client()
           assert client.get("/").status_code == 200
           demo = client.get(client.get("/api/info").get_json()["demo"]["audio"])

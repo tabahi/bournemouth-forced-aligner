@@ -32,7 +32,17 @@ def example_audio_file_processing():
     ]
 
 
-    extractor = BFA(model_name=model_name, lang='en-us', duration_max=10, device='cpu')
+    # The VAD switches (all but breath on by default): vad (master), vad_noise (keep phones off
+    # breath, clicks and other non-speech), vad_trails (phone ends run on over a soft tail at a
+    # pause), vad_breath (label breath in pauses). Their strengths are decoder settings: here
+    # trailing edges may grow by at most 200 ms instead of 500, and a breath must last 300 ms.
+    extractor = BFA(model_name=model_name, lang='en-us', duration_max=10, device='cpu',
+                    vad=True, vad_noise=True, vad_trails=True, vad_breath=True,
+                    decoder={"vad_trail_ms": 200, "vad_breath_min_ms": 300})
+    print("VAD:", extractor.vad_settings())
+    # The switches can change between calls without reloading the model:
+    # extractor.set_vad(breath=False)      # stop labelling breath
+    # extractor.set_vad(False)             # no VAD at all
 
 
 
@@ -54,6 +64,14 @@ def example_audio_file_processing():
     
         if timestamps_dict and paths.get("txg"):
             extractor.convert_to_textgrid(timestamps_dict, paths["txg"], include_confidence=False)
+
+        # What the text does not cover is filled in (`fill_nonspeech`, on by default): `SIL`,
+        # `noise` and, with vad_breath, `breath` entries, all `inserted: True` and in no word.
+        for seg in (timestamps_dict or {}).get("segments", []):
+            for e in seg["phoneme_ts"]:
+                if e.get("inserted"):
+                    kind = "breath" if e.get("auto") == "breath" else e["phoneme_label"]
+                    print(f"  {kind:6s} {e['start_ms']:8.1f} - {e['end_ms']:8.1f} ms")
 
 
 

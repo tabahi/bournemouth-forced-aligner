@@ -63,6 +63,7 @@ import torch.nn.functional as F
 
 NEG = -1e9
 SIL_CLASS = 0
+VAD_CAP = 8.0         # nats: the most one frame of the VAD term can cost a phone
 
 
 @contextlib.contextmanager
@@ -274,10 +275,10 @@ def shape_emissions(log_probs, input_lens, class_prior_norm=True, prior_scale=1.
                     sil_class=SIL_CLASS, energy=None, energy_mask=None, energy_weight=0.0,
                     energy_db=25.0, filler_penalty=None, filler_db=25.0, clicks=None,
                     click_penalty=10.0, voicing=None, voicing_weight=0.0,
-                    voicing_threshold=0.4):
+                    voicing_threshold=0.4, vad=None, vad_weight=0.0, vad_threshold=0.0):
     '''
     The per-frame, per-class scores the DP adds up: the posteriors after the prior, the
-    energy term and the filler. [B, T, C] float.
+    energy term, the filler and the VAD term. [B, T, C] float.
 
     energy: [B, T] frame level in dB relative to the clip's speech level (its p95), or None.
         With `energy_weight`, class c loses `energy_weight` nats per 10 dB the frame lies
@@ -301,6 +302,12 @@ def shape_emissions(log_probs, input_lens, class_prior_norm=True, prior_scale=1.
         out as SIL most of the time and as some phone (s, h, t, i ...) the rest. On a quiet
         frame this lets the non-speech states take it whatever the model calls it, at a price,
         instead of a phone of the text stretching over it.
+    vad: [B, T] log P(not speech) - log P(speech) per frame from `huffvad` (0 past a clip's
+        end), or None. With `vad_weight`, every class but SIL loses
+        `vad_weight * clamp(vad - vad_threshold, 0, 8)` nats on the frame: a noise (click,
+        bump, breath) the VAD calls non-speech no longer pulls a phone onto it. When the VAD
+        is unsure or says speech, nothing changes, so in heavy noise, where it calls most
+        frames speech, the term falls back to off.
     '''
     lp = log_probs.float()
     if class_prior_norm:
@@ -337,6 +344,14 @@ def shape_emissions(log_probs, input_lens, class_prior_norm=True, prior_scale=1.
         best = lp.max(-1).values
         sil = torch.where(ck, torch.maximum(lp[..., sil_class], best), lp[..., sil_class])
         lp = lp - ck[..., None].to(lp.dtype) * float(click_penalty)
+        lp[..., sil_class] = sil
+    if vad is not None and float(vad_weight) != 0.0:
+        v = torch.zeros(lp.shape[:2], dtype=lp.dtype, device=lp.device)
+        n = min(t, vad.shape[1])
+        v[:, :n] = vad[:, :n].to(device=lp.device, dtype=lp.dtype)
+        pen = (v - float(vad_threshold)).clamp(0.0, VAD_CAP) * float(vad_weight)
+        sil = lp[..., sil_class].clone()
+        lp = lp - pen[..., None]
         lp[..., sil_class] = sil
     return lp
 
@@ -430,7 +445,7 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
                   opt_head=None, opt_tail=None, class_prior_norm=True, soft_frames=4,
                   soft_cost=1.0, sil_skippable=True, sil_class=SIL_CLASS, onset_bonus=None,
                   bonus_weight=0.0, inserted=None, entry_frames=None, sil_bonus=True,
-                  emissions=None, entry_cost=None):
+                  emissions=None, entry_cost=None, end_ok=None):
     '''
     Monotonic forced alignment of `ext_targets` onto the frames. See the module docstring for
     the topology and the scoring.
@@ -447,6 +462,9 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
         entry_cost: [B, S] nats charged for visiting each position (e.g. a word-boundary SIL)
         emissions: [B, T, C] scores to use instead of the (prior-normalised) log_probs,
             from `shape_emissions`
+        end_ok: [B, S] bool, or None. The path may END at any flagged position (the
+            best-scoring one) instead of at the last; `longform.py` uses it to decode a window
+            of a long recording with more text than the window holds. None: the usual end.
     Returns:
         phone_idx [B, T] long: index into ext_targets for each frame (garbage past input_lens)
         feasible [B] bool: False where the clip cannot hold the mandatory frames, in which case
@@ -545,6 +563,9 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
         use_alt = skippable[rows, last] & (last > 0) & (exit_v[rows, alt] > exit_v[rows, last])
         p = torch.where(use_alt, alt, p)
     j = exit_j[rows, p]
+    if end_ok is not None:
+        p = torch.where(end_ok.to(device), exit_v, NEGT).argmax(1)
+        j = exit_j[rows, p]
 
     phone_idx = torch.zeros(b, t_max, dtype=torch.long, device=device)
     for t in range(t_max - 1, -1, -1):
@@ -584,9 +605,15 @@ def path_to_onsets(phone_idx, input_lens, n_positions):
     device = phone_idx.device
     frame_ok = torch.arange(t_max, device=device)[None, :] < input_lens[:, None]
     # Frames past the clip are parked above every position so they are never counted.
-    pi = torch.where(frame_ok, phone_idx, torch.full_like(phone_idx, n_positions + 1))
-    cols = torch.arange(n_positions + 1, device=device)[None, None, :]
-    return (pi[:, :, None] < cols).sum(dim=1)
+    pi = torch.where(frame_ok, phone_idx, torch.full_like(phone_idx, n_positions))
+    # onsets[i] is the number of frames on a position below i. Counting the frames on each
+    # position and summing up to i takes B x (T + S) memory. Comparing every frame with every
+    # position takes B x T x S: 8.5 GB for a 585 s clip. Bin 0 is for anything below position 0,
+    # the last bin for anything that is never counted.
+    bins = pi.clamp(min=-1, max=n_positions) + 1
+    counts = torch.zeros(b, n_positions + 2, dtype=torch.long, device=device)
+    counts.scatter_add_(1, bins, torch.ones_like(bins))
+    return counts.cumsum(dim=1)[:, :n_positions + 1]
 
 
 # ----------------------------------------------------------------------------- readout
@@ -674,7 +701,8 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
                 word_sil_frames=4, word_sil_cost=0.0, sil_bonus=True, energy=None, energy_mask=None,
                 energy_weight=0.0, energy_db=25.0, filler_penalty=None, filler_db=25.0,
                 clicks=None, click_penalty=10.0, voicing=None, voicing_weight=0.0,
-                voicing_threshold=0.4):
+                voicing_threshold=0.4, vad=None, vad_weight=0.0, vad_threshold=0.0,
+                window=None, break_conf=None, frame_rate=200.0):
     '''
     Force-align a whole batch.
 
@@ -695,8 +723,12 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
             `word_sil_cost` the nats a visit costs.
         sil_bonus: False = entering a SIL collects no onset bonus.
         energy, energy_mask, energy_weight, energy_db, filler_penalty, filler_db, clicks,
-            click_penalty: see `shape_emissions`. `energy` is [B, T], dB relative to each
+            click_penalty, vad, vad_weight, vad_threshold: see `shape_emissions`. `energy` is [B, T], dB relative to each
             clip's speech level; `clicks` [B, T] bool.
+        window, break_conf, frame_rate: a clip longer than `window` frames is decoded in
+            windows of at most that many frames, cut in silences whose neighbours have a mean
+            confidence >= `break_conf` (`longform.py`); `frame_rate` is frames per second.
+            It needs `sil_after` (the word boundaries). None: every clip in one pass.
     Returns:
         A list of B dicts, each with
             `phones`     the extended sequence (the optional SILs included),
@@ -739,7 +771,9 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
         filler_penalty=filler_penalty, filler_db=filler_db,
         clicks=None if clicks is None else clicks.to(device), click_penalty=click_penalty,
         voicing=None if voicing is None else voicing.to(device),
-        voicing_weight=voicing_weight, voicing_threshold=voicing_threshold)
+        voicing_weight=voicing_weight, voicing_threshold=voicing_threshold,
+        vad=None if vad is None else vad.to(device), vad_weight=vad_weight,
+        vad_threshold=vad_threshold)
 
     # How many positions the path is obliged to visit, per clip - a skippable SIL is not one.
     pos = torch.arange(ext.shape[1], device=device)[None, :]
@@ -761,6 +795,16 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
     lp_cpu = log_probs.detach().float().cpu() if sub_frame else None
     ext_cpu, ext_lens_cpu, src_cpu = ext.cpu(), ext_lens.cpu(), src.cpu()
     spec_lens_cpu = spectral_lens.cpu()
+
+    if window:
+        groups = _align_long_clips(
+            out, groups, window, break_conf, frame_rate, log_probs, emissions, onset_bonus, tg,
+            seq_lens, spectral_lens, sil_after, sub_frame,
+            dict(min_frames=min_frames, soft_frames=soft_frames, soft_cost=soft_cost,
+                 sil_skippable=sil_skippable, sil_class=sil_class,
+                 class_prior_norm=class_prior_norm, bonus_weight=bonus_weight,
+                 sil_bonus=sil_bonus, word_sil_frames=word_sil_frames,
+                 word_sil_cost=word_sil_cost))
 
     for (mf, sf), ids in groups.items():
         sel = torch.tensor(ids, device=device)
@@ -800,3 +844,42 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
                 'n_frames': n_frames,
             }
     return out
+
+
+def _align_long_clips(out, groups, window, break_conf, frame_rate, log_probs, emissions,
+                      onset_bonus, tg, seq_lens, spectral_lens, sil_after, sub_frame, kw):
+    """
+    `align_batch`'s hook for long clips: decode every clip longer than `window` frames with
+    `longform.align_long`, fill its entry of `out`, and return `groups` without it.
+    """
+    long_ids = [i for i in range(log_probs.shape[0]) if int(spectral_lens[i]) > window]
+    if not long_ids:
+        return groups
+    if sil_after is None:
+        import warnings
+        warnings.warn("a clip is longer than the window, but no word boundaries were given "
+                      "(sil_after): decoding it in one pass")
+        return groups
+    from .longform import _Clip, align_long
+    for i in long_ids:
+        n_frames, n_ext = int(spectral_lens[i]), int(tg['ext_lens'][i])
+        lp = log_probs[i, :n_frames].detach().float().cpu()
+        ext = tg['ext'][i, :n_ext].cpu()
+        clip = _Clip(lp, emissions[i, :n_frames].cpu(),
+                     None if onset_bonus is None else onset_bonus[i, :n_frames].cpu(),
+                     ext, tg['src'][i, :n_ext].cpu(), tg['inserted'][i, :n_ext].cpu(),
+                     tg['word_sil'][i, :n_ext].cpu(), tg['opt_head'][i].cpu(),
+                     tg['opt_tail'][i].cpu(), sil_after[i, :int(seq_lens[i])].cpu().bool(), kw)
+        res = align_long(clip, int(window), float(break_conf), float(frame_rate))
+        if res is None or n_ext == 0:
+            continue
+        on = res['onsets']
+        if sub_frame:
+            place = [float(v) for v in refine_onsets(lp, ext, on)]
+        else:
+            place = [float(v) for v in on[:n_ext]]
+        out[i] = {'phones': ext.tolist(), 'target_idx': tg['src'][i, :n_ext].tolist(),
+                  'onsets': place, 'used': res['used'], 'n_frames': n_frames,
+                  'breaks': res['breaks']}
+    return {key: [i for i in ids if i not in long_ids] for key, ids in groups.items()
+            if any(i not in long_ids for i in ids)}

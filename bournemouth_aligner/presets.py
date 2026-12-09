@@ -144,11 +144,46 @@ _NONSPEECH_DEFAULTS = {
     "voicing_weight": 0.5, "voicing_threshold": 0.4,
     "click_penalty": None, "click_max_level_db": 10.0,
 }
+# Long recordings (2.2, segmental/longform.py). A segment longer than `long_window_s` is decoded
+# in windows of at most that long, cut only in a silence between words; shorter ones are
+# decoded in one pass as before. 300 s keeps a decode within about 2.1 GB (CUPE-3-en) and 3.7 GB
+# (mbfa-latin) of RAM, for machines with 8 GB in all. None decodes every segment in one pass.
+#   long_window_s              the window limit, seconds
+#   break_conf                 a silence is a trusted place to cut when the mean confidence (peak
+#                              posterior) of the 10 phones on each side is at least this. Per
+#                              model family, because the two are not on one scale; fitted on
+#                              YouTube vlogs with CUPE-3-en and mbfa-latin (paln-for-bfa22.md)
+_LONG_DEFAULTS = {"long_window_s": 300.0}
+# The VAD (2.2, `bournemouth_aligner.huffvad`): a small packaged frame classifier for speech /
+# silence / breath / other noise. Switched with BFA(vad=, vad_noise=, vad_trails=, vad_breath=);
+# a switch that is off sets its strength here to 0.
+#   vad_noise_weight           every class but SIL loses this many nats per nat of confidence
+#                              the VAD has that a frame is not speech (`shape_emissions`), so a
+#                              click or a breath no longer pulls a phone onto it. 0 = off, and
+#                              the VAD is not run unless another vad_* setting needs it
+#   vad_noise_threshold        the log odds of non-speech above which the term starts
+#   vad_trail_ms              after decoding, a text phone that ends at a pause may grow over
+#                              frames the VAD calls speech, up to this long (0 = off). Only
+#                              where that speech stops inside the pause, so a pause the VAD
+#                              hears as speech all the way (babble, music) is left alone;
+#                              the end of the segment counts as such a stop.
+#                              Onsets never move
+#   vad_trail_threshold       the log odds of speech a frame needs to count for that
+#   vad_breath                 label `breath` the stretches of a pause the VAD calls breath
+#                              (after decoding; the text's phones are never moved). Set by
+#                              BFA(vad_breath=...) / set_vad(), not through decoder=
+#   vad_breath_prob            how sure the VAD must be (its top class, at least this likely)
+#   vad_breath_min_ms          and for how long
+_VAD_DEFAULTS = {
+    "vad_noise_weight": 2.0, "vad_noise_threshold": 0.0,
+    "vad_trail_ms": 500.0, "vad_trail_threshold": 2.0,
+    "vad_breath": False, "vad_breath_prob": 0.7, "vad_breath_min_ms": 200.0,
+}
 DECODER_DEFAULTS = {
     "ph66": {"boundary_bonus_weight": 15.0, "boundary_contrast_frames": 33,
-             **_NONSPEECH_DEFAULTS},
+             **_NONSPEECH_DEFAULTS, **_LONG_DEFAULTS, **_VAD_DEFAULTS, "break_conf": 0.558},
     "std": {"boundary_bonus_weight": 15.0, "boundary_contrast_frames": 33,
-            **_NONSPEECH_DEFAULTS},
+            **_NONSPEECH_DEFAULTS, **_LONG_DEFAULTS, **_VAD_DEFAULTS, "break_conf": 0.281},
 }
 
 

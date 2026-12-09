@@ -1,10 +1,12 @@
 // The editor canvas: spectrogram or waveform, segment / phoneme / word tiers, a time ruler,
 // boundary dragging, selection, zoom and scroll. Plus the overview strip under it.
 
-import { segmentEdges, edgeLimits, gapAt, wordPhones } from "./model.js";
+import { segmentEdges, edgeLimits, gapAt, wordPhones, isBreath, VAD } from "./model.js";
+import { prob } from "./api.js";
 import { peaks as computePeaks } from "./audio.js";
 
 const RULER_H = 18, SEG_H = 18, PH_H = 42, WORD_H = 28, GAP = 2;
+const VAD_H = 10;         // the VAD strip under the spectrogram, when shown
 const EDGE_GRAB_PX = 5;
 const TILE_W = 4096;
 
@@ -60,6 +62,7 @@ export class Editor {
     this._tiles = null; this._tilesFor = null;
     this._peaks = null; this._peaksFor = null;
     this._raf = 0;
+    this.showVad = true;          // the VAD strip, when the clip's analysis has the VAD
 
     new ResizeObserver(() => this.draw()).observe(canvas);
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.draw());
@@ -152,13 +155,21 @@ export class Editor {
 
   // ------------------------------------------------------------------ geometry
 
+  /** Whether the VAD strip is drawn: switched on, and the clip's analysis has the VAD. */
+  hasVad() {
+    const an = this.clip && this.clip.analysis;
+    return !!(this.showVad && an && an.segments.some((s) => s && s.vad));
+  }
+
   rows() {
     const h = this.cv.clientHeight;
-    const main = h - RULER_H - SEG_H - PH_H - WORD_H - 4 * GAP;
+    const vadH = this.hasVad() ? VAD_H : 0;
+    const main = h - RULER_H - SEG_H - PH_H - WORD_H - 4 * GAP - (vadH ? vadH + GAP : 0);
     let y = 0;
     const r = {};
     r.ruler = [y, RULER_H]; y += RULER_H + GAP;
     r.main = [y, main]; y += main + GAP;
+    r.vad = [y, vadH]; if (vadH) y += vadH + GAP;
     r.seg = [y, SEG_H]; y += SEG_H + GAP;
     r.ph = [y, PH_H]; y += PH_H + GAP;
     r.word = [y, WORD_H];
@@ -170,7 +181,8 @@ export class Editor {
 
   rowAt(y) {
     const r = this.rows();
-    for (const k of ["ruler", "main", "seg", "ph", "word"]) {
+    for (const k of ["ruler", "main", "vad", "seg", "ph", "word"]) {
+      if (!r[k][1]) continue;
       if (y >= r[k][0] && y < r[k][0] + r[k][1] + GAP) return k;
     }
     return null;
@@ -211,6 +223,13 @@ export class Editor {
       const seg = vs.segments[si];
       if (t < seg.start || t > seg.end) continue;
       if (row === "seg") return { row, t, sel: { type: "segment", si } };
+      if (row === "vad") {
+        const an = this.clip.analysis && this.clip.analysis.segments[si];
+        if (!an || !an.vad) return { row, t };
+        const f = Math.floor((tm - an.start_sec * 1000) / an.ms_per_frame);
+        if (f < 0 || f >= an.vad.shape[0]) return { row, t };
+        return { row, t, vad: { si, f, p: VAD.map((_, c) => prob(an.vad, f, c)) } };
+      }
       if (row === "ph") {
         const j = seg.phoneme_ts.findIndex((p) => tm >= p.start_ms && tm < p.end_ms);
         if (j >= 0) return { row, t, sel: { type: "phoneme", si, j } };
@@ -237,14 +256,14 @@ export class Editor {
     const [x, y] = this._pos(e);
     const row = this.rowAt(y);
     this.cv.setPointerCapture(e.pointerId);
-    if (row !== "ruler" && row !== "seg") {
+    if (row !== "ruler" && row !== "seg" && row !== "vad") {
       const near = this.edgeAt(x, row);
       if (near) {
         this.drag = { kind: "edge", ...near, moved: false };
         return;
       }
     }
-    if (row === "main" || row === "ruler") {
+    if (row === "main" || row === "ruler" || row === "vad") {
       this.drag = { kind: "range", t0: this.t(x), x0: x, moved: false };
       return;
     }
@@ -271,8 +290,8 @@ export class Editor {
       return;
     }
     const row = this.rowAt(y);
-    const near = (row !== "ruler" && row !== "seg") ? this.edgeAt(x, row) : null;
-    this.cv.style.cursor = near ? "col-resize" : (row === "main" ? "crosshair" : "default");
+    const near = (row !== "ruler" && row !== "seg" && row !== "vad") ? this.edgeAt(x, row) : null;
+    this.cv.style.cursor = near ? "col-resize" : (row === "main" || row === "vad" ? "crosshair" : "default");
     if ((near && near.edge.t) !== (this.hoverEdge && this.hoverEdge.edge.t)) {
       this.hoverEdge = near;
       this.draw();
@@ -397,6 +416,8 @@ export class Editor {
       bg: cssVar("--card"), text: cssVar("--text"), muted: cssVar("--muted"),
       border: cssVar("--border"), accent: cssVar("--accent"), sel: cssVar("--sel"),
       a: cssVar("--tier-a"), b: cssVar("--tier-b"), edited: cssVar("--edited"),
+      breath: cssVar("--breath"), nonspeech: cssVar("--nonspeech"),
+      vad: VAD.map((v) => (v.css ? cssVar(v.css) : "")),
     };
     g.fillStyle = col.bg;
     g.fillRect(0, 0, W, H);
@@ -525,9 +546,40 @@ export class Editor {
     }
   }
 
+  /**
+   * The VAD strip of one segment: each pixel column coloured by the VAD's most likely class at
+   * that time, its strength by that class's probability. Silence is left blank.
+   */
+  _drawVad(g, R, si, col) {
+    const an = this.clip.analysis && this.clip.analysis.segments[si];
+    if (!R.vad[1] || !an || !an.vad) return;
+    const W = this.cv.clientWidth;
+    const T = an.vad.shape[0], C = an.vad.shape[1];
+    const off = an.start_sec * 1000, mpf = an.ms_per_frame;
+    const [y, h] = R.vad;
+    const px0 = Math.max(0, Math.floor(this.x(off / 1000)));
+    const px1 = Math.min(W, Math.ceil(this.x((off + T * mpf) / 1000)));
+    g.save();
+    for (let px = px0; px < px1; px++) {
+      // the frames under this pixel column; the most likely class of their mean
+      const f0 = Math.max(0, Math.floor((this.t(px) * 1000 - off) / mpf));
+      const f1 = Math.min(T, Math.max(f0 + 1, Math.ceil((this.t(px + 1) * 1000 - off) / mpf)));
+      const m = new Float32Array(C);
+      for (let f = f0; f < f1; f++) for (let c = 0; c < C; c++) m[c] += prob(an.vad, f, c);
+      let best = 0;
+      for (let c = 1; c < C; c++) if (m[c] > m[best]) best = c;
+      if (!col.vad[best]) continue;
+      g.globalAlpha = Math.min(1, m[best] / (f1 - f0));
+      g.fillStyle = col.vad[best];
+      g.fillRect(px, y, 1, h);
+    }
+    g.restore();
+  }
+
   _drawSegment(g, R, seg, si, col) {
     const W = this.cv.clientWidth;
     const sx0 = this.x(seg.start), sx1 = this.x(seg.end);
+    this._drawVad(g, R, si, col);
     // segment tier
     g.fillStyle = col.b;
     g.fillRect(sx0, R.seg[0], sx1 - sx0, R.seg[1]);
@@ -553,6 +605,11 @@ export class Editor {
       const [y, h] = R.ph;
       g.fillStyle = j === selPh ? col.sel : (j % 2 ? col.a : col.b);
       g.fillRect(x0, y, x1 - x0, h);
+      // inserted entries: breath (from the VAD) and SIL / noise, each in its own tint
+      if (p.inserted && j !== selPh) {
+        g.fillStyle = isBreath(p) ? col.breath : col.nonspeech;
+        g.fillRect(x0, y, x1 - x0, h);
+      }
       // confidence bar (none on an inserted SIL / noise: it is not one of the text's phones)
       if (!p.inserted) {
         g.fillStyle = confColor(p.confidence || 0);
@@ -563,7 +620,7 @@ export class Editor {
         g.beginPath(); g.arc(x1 - 5, y + 5, 2.5, 0, 7); g.fill();
       }
       const label = p.phoneme_label;
-      g.font = "15px system-ui, sans-serif";
+      g.font = p.inserted ? "italic 13px system-ui, sans-serif" : "15px system-ui, sans-serif";
       if (g.measureText(label).width < x1 - x0 - 2) {
         g.fillStyle = col.text;
         g.fillText(label, (x0 + x1) / 2, y + h / 2 - 3);

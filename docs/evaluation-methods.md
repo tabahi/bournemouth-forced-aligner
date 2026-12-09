@@ -120,7 +120,7 @@ tmp/alignments/timit__mfa-english_us_arpa/
 | `s10` | `soft_phone_frames` 10 |
 | `grid` / `subframe` | `sub_frame_onsets` off / on |
 | `n10` | `subset` 10; absent for the full corpus |
-| `dur`, `bs`, `cov`, `lang`, `bct`, `lcl`, `chunk`, `seg` | `duration_max`, `batch_size`, `coverage_min`, `lang`, `bad_confidence_threshold`, `low_confidence_level`, `chunk_audio`, `segment_max_seconds`. Each appears only when it differs from its usual value (30, 16, 0.6, en-us, 0.6, null, true, 120) |
+| `dur`, `bs`, `cov`, `lang`, `bct`, `lcl` | `duration_max`, `batch_size`, `coverage_min`, `lang`, `bad_confidence_threshold`, `low_confidence_level`. Each appears only when it differs from its usual value (30, 16, 0.6, en-us, 0.6, null) |
 | `psil1` | `punctuation_sil` true (a SIL at pause punctuation, std models only); absent at false, the benchmarks' setting |
 
 The decoder values in the name are the ones that actually ran. `null` in the yaml means "the

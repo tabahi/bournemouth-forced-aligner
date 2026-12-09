@@ -1,15 +1,15 @@
 # pyproject.toml
 [build-system]
-requires = ["setuptools>=45", "wheel"]
+requires = ["setuptools>=77.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "bournemouth-forced-aligner"
-version = "2.1.0"
+version = "2.2.0"
 description = "Bournemouth Forced Aligner - Phoneme-level timestamp extraction"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "gplv3"}
+license = "GPL-3.0-only"
 authors = [
     {name = "Tabahi", email = "tabahi@duck.com"}
 ]
@@ -33,7 +33,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Education",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -45,8 +44,8 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
 ]
 dependencies = [
-    "torch>=1.9.0",
-    "torchaudio>=0.9.0",
+    "torch>=2.0.0",
+    "torchaudio>=2.0.0",
     "huggingface_hub>=0.8.0",
     "numpy>=1.19.0",
     "click>=8.0.0",
@@ -117,6 +116,8 @@ balign = "bournemouth_aligner.cli:main"
 "bournemouth_aligner" = ["py.typed", "*.txt", "*.md"]
 # The vendored G2P tables: the language-group token lists, and the Mandarin dictionary keys.
 "bournemouth_aligner.standard_g2p" = ["LICENSE", "VENDORED.md", "mappings/*.json", "dicts/*.tsv"]
+# The VAD's checkpoint (about 0.5 MB), used by the decoder (`bournemouth_aligner.huffvad`).
+"bournemouth_aligner.huffvad" = ["huffvad.pt"]
 # The web interface's page, scripts, styles and demo clip.
 "bournemouth_aligner.web_interface" = ["README.md", "static/*", "static/**/*"]
 

@@ -28,6 +28,14 @@
       <input id="cfg-uniform" type="checkbox"> Uniform seed</label>
     <label class="switch" title="SIL at pauses&#10;Align writes an optional silence (SIL) at each pause punctuation mark: , . ; : ! ? … and dashes. Without it a pause has nowhere to go and is swallowed by the phone before or after it. The aligner skips any SIL where the speaker did not pause, so it costs nothing.&#10;For a pause with no punctuation, type &lt;SIL&gt; into the text there.">
       <input id="cfg-psil" type="checkbox" checked> SIL at pauses</label>
+    <span class="cfg-group" title="VAD&#10;A small model (huffvad) that tells speech from silence, breath and other noise, every 5 ms. Align uses it as switched here; the strip under the spectrogram shows what it heard. Changes apply to the next Align.">VAD
+      <label class="switch" title="Keep phonemes off noise&#10;Phonemes are penalised where the VAD hears no speech, so a click, bump or breath does not pull a phoneme onto itself (a /k/ starting on a mouse click). SIL is never penalised. On by default.">
+        <input id="cfg-vad-noise" type="checkbox" checked> noise</label>
+      <label class="switch" title="Trailing edges&#10;After aligning, a phoneme that ends at a pause grows over speech the VAD still hears right after it (a trailing edge, a soft final consonant), up to 500 ms, but only if that speech stops inside the pause or at the segment's end. Starts never move. On by default.">
+        <input id="cfg-vad-trails" type="checkbox" checked> trails</label>
+      <label class="switch" title="Label breaths&#10;Stretches of a pause the VAD is sure are breath (at least 70% likely, 200 ms or longer) become &quot;breath&quot; entries, cut out of the SIL / noise there. Phonemes of the text are never touched. Off by default.">
+        <input id="cfg-vad-breath" type="checkbox"> breath</label>
+    </span>
     <label class="switch" title="Keep audio in this browser&#10;On: the audio and its spectrogram are saved here too, so a reload loses nothing. Off: only alignments are kept, and after a reload you choose the audio file again. Stored audio is deleted after the number of days on the right.">
       <input id="cfg-keep-audio" type="checkbox" checked> Keep audio
       <input id="cfg-expiry" type="number" min="1" max="365" value="7"
@@ -117,6 +125,8 @@
         <button class="btn small" id="btn-play-all" title="Play all&#10;Plays the whole recording from the start.">▶ All</button>
         <button class="btn small" id="btn-stop" title="Stop (Esc)">■</button>
         <label class="small" title="Loop&#10;Repeat playback until you stop it. Handy for listening to one short phoneme several times."><input type="checkbox" id="cfg-loop"> Loop</label>
+        <label class="small" title="VAD strip&#10;A thin strip under the spectrogram with what the VAD (huffvad) hears every 5 ms: speech in blue, breath in orange, other noise in grey, silence blank. Stronger colour = more sure. Hover it for the numbers. Display only."><input type="checkbox" id="cfg-vad-strip" checked> VAD
+          <span class="vad-key"><i class="k-speech"></i><i class="k-breath"></i><i class="k-noise"></i></span></label>
         <label class="small" title="Speed ([ and ] keys)&#10;Play slower to hear short sounds. The pitch stays the same: the audio is stretched in time (WSOLA), so a vowel does not turn into a growl. Slowing down a long span takes a moment the first time; replays are instant.">Speed
           <select id="cfg-speed">
             <option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option>

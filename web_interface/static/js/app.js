@@ -38,7 +38,16 @@ async function ensureGuides(inv) {
   }
 }
 
+// `breath` is not one of the model's tokens: the VAD labels it, so its guide entry lives here.
+const BREATH_INFO = {
+  name: "breath",
+  plain: "Breath or other body noise in a pause, heard by the VAD (huffvad), not by the phoneme " +
+    "model. Not part of any word. Confidence: the VAD's mean probability of breath over it",
+  examples: [], langs: [],
+};
+
 function phonemeInfo(inv, label) {
+  if (label === M.BREATH) return BREATH_INFO;
   const g = inv && phonemeGuides[inv.lang_group];
   return (g && g.tokens[label]) || null;
 }
@@ -102,6 +111,7 @@ const settings = Object.assign({
   lang: "en-us", whisper: null, pad: 0, keepAudio: true, expiryDays: 7, loop: false,
   view: "mel", mode: "single", batchCurrent: null, uniform: false,
   speed: 1, psil: true, wordPad: 150,
+  vadNoise: true, vadTrails: true, vadBreath: false, vadStrip: true,
 }, (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (_) { return {}; } })());
 
 function saveSettings() {
@@ -223,13 +233,24 @@ function canvasTip(h) {
     return { key: `e${h.edge.si}:${e.t}`, text: `Boundary at ${ms(e.t)}\n${what}.${wordEdge}\n` +
       "Drag to move it; it cannot pass the neighbouring boundaries. Click to select the phoneme on its right." };
   }
+  if (h.vad) {
+    const pct = (v) => `${(v * 100).toFixed(0)}%`;
+    const rows = M.VAD.map((c, k) => `${c.name}: ${pct(h.vad.p[k])}`).join(" · ");
+    return { key: `v${h.vad.si}:${h.vad.f}`, text: `VAD at ${ms(h.t * 1000)}
+${rows}
+` +
+      "The VAD (huffvad) hears speech (blue), breath (orange) or other noise (grey); silence is " +
+      "blank. The aligner keeps phonemes off what it calls non-speech, extends phone ends over " +
+      "the trailing speech it hears in a pause, and labels breath when that is switched on." };
+  }
   const s = h.sel;
   if (!s) return null;
   const seg = segs[s.si];
   if (s.type === "phoneme") {
     const p = seg.phoneme_ts[s.j];
     const tone = p.tone ? `\nTone: ${toneLabel(clip.vs.lang || clip.lang, info.tone_vocab[p.tone])}` : "";
-    const where = p._w === null ? "Inserted (no word)" : `In “${seg.words[p._w] ?? "?"}”`;
+    const where = p._w === null ? (M.isBreath(p) ? "Inserted by the VAD (no word)" : "Inserted (no word)")
+      : `In “${seg.words[p._w] ?? "?"}”`;
     const extra = `${where}, ${ms(p.start_ms)} – ${ms(p.end_ms)} ` +
       `(${ms(p.end_ms - p.start_ms)}), confidence ${(p.confidence ?? 0).toFixed(2)}${p.edited ? ", edited" : ""}.${tone}\n` +
       "Click to select · double-click to zoom in";
@@ -379,7 +400,8 @@ function renderInspector(timesOnly = false) {
   const seg = segs[s.si];
   const p = seg.phoneme_ts[s.j];
   $("insp-title").textContent = `/${p.phoneme_label}/  ` +
-    (p._w === null ? "inserted, no word" : `in “${seg.words[p._w] ?? "?"}”`) +
+    (p._w === null ? (M.isBreath(p) ? "from the VAD, no word" : "inserted, no word")
+      : `in “${seg.words[p._w] ?? "?"}”`) +
     (p.edited ? "  · edited" : "");
   const pi = phonemeInfo(clip.inventory, p.phoneme_label);
   if (pi) {
@@ -402,7 +424,7 @@ function renderInspector(timesOnly = false) {
 
   const wsel = $("insp-word");
   wsel.innerHTML = "";
-  wsel.add(new Option("— no word (inserted SIL / noise) —", ""));
+  wsel.add(new Option("— no word (inserted SIL / noise / breath) —", ""));
   seg.words.forEach((w, i) => wsel.add(new Option(`${i + 1}. ${w}`, i)));
   wsel.value = p._w === null ? "" : p._w;
 
@@ -458,6 +480,27 @@ function renderTokens() {
   items.sort((a, b) => (q ? (b.t.includes(q) - a.t.includes(q)) : 0) || (probs ? b.pr - a.pr : 0));
   const box = $("insp-tokens");
   box.innerHTML = "";
+  if (p._w === null && (!q || M.BREATH.includes(ql))) {
+    // Not a model token: a label for a pause entry, as the VAD writes it.
+    const b = document.createElement("button");
+    b.className = "token breath" + (M.isBreath(p) ? " current" : "");
+    b.textContent = M.BREATH;
+    const an = clip.analysis && clip.analysis.segments[s.si];
+    const [f0, f1] = an ? M.frameSpan(an, p.start_ms, p.end_ms) : [0, 0];
+    const v = M.meanVad(an, f0, f1, 2);
+    if (v !== null) {
+      const sm = document.createElement("small");
+      sm.textContent = (v * 100).toFixed(1);
+      b.append(sm);
+    }
+    tooltip.tip(b, phonemeTip(inv, M.BREATH, (v !== null ? `VAD probability of breath in this span: ${(v * 100).toFixed(1)}%. ` : "") +
+      (M.isBreath(p) ? "This is the current label." : "Click to mark this pause entry as breath.")));
+    b.onclick = () => {
+      edit(() => M.markBreath(clip, s.si, s.j));
+      renderInspector();
+    };
+    box.append(b);
+  }
   for (const x of items) {
     const b = document.createElement("button");
     b.className = "token" + (x.id === p.phoneme_id ? " current" : "");
@@ -595,6 +638,7 @@ async function alignWord(si, w, want = null) {
     const r = await runJob("align_word", c.audioBlob, {
       lang: c.vs.lang || c.lang, start: win[0] / 1000, end: win[1] / 1000, labels, word,
       tone: ph.map((p) => p.tone || 0), audio_name: c.name,
+      vad_noise: settings.vadNoise, vad_trails: settings.vadTrails,
     }, (st) => setStatus(st + "…"));
     if (c !== clip) { setStatus(""); return; }
     pushUndo();
@@ -812,7 +856,8 @@ async function align(c, segs) {
   setBusy(true);
   try {
     setStatus("Aligning…");
-    const r = await runJob("align", c.audioBlob, { lang: settings.lang, segments: segs, audio_name: c.name, punctuation_sil: settings.psil },
+    const r = await runJob("align", c.audioBlob, { lang: settings.lang, segments: segs, audio_name: c.name, punctuation_sil: settings.psil,
+      vad_noise: settings.vadNoise, vad_trails: settings.vadTrails, vad_breath: settings.vadBreath },
       (s) => setStatus(s + "…"));
     c.lang = settings.lang;
     c.vs = M.prepareVs(r.vs);
@@ -1092,6 +1137,15 @@ function initConfig() {
   sp.onchange = () => { settings.speed = Number(sp.value); saveSettings(); };
   $("cfg-psil").checked = settings.psil;
   $("cfg-psil").onchange = (e) => { settings.psil = e.target.checked; saveSettings(); };
+  for (const [id, key] of [["cfg-vad-noise", "vadNoise"], ["cfg-vad-trails", "vadTrails"],
+    ["cfg-vad-breath", "vadBreath"]]) {
+    $(id).checked = settings[key];
+    $(id).onchange = (e) => { settings[key] = e.target.checked; saveSettings(); };
+  }
+  $("cfg-vad-strip").checked = editor.showVad = settings.vadStrip;
+  $("cfg-vad-strip").onchange = (e) => {
+    settings.vadStrip = editor.showVad = e.target.checked; saveSettings(); editor.draw();
+  };
   $("cfg-word-pad").value = settings.wordPad;
   $("cfg-word-pad").onchange = () => {
     settings.wordPad = Math.max(0, Math.min(1000, Number($("cfg-word-pad").value) || 0)); saveSettings();

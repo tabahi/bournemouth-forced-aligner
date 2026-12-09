@@ -1,4 +1,80 @@
 # Changelog
+## [2.2.0] - 2026-12-09
+
+### Removed
+- **The chunked walk for long segments**, replaced by the windows below. On four Buckeye recordings (522-585 s of joined segments) the walk put 42% (CUPE-3-en)
+  and 35% (mbfa-latin) of phones in their own segment, against 99.99% and 99.84% for one pass.
+  Segments up to 300 s, which v2.1 already decoded in one pass by default, are not affected.
+  Longer segments are decoded in windows of at most 300 s (see Added).
+  - `BFA` arguments `segment_max_seconds`, `chunk_audio`, `chunk_seconds`, `chunk_max_phonemes`,
+    `chunk_phonemes_per_second` and `chunk_vad`: passing one now raises `TypeError`.
+  - `BFA.set_chunking()`, `BFA.align_segment_chunked()` and the module
+    `bournemouth_aligner.chunking`.
+  - `balign` options `--segment-max-seconds`, `--chunk-audio/--no-chunk-audio`,
+    `--chunk-seconds`, `--chunk-max-phonemes`, `--chunk-pps` and `--chunk-vad/--no-chunk-vad`.
+  - Evaluation yaml keys `chunk_audio` and `segment_max_seconds`, now rejected as unknown. Run
+    names are unchanged.
+
+### Added
+- **Long segments are decoded in windows of at most 300 s**, so one recording of any length
+  fits on a machine with 8 GB of RAM. A segment up to 300 s is decoded in one pass, as before,
+  with unchanged output. A longer one is cut only in a silence between two words whose
+  neighbouring phones the model is confident about; at the limit with no such silence, in the
+  longest silence it has. The text never needs timestamps or marked pauses: audio and plain
+  text are enough. The output looks like one pass's (a cut falls inside a SIL entry).
+  - On 7 YouTube clips of 5-35 min and on Buckeye, no recording lost more than 1 point of words
+    against one pass (most were identical). Peak RAM with
+    the network on the CPU, 35 min in one segment: 4.2 GB (CUPE-3-en), 6.4 GB (mbfa-latin); v2.1
+    needed 11.9 GB for 20 min with CUPE-3-en even with the network on a GPU.
+  - Settings, in `decoder=`: `long_window_s` (default 300; None decodes every segment in one
+    pass) and `break_conf` (the confidence a cut needs: 0.558 for the CUPE-3 models, 0.281 for
+    the mbfa models). The code is `segmental/longform.py`; `viterbi_align` takes `end_ok`.
+
+- **A VAD in the decoder** (`bournemouth_aligner.huffvad`): a small frame classifier for speech,
+  silence, breath and other noise, shipped with the package (0.5 MB, about 0.5 s per minute of
+  audio on the CPU). On by default; switched with `BFA(vad=, vad_noise=, vad_trails=,
+  vad_breath=)`, `set_vad()` or `balign --no-vad / --vad-breath`, strengths in `decoder=`:
+  - `vad_noise_weight` (2.0), `vad_noise_threshold` (0.0): the text's phones are penalised on
+    frames the VAD calls non-speech, so a click or a breath no longer pulls a phone onto it.
+  - `vad_trail_ms` (500), `vad_trail_threshold` (2.0): after decoding, a phone that ends at a
+    pause grows over the speech the VAD hears right after it, when that speech stops inside the
+    pause or at the segment's end. Onsets never move.
+  - `vad_breath=True` (off by default), with `vad_breath_prob` (0.7), `vad_breath_min_ms` (200): `breath` entries in
+    pauses, cut out of the inserted SIL / noise entries.
+  - Onset
+    F1 at 20 ms within half a point of the VAD off in all 20 cells (2 models x 5 conditions x 2
+    splits), fewer phones over the reference silences, and phone ends before a pause closer to
+    the reference on clean audio. `vad=False` turns it off; the VAD is then not run.
+  - With the VAD on, `fill_nonspeech` keeps a gap too short to count as a pause (under 40 ms, or a
+    stop's closure under 120 ms) as SIL when the VAD calls it non-speech, instead of covering it
+    with the phone next to it: less phone time over real silences (up to 5 points on Buckeye), onsets unchanged. The 2.1 decoder terms (energy, voicing, filler) stay on: with the
+    VAD they still help.
+- **The web interface uses the VAD.** Three switches in the top bar (noise, trails, breath, with the
+  library's defaults) apply to Align and Align word. A strip under the spectrogram shows what
+  the VAD hears (speech, breath, other noise). `breath` entries get their own tint and their
+  confidence from the VAD. A pause entry can be marked as breath by hand.
+
+### Changed
+- **Less RAM before the decoder on long segments, identical output.** The voicing term
+  (`frame_voicing`) built every analysis frame at once, about 3.5 MB per second of audio (4.2 GB
+  at 20 min); it now takes 30 s at a time.
+- **Long segments need much less RAM, with identical output.** Reading the onsets off the Viterbi
+  path (`path_to_onsets`) compared every frame with every position, which set the peak on long
+  segments. It now counts the frames on each position. Peak RAM with CUPE-3-en fell from 10.2 to
+  4.5 GB on a 585 s segment, and on a 770 s one from 14.0 to 5.8 GB (15.1 to 6.8 GB with
+  mbfa-latin). With `n_jobs=1` this step also grew with `duration_max`, even for short segments.
+  All 1,158,258 phone, silence and noise entries in 246 Buckeye runs are unchanged. The Viterbi's
+  own tables still grow with frames x positions.
+- The energy VAD behind `BFA.detect_speech_segments()` moved to `bournemouth_aligner.vad`,
+  unchanged. The aligner itself does not use it.
+
+### Fixed
+- **Contractions are phonemized whole with the ph66 models** (CUPE-3-en and the other CUPE-3
+  models). The word splitter cut words at the apostrophe, and espeak read each piece alone, so a
+  lone letter became its name: "don't" was `d oʊ n t iː`, "it's" `ɪ t ɛ s`, "you're" `j uː ɹ iː`,
+  two phones nobody said. An apostrophe between letters (' or ’) now stays inside the word. The
+  std models (mbfa-*) already kept contractions whole.
+
 ## [2.1.0] - 2026-11-23
 
 ### Changed
@@ -295,6 +371,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - click>=8.0.0
 - phonemizer>=3.3.0
 
+[2.2.0]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.2.0
 [2.1.0]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.1.0
 [2.0.2]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.0.2
 [2.0.1]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.0.1

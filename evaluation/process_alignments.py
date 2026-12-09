@@ -351,8 +351,6 @@ ID_EXTRAS = (
     ("lang",                     "lang",  "en-us"),
     ("bad_confidence_threshold", "bct",   0.6),
     ("low_confidence_level",     "lcl",   None),
-    ("chunk_audio",              "chunk", True),
-    ("segment_max_seconds",      "seg",   120),
 )
 
 

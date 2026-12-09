@@ -11,6 +11,11 @@
   --tier-a: #eef2fa;
   --tier-b: #e2e8f5;
   --edited: #d9822b;
+  --vad-speech: #3b6fd8;
+  --vad-breath: #e08a2c;
+  --vad-noise: #7d8594;
+  --breath: rgba(224, 138, 44, 0.22);
+  --nonspeech: rgba(125, 133, 148, 0.10);
   --input-bg: #ffffff;
   color-scheme: light;
 }
@@ -28,6 +33,11 @@
     --tier-a: #232a36;
     --tier-b: #2b3442;
     --edited: #f0a050;
+    --vad-speech: #6c9cf5;
+    --vad-breath: #f0a050;
+    --vad-noise: #9aa1ae;
+    --breath: rgba(240, 160, 80, 0.20);
+    --nonspeech: rgba(154, 161, 174, 0.08);
     --input-bg: #161a21;
     color-scheme: dark;
   }
@@ -238,3 +248,13 @@ a.btn { text-decoration: none; color: inherit; }
 .token.shaded.hot { color: var(--accent-text); }
 .token.shaded.hot small { color: var(--accent-text); opacity: 0.85; }
 .token.current { box-shadow: 0 0 0 2px var(--accent); }
+
+/* VAD switches and the strip's colour key */
+.cfg-group { display: inline-flex; align-items: center; gap: 8px; padding: 1px 6px;
+  border: 1px solid var(--border); border-radius: 6px; }
+.vad-key { display: inline-flex; gap: 2px; margin-left: 2px; }
+.vad-key i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.vad-key .k-speech { background: var(--vad-speech); }
+.vad-key .k-breath { background: var(--vad-breath); }
+.vad-key .k-noise { background: var(--vad-noise); }
+.token.breath { font-style: italic; border-color: var(--vad-breath); }

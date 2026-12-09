@@ -137,8 +137,8 @@ if __name__ == "__main__":                    # needed when n_jobs > 1
   isn't spoken gets squeezed into its neighbours. Segments that went badly are flagged in the
   JSON as `coverage_analysis["bad_alignment"]`.
 - **Write numbers as words.** "twenty five", not "25". The same goes for abbreviations and symbols.
-- **Shorter stretches align better.** A stretch of up to 2 minutes is aligned in one pass, and
-  longer ones are handled automatically, but a transcript split into sentences works best.
+- **Shorter stretches align better.** A stretch of any length is aligned in one pass, but
+  memory use climbs steeply with length, and a transcript split into sentences works best.
 - **The phonemes come from a dictionary-style pronunciation of the text**, not from what the
   speaker actually said. Reduced or dialectal pronunciations are aligned against the standard form.
 - **Conversational vs read speech.** The default setting is tuned for conversational speech. For
@@ -180,6 +180,8 @@ balign recording.wav "<Bengali text>" --preset=bn --phoneme-set=ph66   # Bengali
 | `low_confidence_level` | The confidence below which a phoneme counts as doubtful when flagging bad segments. |
 | `punctuation_sil=False` | Stop writing a pause at commas and full stops (on by default; default phoneme set only). Without it, a pause is swallowed by the phone next to it. |
 | `decoder={"word_sil": False}` | Offer a pause only at punctuation, as 2.0 did. Since 2.1 a pause may go between any two words, and breath and clicks around the speech are labelled `noise` instead of being stretched into a phone. |
+| `vad_breath=True` / `--vad-breath` | Also label breath in pauses as `breath` entries. The VAD (since 2.2) is a small packaged model that tells speech from silence, breath and other noise; by default it keeps phones off breath and clicks (`vad_noise`) and lets a phone ending at a pause run on over its soft tail (`vad_trails`). |
+| `vad=False` / `--no-vad` | Do not use the VAD (as 2.1); it is then not run. `vad_noise=False` or `vad_trails=False` switch off one part; `set_vad()` changes the switches later without reloading. Strengths: `decoder={"vad_trail_ms": 200}` etc., see the [developer guide](developer-guide.md#the-vad-22). |
 | `fill_nonspeech=False` | Leave what no phone covers as gaps instead of `SIL` / `noise` entries (marked `"inserted": true`). |
 | `warn_level=0` | Print nothing, downloads included. |
 

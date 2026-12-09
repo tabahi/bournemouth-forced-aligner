@@ -78,37 +78,27 @@ def _ms(x):
     return int(round(float(x)))
 
 
-# A reference onset is "moved" when it is more than this far from the nearest onset of BOTH the
-# latest BFA alignment (alignments/bfa) and MFA (alignments/mfa): the checked reference disagrees
-# with both aligners there. Above the snap step's 20 ms limit, so a boundary that only differs by
-# snapping or jitter does not count.
-MOVED_THR_MS = 20.0
-MFA_NONSPEECH = {"sil", "sp", "", "<eps>"}
+# A reference onset is "moved" when it is more than this far from the nearest onset of the latest
+# BFA alignment (alignments/bfa). The reference seed was jittered by +-5 ms, so a difference up to
+# that size counts as the same time.
+MOVED_THR_MS = 5.0
 
 
-def _aligner_onsets(root, lang, clip):
-    """Speech-phone onsets (ms) of the latest BFA and the MFA alignments, or None if missing."""
-    out = []
+def _bfa_onsets(root, lang, clip):
+    """Speech-phone onsets (ms) of the latest BFA alignment, or None if missing."""
     b = f"{root}/alignments/bfa/{lang}/{clip}.json"
-    m = f"{root}/alignments/mfa/{lang}/{clip}.json"
-    if not (os.path.exists(b) and os.path.exists(m)):
+    if not os.path.exists(b):
         return None
     bfa = json.load(open(b, encoding="utf-8"))
-    out.append(sorted(float(p["start_ms"]) for s in bfa["segments"] for p in s["phoneme_ts"]
-                      if _speech(p)))
-    mfa = json.load(open(m, encoding="utf-8"))
-    out.append(sorted(float(p["start_ms"]) for p in mfa["phones"]
-                      if p["phone"] not in MFA_NONSPEECH))
-    return out
+    return sorted(float(p["start_ms"]) for s in bfa["segments"] for p in s["phoneme_ts"]
+                  if _speech(p))
 
 
-def _moved(onsets, aligners, thr=MOVED_THR_MS):
-    """1 per onset that is > thr from every onset of each aligner."""
-    if aligners is None:
+def _moved(onsets, bfa, thr=MOVED_THR_MS):
+    """1 per onset that is > thr from every BFA onset."""
+    if bfa is None:
         return None
-    def far(t, ref):
-        return not ref or min(abs(t - r) for r in ref) > thr
-    return [int(all(far(t, ref) for ref in aligners)) for t in onsets]
+    return [int(not bfa or min(abs(t - r) for r in bfa) > thr) for t in onsets]
 
 
 def _use(status, which):
@@ -152,8 +142,8 @@ def build_dataset(dataset, root=CV_ROOT, status="all"):
             "segments": [{
                 "start": 0.0, "end": duration, "text": r["sentence"],
                 "boundaries": onsets,
-                # 1 = not at either initial alignment (see MOVED_THR_MS); null if one is missing
-                "moved": _moved(onsets, _aligner_onsets(root, lang, clip)),
+                # 1 = not at the latest BFA alignment (see MOVED_THR_MS); null if it is missing
+                "moved": _moved(onsets, _bfa_onsets(root, lang, clip)),
                 "moved_thr_ms": MOVED_THR_MS,
                 "word_boundaries": sorted({_ms(w["start_ms"]) for w in seg["words_ts"]}
                                           | {_ms(w["end_ms"]) for w in seg["words_ts"]}),

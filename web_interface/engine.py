@@ -162,19 +162,49 @@ def _clean_segments(segments, duration):
     return out
 
 
+def vad_probs(wav, start_sec, end_sec, n_frames):
+    """
+    The VAD's (`bournemouth_aligner.huffvad`) probabilities of speech / silence / breath /
+    other noise over one segment, [n_frames, 4] on the segment's frame grid, as the aligner
+    computes them for its own decisions.
+    """
+    from bournemouth_aligner import huffvad
+    a = max(0, int(round(start_sec * SAMPLE_RATE)))
+    b = min(wav.shape[1], int(round(end_sec * SAMPLE_RATE)))
+    p = huffvad.frame_logprobs(wav[0, a:b], device="cpu").exp().numpy()
+    out = np.zeros((n_frames, len(huffvad.CLASSES)), dtype=np.float32)
+    out[:, huffvad.SILENCE] = 1.0              # past the VAD's last frame: silence
+    n = min(n_frames, p.shape[0])
+    out[:n] = p[:n]
+    return out
+
+
 def analysis(bfa, wav, segments, report):
-    """Spectrogram of the whole clip + posteriors for every segment."""
+    """Spectrogram of the whole clip + posteriors (model and VAD) for every segment."""
     report("Computing spectrogram and model posteriors")
     segs = []
     for s in segments:
         p = bfa.frame_posteriors(wav, s["start"], s["end"])
+        n = int(p["phoneme"].shape[0])
         segs.append({
             "start_sec": p["start_sec"],
             "ms_per_frame": p["ms_per_frame"],
             "phoneme": encode_probs(p["phoneme"].numpy()),
             "tone": encode_probs(p["tone"].numpy()) if p["tone"] is not None else None,
+            "vad": encode_probs(vad_probs(wav, p["start_sec"], s["end"], n)),
         })
     return {"mel": mel_spectrogram(wav), "segments": segs}
+
+
+def apply_vad_settings(bfa, params, breath=True):
+    """
+    The page's VAD switches onto the (shared, cached) aligner, every job, so one job's choice
+    does not leak into the next (`BFA.set_vad`). `vad_breath` is only offered where whole
+    segments are aligned.
+    """
+    bfa.set_vad(vad=True, noise=params.get("vad_noise", True),
+                trails=params.get("vad_trails", True),
+                breath=bool(breath and params.get("vad_breath", False)))
 
 
 def run_align(models, audio, params, report):
@@ -185,6 +215,7 @@ def run_align(models, audio, params, report):
     # A SIL at each pause punctuation mark gives a pause somewhere to go; without one it is
     # absorbed into the phone before or after it. The decoder skips a SIL there is no pause for.
     bfa.phonemizer.punctuation_sil = bool(params.get("punctuation_sil", True))
+    apply_vad_settings(bfa, params)
     report(f"Aligning {len(segments)} segment(s)")
     result = bfa.process_segments([{"segments": segments}], [wav])[0]
     bfa._set_audio_file(result, params.get("audio_name") or "audio.wav")
@@ -263,6 +294,7 @@ def run_align_word(models, audio, params, report):
            "gold_ph": [PI.TOKEN_INDEX[l] for l in labels], "word_num": [0] * len(labels),
            "tone": tone if len(tone) == len(labels) else [0] * len(labels)}
     bfa = models.aligner(params.get("lang") or "en-us", report)
+    apply_vad_settings(bfa, params, breath=False)
     report(f"Aligning “{word}”")
     out = bfa.process_segments([{"segments": [seg]}], [wav])[0]["segments"][0]
     phones = [{"target": int(p["target_seq_idx"]), "label": p["phoneme_label"],

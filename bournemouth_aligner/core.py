@@ -15,7 +15,7 @@ pooled embeddings.
 A phoneme set is a phonemizer and the label space its ids live in (`phonemizers/`); a model
 family is a checkpoint format whose head emits exactly that label space (`p3cupe/`,
 `p4mbfa/`). The pairing is fixed, so naming either one settles the other, and a checkpoint
-path settles both. Everything below this line - windowing, decoding, chunking, the output
+path settles both. Everything below this line - windowing, decoding, the output
 format - is the same code for the two.
 
 The one structural difference: p3cupe has a single label space for every language, while a
@@ -42,9 +42,7 @@ correction term. See `segmental/windowing.py`.
 '''
 
 import collections
-import contextlib
 import json
-import math
 import os
 import traceback
 from concurrent.futures.process import BrokenProcessPool
@@ -53,16 +51,12 @@ import torch
 import torchaudio
 import torch.nn.functional as F
 
-from . import chunking as _chunking
-from .chunking import (DEFAULT_CHUNK_SECONDS, DEFAULT_MAX_PHONEMES,
-                       DEFAULT_PHONEMES_PER_SECOND, DEFAULT_DERAIL_FRAMES,
-                       DEFAULT_DERAIL_RUN, DEFAULT_BACKOFF, DEFAULT_CONF_FLOOR,
-                       DEFAULT_WEAK_RUN, DEFAULT_SNAP_TO_SILENCE_SEC,
-                       MIN_KEEP_FRACTION, NO_DERAIL_TRIM_FRACTION,
-                       TRUST_WINDOW_FRACTION)
 from . import hub
 from . import nonspeech as _nonspeech
 from . import presets as _presets
+from . import vad as _vad
+from . import huffvad as _huffvad
+from .huffvad import post as _huffvad_post
 from .extractors import load_extractor
 from .phonemizers import make_phonemizer
 from .segmental import align_batch
@@ -70,17 +64,9 @@ from .utils import (dict_to_textgrid, read_audio, weighted_pool_embeddings, _cal
                     convert_to_ms, detect_device_automatically,
                     plot_mel_alignment as _plot_mel_alignment)
 
-# Segments longer than this are handed to the chunker instead of being decoded in one pass.
-# The decoder itself does not degrade on long audio - it has no band constraint and nothing to
-# collapse - so this is purely a time and memory bound: the DP is a python loop over frames at
-# 200 frames per second of audio, which measures ~1.8 s for a 32 s clip of 356 phonemes.
-#
-# 600 s since 2.0.3 (was 120). The chunked walk runs ahead of the audio on real recordings: on
-# a 10 min L2-ARCTIC speaker and a 10 min Buckeye interview it used up the text with 20-25% of
-# the audio left, for CUPE-3-en and mbfa-latin alike, while one pass kept 86-100% of phones in
-# their own sentence. One pass over 602 s: ~53 s on an RTX 5060, 68-86 s on 8 CPU threads,
-# ~7 GB peak memory. Until the walk is fixed, it is only a fallback past 10 min.
-DEFAULT_SEGMENT_MAX_SECONDS = 600.0
+# Phonemes per second above which a segment that lost its alignment is also reported as having
+# suspiciously much text for its audio. English runs ~10-13 /s in normal delivery.
+DENSE_PHONEMES_PER_SECOND = 15.0
 
 
 _SONORANT_GROUPS = ('vowel_close', 'vowel_mid', 'vowel_open', 'nasal', 'lateral', 'rhotic',
@@ -141,12 +127,16 @@ def frame_energy_db(wavs, wav_lens, n_frames, frame_stride, window=160, ref_pct=
 
 
 def frame_voicing(wavs, wav_lens, n_frames, frame_stride, window=400, min_lag=40,
-                  max_lag=320):
+                  max_lag=320, chunk_frames=6000):
     """
     Periodicity of each model frame: the peak of the normalised autocorrelation of a
     `window`-sample (25 ms) Hann-windowed stretch centred on the frame, over lags `min_lag` ..
     `max_lag` samples (50-400 Hz at 16 kHz). ~0.6 in vowels, ~0.25 in silence, breath and
     clicks. [B, n_frames] float, 0 past a clip's end.
+
+    Frames are taken `chunk_frames` (30 s) at a time: all at once took about 3.5 MB of RAM
+    per second of audio (4.2 GB at 20 min). Each frame is computed on its own, so the output
+    does not depend on the chunking.
     """
     b = wavs.shape[0]
     out = torch.zeros(b, n_frames)
@@ -161,13 +151,15 @@ def frame_voicing(wavs, wav_lens, n_frames, frame_stride, window=400, min_lag=40
         m = int(ok.sum())
         if m == 0:
             continue
-        idx = centre[:m, None] + torch.arange(window)[None, :]
-        fr = sig[idx]
-        fr = (fr - fr.mean(1, keepdim=True)) * win
-        spec = torch.fft.rfft(fr, nfft)
-        ac = torch.fft.irfft(spec.real ** 2 + spec.imag ** 2, nfft)[:, :max_lag + 1]
-        peak = ac[:, min_lag:max_lag + 1].max(1).values / ac[:, 0].clamp(min=1e-8)
-        out[i, :m] = peak.clamp(0.0, 1.0)
+        offs = torch.arange(window)[None, :]
+        for c0 in range(0, m, chunk_frames):
+            c1 = min(m, c0 + chunk_frames)
+            fr = sig[centre[c0:c1, None] + offs]
+            fr = (fr - fr.mean(1, keepdim=True)) * win
+            spec = torch.fft.rfft(fr, nfft)
+            ac = torch.fft.irfft(spec.real ** 2 + spec.imag ** 2, nfft)[:, :max_lag + 1]
+            peak = ac[:, min_lag:max_lag + 1].max(1).values / ac[:, 0].clamp(min=1e-8)
+            out[i, c0:c1] = peak.clamp(0.0, 1.0)
     return out
 
 
@@ -186,13 +178,12 @@ class BFA:
     def __init__(self, preset="en-us", model_name=None, lang='en-us',
                  duration_max=30, device="auto", boundary_bonus_weight=None,
                  sub_frame_onsets=True, min_phone_frames=None, soft_phone_frames=None,
-                 boundary_contrast_frames=None, bad_confidence_threshold=0.6, low_confidence_level=None, chunk_audio=True,
-                 chunk_seconds=DEFAULT_CHUNK_SECONDS, chunk_max_phonemes=DEFAULT_MAX_PHONEMES,
-                 chunk_phonemes_per_second=DEFAULT_PHONEMES_PER_SECOND, chunk_vad=True,
-                 segment_max_seconds=DEFAULT_SEGMENT_MAX_SECONDS, warn_level=1,
+                 boundary_contrast_frames=None, bad_confidence_threshold=0.6, low_confidence_level=None,
+                 warn_level=1,
                  phoneme_set=None, ckpt_path=None, g2p_model_dir=None, g2p_device=None,
                  g2p_cache_size=None, punctuation_sil=True, n_jobs=1, decoder=None,
-                 fill_nonspeech=True):
+                 fill_nonspeech=True, vad=True, vad_noise=True, vad_trails=True,
+                 vad_breath=False):
         """
         Initialize the BFA phoneme timestamp extractor.
 
@@ -236,9 +227,46 @@ class BFA:
                 silence at no cost, so this only offers the path somewhere to put a pause.
                 The p4mbfa models were trained without these silences, and the paper's
                 benchmarks were run with False.
-            duration_max (float): Padding width, in seconds, for the batched short-segment
-                path. Segments longer than this are decoded on their own, unpadded, so this
-                trades memory against how many segments share one forward pass.
+            duration_max (float): Padding width of a batch, in seconds (default 30). It is NOT a
+                limit on audio length: audio passed to `process_segments` is never trimmed or
+                rejected for being longer than this. It only decides how each segment is run,
+                by the segment's own length (`end - start`), not the length of the file:
+
+                - Up to `duration_max`: aligned in batches of up to `batch_size` (an argument
+                  of `process_segments`), each segment padded with zeros to `duration_max`.
+                - Longer than `duration_max`: aligned whole, on its own and without padding
+                  (`align_segment_whole`). It adds no padding to the other segments. Its
+                  Viterbi runs in one pass up to the decoder's `long_window_s` (300 s), and
+                  above that in windows of at most 300 s, cut only in a pause between words
+                  (`segmental/longform.py`). The output looks the same either way.
+
+                Effect on memory:
+
+                - Network (GPU memory, or RAM when `device="cpu"`): a batch grows with
+                  `batch_size * duration_max`, however short its segments are. A longer
+                  segment runs as a batch of one, so it grows with its own length.
+                - Viterbi (always on the CPU, so RAM, even when the network is on a GPU):
+                  grows with frames * target positions (phones plus optional silences), so
+                  twice the audio with twice the text needs about 4 times as much. The
+                  300 s window caps this for one long segment: about 2.1 GB of RAM in total
+                  with CUPE-3-en and 3.7 GB with mbfa-latin at 300 s, network on the CPU
+                  included. Beyond it, RAM grows only slowly with the length
+                  (35 min: 4.2 GB with CUPE-3-en, 6.4 GB with mbfa-latin).
+                  In a batch it also grows with the number of segments and follows the
+                  longest one (not the padding) and the most positions.
+                - Waveforms (RAM): every segment in a `process_segments` call, long ones
+                  included, also gets a temporary copy `duration_max` wide, and all of them
+                  are held at once: about 64 KB per second of `duration_max` per segment,
+                  or 1.9 MB each at 30. `batch_size` does not change this. For a long
+                  segment the copy is cut short, but it is not what gets aligned.
+
+                Do not raise `duration_max` to fit a long recording: long segments already
+                work, and raising it pads every shorter segment and can put several long
+                ones in one batch. Lower it (e.g. 10) when most segments are short; this
+                saves memory and is faster. If GPU memory runs out on short segments, lower
+                `duration_max` or `batch_size`. If RAM runs out on long segments, lower
+                `n_jobs` if it is above 1, since several long segments can then be in the
+                Viterbi at once, or lower `decoder={"long_window_s": ...}`.
             device (str): "cpu", "cuda", "mps", or "auto" to detect.
             boundary_bonus_weight (float or None): Weight, in nats per standard deviation, on
                 the log-mel acoustic-change bonus added to every phone-onset transition inside
@@ -280,21 +308,6 @@ class BFA:
                 level, because the two are not on one scale: 0.2 for the CUPE-3 (p3cupe)
                 models and 0.1 for the mbfa (p4mbfa) ones. These models' loss deliberately
                 does not saturate, so a well-placed phone reads far below 1.0 in both.
-            chunk_audio (bool): Align segments longer than `segment_max_seconds` by walking
-                overlapping windows instead of decoding them in one pass. See `chunking.py`
-                and `set_chunking()`. `False` always decodes whole, whatever the length.
-            chunk_seconds (float): Audio window length for that walk, in seconds.
-            chunk_max_phonemes (int): Cap on one window's phoneme budget.
-            chunk_phonemes_per_second (float): Phonemes per second of SPEECH used to size each
-                window's budget. Measured against speech seconds, which is what `chunk_vad` is
-                for.
-            chunk_vad (bool): Use an energy VAD to measure speech seconds per window and to
-                move a cut into a nearby pause.
-            segment_max_seconds (float): Segments up to this long are decoded whole (default
-                600, i.e. 10 min). Whole decoding is far more accurate than chunking, which
-                can drift ahead of the audio on long recordings, so raise it further if the
-                hardware allows; the cost is a python-loop DP that runs at roughly 1.8 s per
-                32 s of audio (a 10 min clip: about a minute and ~7 GB of memory).
             warn_level (int): 0 = nothing is printed, a first-time download included.
                 1 (default) = warnings, and one line when a model is downloaded. 2 = also
                 download progress bars and informational output (resolved geometry, decoder
@@ -303,7 +316,7 @@ class BFA:
                 `process_sentences_batch` and `process_srt_file`). 1 (default) runs everything
                 in this process. Above 1, each batch's Viterbi is handed to a pool while this
                 process runs the model on the next batch, and segments longer than
-                `duration_max` are decoded in the pool too; chunked segments stay here. The
+                `duration_max` are decoded in the pool too. The
                 workers load no model - only the decoder - and give the same timestamps as
                 `n_jobs=1`. It pays off only when one call holds more segments than
                 `batch_size`, or several long ones. -1 uses every CPU. Workers are started with
@@ -314,13 +327,28 @@ class BFA:
                 `{"word_sil": False}` to offer a SIL only at punctuation, as 2.0.x did. Keys:
                 min_phone_frames, soft_phone_frames, soft_frame_cost, sil_skippable,
                 optional_sil, class_prior_norm, boundary_bonus_weight,
-                boundary_contrast_frames, and the pause/non-speech keys listed in
-                `presets.py`. The dedicated arguments above win over this.
+                boundary_contrast_frames, the pause/non-speech keys listed in `presets.py`,
+                the VAD's strengths (`vad_noise_weight`, `vad_noise_threshold`,
+                `vad_trail_ms`, `vad_trail_threshold`, `vad_breath_prob`,
+                `vad_breath_min_ms`; switch it with the `vad*` arguments below),
+                and for long segments `long_window_s` (300; None = always one pass) and
+                `break_conf` (the confidence a cut needs, per model family). The dedicated arguments above win over this.
             fill_nonspeech (bool): label every stretch of the segment no phone of the text
                 covers - before the first phone, after the last, the pauses between words -
                 as `SIL` or `noise` (breath, clicks), from the audio's energy. These entries
                 are `inserted: True` with `target_seq_idx: -1` and belong to no word, the way
                 the web editor marks inserted tokens. False leaves those stretches as gaps.
+            vad (bool): use the VAD (`bournemouth_aligner.huffvad`), a small packaged model
+                that tells speech from silence, breath and other noise, run on each segment's
+                audio. False switches off everything below and the VAD is not run.
+            vad_noise (bool): keep the text's phones off frames the VAD calls non-speech, so a
+                breath or a click does not pull a phone onto it. On by default.
+            vad_trails (bool): after decoding, let a phone that ends at a pause grow over the
+                speech the VAD still hears right after it (a soft final consonant, a trailing
+                edge), at most `vad_trail_ms` (500 ms). Onsets never move. On by default.
+            vad_breath (bool): label the stretches of a pause the VAD calls breath as `breath`
+                entries (`inserted: True`, `auto: "breath"`). Off by default.
+                `set_vad()` changes these switches later, without reloading the model.
 
         Parameter priority (highest to lowest): `ckpt_path`, `model_name`, `preset`.
 
@@ -329,6 +357,8 @@ class BFA:
             aligner = BFA(preset="de", phoneme_set="ph66")
             aligner = BFA(model_name="mbfa-latin-benchmark")
             aligner = BFA(ckpt_path="path/to/mbfa-cjk", lang="zh")
+            aligner = BFA(preset="en-us", vad_breath=True)       # also label breath
+            aligner = BFA(preset="en-us", vad=False)             # no VAD, as 2.1
         """
         # Set first, so load_model and the geometry resolution can report through _info/_warn.
         self.warn_level = int(warn_level)
@@ -369,26 +399,17 @@ class BFA:
         self._soft_phone_frames_override = soft_phone_frames
         self._contrast_frames_override = boundary_contrast_frames
         self._decoder_overrides = dict(decoder or {})
+        if "vad_breath" in self._decoder_overrides:
+            raise ValueError("breath labels are switched with BFA(vad_breath=True) or "
+                             "set_vad(breath=True), not through decoder=")
+        self._vad_switches = {"vad": bool(vad), "noise": bool(vad_noise),
+                              "trails": bool(vad_trails), "breath": bool(vad_breath)}
         self.fill_nonspeech = bool(fill_nonspeech)
         self.boundary_bonus_weight = float(boundary_bonus_weight or 0.0)
         self.bad_confidence_threshold = bad_confidence_threshold
         # Settled by `load_model`: the family's own level unless one was given here.
         self._low_confidence_override = low_confidence_level
         self.low_confidence_level = low_confidence_level
-        self.segment_max_seconds = float(segment_max_seconds)
-
-        # --- chunking (chunking.py) -------------------------------------------------------
-        self.chunk_audio = bool(chunk_audio)
-        self.chunk_seconds = float(chunk_seconds)
-        self.chunk_max_phonemes = int(chunk_max_phonemes)
-        self.chunk_phonemes_per_second = float(chunk_phonemes_per_second)
-        self.chunk_vad = bool(chunk_vad)
-        self.chunk_derail_frames = DEFAULT_DERAIL_FRAMES
-        self.chunk_derail_run = DEFAULT_DERAIL_RUN
-        self.chunk_backoff = DEFAULT_BACKOFF
-        self.chunk_conf_floor = DEFAULT_CONF_FLOOR
-        self.chunk_weak_run = DEFAULT_WEAK_RUN
-        self.chunk_snap_to_silence = DEFAULT_SNAP_TO_SILENCE_SEC
 
         # --- parallel Viterbi (segmental/parallel.py) -------------------------------------
         self.n_jobs = n_jobs
@@ -631,6 +652,9 @@ class BFA:
         if self._contrast_frames_override is not None:
             hp['boundary_contrast_frames'] = int(self._contrast_frames_override)
         self.decoder_hp = hp
+        # The strengths the VAD switches turn on; a switch that is off sets its strength to 0.
+        self._vad_strengths = {k: hp[k] for k in ('vad_noise_weight', 'vad_trail_ms')}
+        self._apply_vad_switches()
         self.min_phone_frames = int(hp['min_phone_frames'])
         self.soft_phone_frames = int(hp['soft_phone_frames'])
         self.boundary_bonus_weight = float(hp['boundary_bonus_weight'])
@@ -649,6 +673,43 @@ class BFA:
             f"{'on' if hp['sil_bonus'] else 'off'}, energy weight {hp['energy_weight']:g} "
             f"below -{hp['energy_db']:g} dB, filler "
             f"{'off' if hp['filler_penalty'] is None else hp['filler_penalty']}")
+        self._info(f"VAD: {self.vad_settings()}")
+
+    def set_vad(self, vad=None, noise=None, trails=None, breath=None):
+        """
+        Switch the VAD, or one of its parts, on or off for the next calls, without reloading.
+        None leaves a switch as it is. The same switches as `BFA(vad=..., vad_noise=...,
+        vad_trails=..., vad_breath=...)`; their strengths stay what `decoder=` set.
+
+            aligner.set_vad(breath=True)     # also label breath from now on
+            aligner.set_vad(False)           # no VAD at all
+        """
+        for key, value in (("vad", vad), ("noise", noise), ("trails", trails),
+                           ("breath", breath)):
+            if value is not None:
+                self._vad_switches[key] = bool(value)
+        if self.extractor is not None:
+            self._apply_vad_switches()
+
+    def vad_settings(self):
+        """What the VAD does now: `{"vad": bool, "noise": bool, "trails": bool, "breath": bool}`."""
+        if self.extractor is None:
+            sw = self._vad_switches
+            return {"vad": sw["vad"], **{k: sw["vad"] and sw[k]
+                                         for k in ("noise", "trails", "breath")}}
+        hp = self.decoder_hp
+        out = {"noise": bool(hp['vad_noise_weight']), "trails": bool(hp['vad_trail_ms']),
+               "breath": bool(hp['vad_breath'])}
+        return {"vad": any(out.values()), **out}
+
+    def _apply_vad_switches(self):
+        """The `vad*` switches onto `decoder_hp`: on = the resolved strength, off = 0."""
+        sw, hp = self._vad_switches, self.decoder_hp
+        on = sw["vad"]
+        hp['vad_noise_weight'] = (self._vad_strengths['vad_noise_weight']
+                                  if on and sw["noise"] else 0.0)
+        hp['vad_trail_ms'] = self._vad_strengths['vad_trail_ms'] if on and sw["trails"] else 0.0
+        hp['vad_breath'] = bool(on and sw["breath"])
 
     def download_model(self, model_name=None, local_dir=None):
         """
@@ -678,7 +739,11 @@ class BFA:
 
     @torch.no_grad()
     def chop_wav(self, wav, start_frame, end_frame):
-        """Cut one segment out of a clip, RMS-normalise it, and pad it to `duration_max`."""
+        """
+        Cut one segment out of a clip, RMS-normalise it, and make it exactly `duration_max` long:
+        padded if shorter, CUT if longer. `process_segments` never aligns the cut version (see
+        `align_segment_whole`), but code that calls this directly loses the rest of the audio.
+        """
         num_frames = (end_frame - start_frame) if (end_frame != -1) else -1
 
         if num_frames < self.seg_duration_min_samples:
@@ -844,20 +909,26 @@ class BFA:
             filler_db=float(hp['filler_db']),
             click_penalty=float(hp['click_penalty'] or 0.0),
             voicing_weight=float(hp['voicing_weight']),
-            voicing_threshold=float(hp['voicing_threshold']))
+            voicing_threshold=float(hp['voicing_threshold']),
+            vad_weight=float(hp.get('vad_noise_weight') or 0.0),
+            vad_threshold=float(hp.get('vad_noise_threshold') or 0.0),
+            # Long segments in windows (segmental/longform.py); None = one pass.
+            window=(int(round(float(hp['long_window_s']) * 1000.0 / self.ms_per_frame))
+                    if hp.get('long_window_s') and hp.get('break_conf') is not None else None),
+            break_conf=hp.get('break_conf'), frame_rate=1000.0 / self.ms_per_frame)
 
     def _decode_batch(self, log_probs, ph_seqs, ph_seq_lens, spectral_lens, flux=None,
-                      energy=None, sil_after=None, clicks=None, voicing=None):
+                      energy=None, sil_after=None, clicks=None, voicing=None, vad=None):
         """
         Force-align a batch and return framestamps per clip.
 
         Raises:
             ValueError: when a clip's sequence cannot be fitted into its frames even at one
-                frame per phone. The chunker catches this and retries with a smaller budget.
+                frame per phone.
         """
         aligned = align_batch(log_probs, ph_seqs, ph_seq_lens, spectral_lens, flux=flux,
                               energy=energy, sil_after=sil_after, clicks=clicks,
-                              voicing=voicing, **self._align_kwargs())
+                              voicing=voicing, vad=vad, **self._align_kwargs())
         return self._framestamps_from_batch(aligned, ph_seq_lens, spectral_lens)
 
     def _framestamps_from_batch(self, aligned, ph_seq_lens, spectral_lens):
@@ -929,7 +1000,7 @@ class BFA:
                                             st['ph_seq_lens_t'], st['spectral_lens'],
                                             flux=st['flux'], energy=st['energy'],
                                             sil_after=st['sil_after'], clicks=st['clicks'],
-                                            voicing=st['voicing'])
+                                            voicing=st['voicing'], vad=st['vad'])
         return self._finish_batch(st, frame_phonemes, wav_lens, start_offset_times,
                                   extract_embeddings, do_groups, debug)
 
@@ -992,6 +1063,12 @@ class BFA:
                 clicks[b] = torch.from_numpy(_nonspeech.click_frames(
                     energy[b].numpy(), int(spectral_lens[b]), self.ms_per_frame,
                     max_level_db=float(hp['click_max_level_db'])))
+        vad_lp = vad = None
+        if self._vad_needed():
+            vad_lp = self._vad_logprobs(wavs if wavs.dim() == 2 else wavs.unsqueeze(0), wav_lens,
+                                        log_probs_p.shape[1])
+            vad = torch.logsumexp(vad_lp[..., 1:], dim=-1) - vad_lp[..., _huffvad.SPEECH]
+            vad[vad_lp.isnan().any(-1)] = 0.0
         sil_after = None
         if hp['word_sil'] and word_nums is not None:
             sil_after = torch.zeros(ph_seqs.shape, dtype=torch.bool)
@@ -1003,8 +1080,27 @@ class BFA:
                     grp_seqs=grp_seqs, ph_seq_lens=ph_seq_lens, ph_seq_lens_t=ph_seq_lens_t,
                     spectral_lens=spectral_lens, flux=None if flux is None else flux.cpu(),
                     energy=energy, sil_after=sil_after, clicks=clicks, voicing=voicing,
-                    embeddings=(embeddings.cpu() if extract_embeddings and embeddings is not None
+                    vad=vad, vad_lp=vad_lp, embeddings=(embeddings.cpu() if extract_embeddings and embeddings is not None
                                 else None))
+
+    def _vad_needed(self):
+        """Whether any decoder setting reads the VAD (`huffvad`), so it is only run then."""
+        hp = self.decoder_hp
+        return bool(hp.get('vad_noise_weight') or hp.get('vad_trail_ms') or hp.get('vad_breath'))
+
+    def _vad_logprobs(self, wavs, wav_lens, n_frames):
+        """
+        huffvad's log probabilities for each segment of the batch, [B, n_frames, 4] on the CPU,
+        NaN past a segment's end. Each segment is classified on its own audio: its gain does not
+        matter, and its frames are the acoustic model's (k covers [5k, 5k + 5) ms).
+        """
+        dev = wavs.device
+        out = torch.full((wavs.shape[0], n_frames, len(_huffvad.CLASSES)), float('nan'))
+        for b in range(wavs.shape[0]):
+            lp = _huffvad.frame_logprobs(wavs[b, :int(wav_lens[b])], device=dev).float().cpu()
+            n = min(n_frames, lp.shape[0])
+            out[b, :n] = lp[:n]
+        return out
 
     def _submit_viterbi(self, pool, st):
         """Hand one `_forward_batch` result's Viterbi to the worker pool; returns the future."""
@@ -1012,7 +1108,7 @@ class BFA:
         return pool.submit(pack_job(st['log_probs_p'], st['ph_seqs'], st['ph_seq_lens_t'],
                                     st['spectral_lens'], st['flux'], energy=st['energy'],
                                     sil_after=st['sil_after'], clicks=st['clicks'],
-                                    voicing=st['voicing']),
+                                    voicing=st['voicing'], vad=st['vad']),
                            self._align_kwargs())
 
     def _finish_batch(self, st, frame_phonemes, wav_lens, start_offset_times,
@@ -1048,6 +1144,9 @@ class BFA:
             # What scores the SIL / noise entries `post_process_segment` inserts later.
             rows['sil_tracks'] = [(float(offset) * 1000.0, torch.exp(
                 log_probs_p[b][:int(spectral_lens[b]), self.silence_class]).numpy())]
+            if st.get('vad_lp') is not None:
+                rows['vad_track'] = (float(offset) * 1000.0,
+                                     st['vad_lp'][b][:int(spectral_lens[b])].numpy())
             timestamp_dicts.append(rows)
 
         pooled_p, pooled_g = [None] * len(frame_phonemes), [None] * len(frame_phonemes)
@@ -1064,124 +1163,21 @@ class BFA:
         return timestamp_dicts, pooled_p, pooled_g
 
     # ======================================================================================
-    # Long segments.  See `chunking.py`.
+    # Long segments
     # ======================================================================================
-
-    def set_chunking(self, enabled=None, seconds=None, max_phonemes=None,
-                     phonemes_per_second=None, vad=None, derail_frames=None,
-                     derail_run=None, backoff=None, conf_floor=None, weak_run=None,
-                     snap_to_silence=None, segment_max_seconds=None, verbose=None):
-        """
-        Retune the long-segment chunker on a live aligner. Every argument left as None keeps
-        its current value.
-
-        Args:
-            enabled: master switch (`chunk_audio`).
-            seconds: audio window length.
-            max_phonemes: cap on one window's phoneme budget.
-            phonemes_per_second: budget rate, measured over SPEECH seconds.
-            vad: use the energy VAD for speech-seconds and cut snapping.
-            derail_frames: a phoneme this short (frames) is the decoder out of audio.
-            derail_run: consecutive short phonemes that constitute a cram.
-            backoff: minimum phonemes dropped before a detected cut.
-            conf_floor: confidence below which a phoneme counts as unseen.
-            weak_run: consecutive below-floor phonemes that derail a window on their own.
-            snap_to_silence: seconds a cut may be moved forward to land in a pause; 0 off.
-            segment_max_seconds: length above which a segment is chunked at all.
-            verbose: print the resolved configuration. None follows `warn_level >= 2`.
-
-        Returns:
-            The resolved configuration as a dict.
-        """
-        if enabled is not None:
-            self.chunk_audio = bool(enabled)
-        if seconds is not None:
-            self.chunk_seconds = float(seconds)
-        if max_phonemes is not None:
-            self.chunk_max_phonemes = int(max_phonemes)
-        if phonemes_per_second is not None:
-            self.chunk_phonemes_per_second = float(phonemes_per_second)
-        if vad is not None:
-            self.chunk_vad = bool(vad)
-        if derail_frames is not None:
-            self.chunk_derail_frames = int(derail_frames)
-        if derail_run is not None:
-            self.chunk_derail_run = int(derail_run)
-        if backoff is not None:
-            self.chunk_backoff = int(backoff)
-        if conf_floor is not None:
-            self.chunk_conf_floor = float(conf_floor)
-        if weak_run is not None:
-            self.chunk_weak_run = int(weak_run)
-        if snap_to_silence is not None:
-            self.chunk_snap_to_silence = float(snap_to_silence)
-        if segment_max_seconds is not None:
-            self.segment_max_seconds = float(segment_max_seconds)
-
-        cfg = {
-            'enabled': self.chunk_audio, 'seconds': self.chunk_seconds,
-            'max_phonemes': self.chunk_max_phonemes,
-            'phonemes_per_second': self.chunk_phonemes_per_second,
-            'vad': self.chunk_vad, 'derail_frames': self.chunk_derail_frames,
-            'derail_run': self.chunk_derail_run, 'backoff': self.chunk_backoff,
-            'conf_floor': self.chunk_conf_floor, 'weak_run': self.chunk_weak_run,
-            'snap_to_silence': self.chunk_snap_to_silence,
-            'segment_max_seconds': self.segment_max_seconds,
-        }
-        if verbose or (verbose is None and self.warn_level >= 2):
-            print("chunking: " + ", ".join(f"{k}={v}" for k, v in cfg.items()))
-        return cfg
 
     def detect_speech_segments(self, audio_wav, **kwargs):
         """
         Energy VAD over a waveform. Returns `[(start_sec, end_sec), ...]` for the speech spans.
 
-        Exposed because it is useful on its own (marking silent regions, trimming, sanity
-        checks); inside BFA its only jobs are to size a chunk window's phoneme budget from
-        SPEECH seconds and to let a cut land in a pause.
+        A utility for marking silent regions, trimming and sanity checks. The aligner itself
+        does not use it.
 
         Args:
             audio_wav: waveform tensor, 1-D or (C, T).
-            **kwargs: forwarded to `chunking.detect_speech_segments`.
+            **kwargs: forwarded to `vad.detect_speech_segments`.
         """
-        return _chunking.detect_speech_segments(audio_wav, self.resampler_sample_rate, **kwargs)
-
-    @contextlib.contextmanager
-    def _chunk_window_scope(self):
-        """
-        Run one chunk window without letting it touch the segment-level bookkeeping.
-
-        A window is an internal step, not a unit of work the caller asked for, and most of one
-        is thrown away. Left alone it would double-count every phoneme aligned in a discarded
-        tail and re-aligned in the next window, and report the over-provisioned surplus as
-        missing when being unplaceable there is the expected outcome.
-        `align_segment_chunked` attributes the segment's totals once, from the assembled result.
-        """
-        names = ('total_segments_processed', 'total_segments_bad', 'total_segments_failed',
-                 'total_phonemes_aligned', 'total_phonemes_target',
-                 'total_phonemes_missed', 'perfect_matches')
-        saved = {n: getattr(self, n) for n in names}
-        saved_warn = self.warn_level
-        self.warn_level = min(self.warn_level, 1)
-        try:
-            yield
-        finally:
-            self.warn_level = saved_warn
-            for n, v in saved.items():
-                setattr(self, n, v)
-
-    def _needs_chunking(self, duration_sec, n_phonemes):
-        """
-        Whether a segment goes down the chunked path.
-
-        Length only. The segmental decoder does not collapse on long audio - it has no band
-        constraint and no lattice to compress, and every phone is placed in one global search -
-        so windowing only adds cut points that can land mid-phone. It is a time and memory
-        guard, nothing more.
-        """
-        if not self.chunk_audio:
-            return False
-        return duration_sec > self.segment_max_seconds
+        return _vad.detect_speech_segments(audio_wav, self.resampler_sample_rate, **kwargs)
 
     @torch.no_grad()
     def align_segment_whole(self, clip_wav, start_sec, end_sec, phoneme_sequence,
@@ -1190,7 +1186,7 @@ class BFA:
         '''
         Align one segment in a single decode on its own, UNPADDED audio.
 
-        This is the path for segments longer than `duration_max` that are not chunked. The
+        This is the path for every segment longer than `duration_max`. The
         batched path pads every segment to `duration_max` and would otherwise truncate a longer
         one silently, dropping its tail.
         '''
@@ -1214,320 +1210,6 @@ class BFA:
         wav = self._rms_normalize(wav[a:min(b, wav.shape[0])])
         grp = ([list(group_sequence)] if (do_groups and group_sequence is not None) else None)
         return wav.unsqueeze(0), [wav.shape[0]], [list(phoneme_sequence)], [start_sec], grp
-
-    @torch.no_grad()
-    def align_segment_chunked(self, clip_wav, start_sec, end_sec, phoneme_sequence,
-                              group_sequence=None, extract_embeddings=False,
-                              do_groups=False, debug=False):
-        """
-        Align one very long segment by walking overlapping windows, returning exactly what one
-        element of `extract_timestamps_from_segment_batch`'s output looks like - so the caller
-        cannot tell which path a segment took.
-
-        Each window gets a phoneme budget sized from its SPEECH seconds, is aligned, and is
-        trusted up to the point where its alignment stops looking healthy (`chunking.py`); the
-        next window restarts at the end of the last trusted phoneme with the phonemes that
-        were not kept.
-
-        Args:
-            clip_wav: the PARENT clip's waveform, 1-D or (C, T). Sliced here, not by
-                `chop_wav` - windows must not be padded out to `duration_max`.
-            start_sec, end_sec: segment bounds within the clip, in seconds.
-            phoneme_sequence: target phoneme ids for the whole segment.
-            group_sequence: matching group ids, or None to derive them per window.
-            extract_embeddings, do_groups, debug: as `extract_timestamps_from_segment_batch`.
-
-        Returns:
-            `(result_dict, pooled_phoneme_embeddings, pooled_group_embeddings)`. Frames and
-            target indices are SEGMENT-global, and the ms values carry `start_sec` like the
-            single-shot path.
-        """
-        sr = self.resampler_sample_rate
-        n_total = len(phoneme_sequence)
-
-        wav = clip_wav
-        if wav.dim() > 1:
-            wav = wav.mean(dim=0)
-        seg_a = max(0, int(start_sec * sr))
-        seg_b = int(end_sec * sr) if (end_sec is not None and end_sec > 0) else wav.shape[0]
-        seg_b = min(seg_b, wav.shape[0])
-        # Normalise ONCE over the whole segment. Normalising each window separately would hand
-        # the same moment of audio a different gain depending on which window it fell in, so
-        # the overlap would not agree with itself.
-        wav = self._rms_normalize(wav[seg_a:seg_b])
-        seg_dur = wav.shape[0] / sr
-
-        speech = self.detect_speech_segments(wav) if self.chunk_vad else []
-        if debug or self.warn_level >= 2:
-            sp = _chunking.speech_seconds(speech, 0.0, seg_dur)
-            print(f"Chunked alignment: {seg_dur:.2f}s segment, {n_total} phonemes, "
-                  f"VAD speech {sp:.2f}s in {len(speech)} span(s)")
-
-        # Each entry is `(framestamp, pooled_embedding_row_or_None)` - the two travel together
-        # because the final sort can reorder them, and sorting only one list would silently
-        # pair each embedding with a different phoneme.
-        ph_rows, grp_rows, sil_tracks = [], [], []
-        ph_cursor = 0
-        t_cursor = 0.0
-        # One window always consumes at least one phoneme, so `n_total` iterations is a hard
-        # ceiling; the +8 covers the audio-only advances over pure-silence windows.
-        for _ in range(n_total + 8):
-            if ph_cursor >= n_total or (seg_dur - t_cursor) < self.seg_duration_min:
-                break
-            remaining = n_total - ph_cursor
-
-            chunk_end = min(t_cursor + self.chunk_seconds, seg_dur)
-            if (seg_dur - chunk_end) < self.seg_duration_min:
-                chunk_end = seg_dur
-            audio_exhausted = chunk_end >= seg_dur - 1e-6
-
-            sp_sec = _chunking.speech_seconds(speech, t_cursor, chunk_end)
-            if sp_sec < 0.15 and not audio_exhausted:
-                # A window with no speech in it. Skip the audio rather than forcing phonemes
-                # into it - this is the one place the VAD decides something on its own, and
-                # getting it wrong only costs a window of overlap.
-                nxt = next((a for a, _ in speech if a > t_cursor), chunk_end)
-                skipped_from = t_cursor
-                t_cursor = max(min(nxt, chunk_end), t_cursor + 0.25)
-                if debug:
-                    print(f"  window {skipped_from:6.2f}-{chunk_end:6.2f}s is silent, "
-                          f"skipping to {t_cursor:.2f}s")
-                continue
-
-            budget = int(math.ceil(self.chunk_phonemes_per_second * sp_sec))
-            budget = max(1, min(budget, self.chunk_max_phonemes))
-            # Never hand a window more phonemes than its frames can hold at the duration
-            # floor: past that the alignment is infeasible, not merely crowded.
-            fits = max(1, int((chunk_end - t_cursor) * 1000.0
-                              / (self.ms_per_frame * self.min_phone_frames)))
-            n = min(remaining, budget, fits)
-            if audio_exhausted:
-                # Last window: there is no more audio to walk into, so everything left has to
-                # go in here whether it fits or not.
-                n = remaining
-            final = (n == remaining) and audio_exhausted
-
-            res, pe, ge, used_n = self._align_chunk(
-                wav, t_cursor, chunk_end, start_sec,
-                list(phoneme_sequence[ph_cursor:ph_cursor + n]),
-                list(group_sequence[ph_cursor:ph_cursor + n])
-                if (do_groups and group_sequence is not None) else None,
-                extract_embeddings=extract_embeddings, do_groups=do_groups, debug=debug)
-            if res is None:
-                # Window could not be aligned at all even after shrinking the budget. Advance
-                # the audio and try again rather than aborting the segment.
-                t_cursor = min(seg_dur, t_cursor + max(0.5, self.chunk_seconds * 0.25))
-                continue
-            n = used_n
-            final = final and (n == remaining)
-
-            stamps = res['phoneme_timestamps']
-            if not stamps:
-                if debug:
-                    print(f"  window {t_cursor:6.2f}-{chunk_end:6.2f}s produced no stamps, "
-                          f"skipping")
-                t_cursor = min(seg_dur, t_cursor + max(0.5, self.chunk_seconds * 0.25))
-                continue
-            keep, reason = self._chunk_keep_count(
-                stamps, n, final,
-                window_ms=((start_sec + t_cursor) * 1000.0, (start_sec + chunk_end) * 1000.0))
-
-            frame_offset = t_cursor * sr / self.frame_stride_wav
-            keep_mask = [0 <= int(t[3]) < keep for t in stamps]
-            kept = [t for t, m in zip(stamps, keep_mask) if m]
-            if not kept:
-                # Nothing survived the cut. Take the window's first phoneme on trust so the
-                # walk cannot stall, and let the confidence warnings flag it.
-                kept = stamps[:1]
-                keep = max(1, min(keep, 1))
-                keep_mask = [i == 0 for i in range(len(stamps))]
-
-            last_end_ms = max(float(t[6]) for t in kept)
-            cut_rel = (last_end_ms / 1000.0) - start_sec
-
-            if (not final) and self.chunk_snap_to_silence > 0:
-                # Restarting on a pause gives the next window's first phoneme a clean onset to
-                # latch onto. Forward only - moving the cut back would make the next window
-                # re-align audio already assigned to a kept phoneme.
-                snapped = _chunking.snap_cut_to_silence(
-                    cut_rel, speech, seg_dur, self.chunk_snap_to_silence)
-                if snapped > cut_rel:
-                    cut_rel = snapped
-
-            sil_tracks.extend(res.get('sil_tracks') or [])
-            keep_ids = [i for i, m in enumerate(keep_mask) if m]
-            ph_rows.extend(zip(
-                self._reindex_stamps(kept, ph_cursor, frame_offset),
-                (pe[keep_ids] if (extract_embeddings and pe is not None)
-                 else [None] * len(kept))))
-
-            if do_groups:
-                g_all = res.get('group_timestamps') or []
-                g_ids = [i for i, t in enumerate(g_all) if 0 <= int(t[3]) < keep]
-                g_kept = [g_all[i] for i in g_ids]
-                grp_rows.extend(zip(
-                    self._reindex_stamps(g_kept, ph_cursor, frame_offset),
-                    (ge[g_ids] if (extract_embeddings and ge is not None
-                                   and len(ge) == len(g_all)) else [None] * len(g_kept))))
-
-            if debug:
-                why = f"derailed at {reason}" if reason else "kept whole window"
-                print(f"  window {t_cursor:6.2f}-{chunk_end:6.2f}s  speech {sp_sec:5.2f}s  "
-                      f"budget {n:3d}  kept {keep:3d} ({why})  next cut {cut_rel:.2f}s")
-
-            ph_cursor += keep
-            # Phoneme progress is guaranteed (keep >= 1), so the loop always terminates; this
-            # only keeps the audio cursor from stalling and re-decoding the same window when a
-            # cut lands on or before where it started.
-            t_cursor = max(cut_rel, t_cursor + 1e-3) if cut_rel > t_cursor else \
-                min(seg_dur, t_cursor + max(0.25, self.chunk_seconds * 0.25))
-            if final:
-                break
-
-        if ph_cursor < n_total:
-            self._warn(f"chunked alignment ran out of audio with {n_total - ph_cursor} of "
-                       f"{n_total} phonemes unaligned ({seg_dur:.2f}s segment). The text is "
-                       f"longer than the audio, or the audio is mostly silence.")
-
-        ph_rows.sort(key=lambda r: (r[0][5], r[0][3]))
-        grp_rows.sort(key=lambda r: (r[0][5], r[0][3]))
-        ph_stamps = [r[0] for r in ph_rows]
-        grp_stamps = [r[0] for r in grp_rows]
-
-        # Attribute the segment's coverage stats ONCE, from the assembled result; the
-        # per-window numbers were rolled back by `_chunk_window_scope`.
-        covered = {int(t[3]) for t in ph_stamps if int(t[3]) >= 0}
-        self.total_phonemes_target += n_total
-        self.total_phonemes_aligned += len(ph_stamps)
-        self.total_phonemes_missed += max(0, n_total - len(covered))
-
-        result = {'phoneme_timestamps': ph_stamps, 'group_timestamps': grp_stamps,
-                  'sil_tracks': sil_tracks}
-        return result, self._stack_rows(ph_rows), self._stack_rows(grp_rows)
-
-    @staticmethod
-    def _stack_rows(rows):
-        """`[(stamp, emb_row), ...]` -> `[N, D]` tensor, or None if no window produced any."""
-        embs = [r[1] for r in rows if r[1] is not None]
-        if not embs or len(embs) != len(rows):
-            return None
-        return torch.stack(embs, dim=0)
-
-    @staticmethod
-    def _reindex_stamps(stamps, ph_offset, frame_offset):
-        """
-        Move one window's framestamps into segment-global coordinates.
-
-        Only the frames and the target index move; the ms values already carry the window's
-        `start_offset_times`, which `_align_chunk` sets to the window's absolute position, so
-        they are global on arrival.
-        """
-        out = []
-        for (ph, sf, ef, ti, conf, sms, ems) in stamps:
-            out.append((ph, float(sf) + frame_offset, float(ef) + frame_offset,
-                        int(ti) + ph_offset if int(ti) >= 0 else int(ti),
-                        conf, sms, ems))
-        return out
-
-    def _align_chunk(self, wav, t0, t1, seg_start_sec, phonemes, groups,
-                     extract_embeddings=False, do_groups=False, debug=False):
-        """
-        Align one window. Returns `(result, pooled_p, pooled_g, n_phonemes_used)`, or
-        `(None, None, None, 0)` if the window could not be aligned at all.
-
-        The budget can still overshoot what the audio holds, which makes the alignment
-        infeasible rather than merely crowded. That is a budget that was too greedy, not a
-        broken window, so it is halved and retried.
-        """
-        sr = self.resampler_sample_rate
-        a, b = int(t0 * sr), int(t1 * sr)
-        chunk = wav[a:b]
-        if chunk.shape[0] < self.seg_duration_min_samples or not phonemes:
-            return None, None, None, 0
-
-        n = len(phonemes)
-        for _ in range(4):
-            try:
-                with self._chunk_window_scope():
-                    res, pe, ge = self.extract_timestamps_from_segment_batch(
-                        chunk.unsqueeze(0), [chunk.shape[0]], [list(phonemes[:n])],
-                        start_offset_times=[seg_start_sec + t0],
-                        group_sequences=[list(groups[:n])] if (do_groups and groups) else None,
-                        extract_embeddings=extract_embeddings, do_groups=do_groups,
-                        debug=False)
-                return res[0], pe[0], ge[0], n
-            except ValueError as ex:
-                n = n // 2
-                if n < 1:
-                    self._warn(f"could not align window {t0:.2f}-{t1:.2f}s: {ex}")
-                    return None, None, None, 0
-                if debug:
-                    print(f"  window {t0:.2f}-{t1:.2f}s over-budgeted ({ex}); "
-                          f"retrying with {n} phonemes")
-        return None, None, None, 0
-
-    def _chunk_keep_count(self, stamps, n_targets, final, window_ms=None):
-        """
-        How many of a window's `n_targets` phonemes to trust.
-
-        `stamps` are the window's aligned 7-tuples, in start-time order, with window-local
-        target indices. They are re-keyed by target index here so a target the aligner could
-        not place shows up as `None` and counts as derailed.
-
-        Args:
-            window_ms: the window's own `(start_ms, end_ms)` audio span. Used for the time
-                trim - see the return of 'trim' below.
-
-        Returns `(keep_count, reason)` where reason is 'duration', 'confidence', 'trim' or
-        None.
-        """
-        durations = [None] * n_targets
-        confidences = [None] * n_targets
-        ends_ms = [None] * n_targets
-        for (_ph, sf, ef, ti, conf, _sms, ems) in stamps:
-            ti = int(ti)
-            if 0 <= ti < n_targets and durations[ti] is None:
-                durations[ti] = float(ef) - float(sf)
-                confidences[ti] = float(conf)
-                ends_ms[ti] = float(ems)
-
-        min_keep = max(1, int(MIN_KEEP_FRACTION * n_targets))
-        cut, reason = _chunking.find_derailment(
-            durations, confidences, min_keep=min_keep,
-            derail_frames=self.chunk_derail_frames, derail_run=self.chunk_derail_run,
-            conf_floor=self.chunk_conf_floor, weak_run=self.chunk_weak_run,
-            backoff=self.chunk_backoff)
-
-        if final:
-            # The LAST window keeps everything, derailed or not, and this has to be checked
-            # BEFORE the cut. A cut defers phonemes to the next window; on the final window
-            # there is no next window, so the same cut DELETES them. A badly placed stamp is
-            # strictly better than no stamp - it is flagged by its own confidence, where a
-            # dropped phoneme is silent.
-            return n_targets, (f'{reason} (final, kept anyway)' if reason else None)
-        # Never trust a window past `TRUST_WINDOW_FRACTION` of its own AUDIO, whatever the
-        # derailment detector says. Everything after that is handed back to the next window,
-        # which will see it with real audio on both sides instead of at its edge.
-        #
-        # By time, not by count, and as a CAP rather than a fallback. This decoder cannot cram
-        # - it enforces a minimum phone duration and reports infeasibility instead - so an
-        # over-budgeted window places its surplus phonemes early rather than announcing
-        # itself, and both the count trim and the confidence rule then keep too many of them.
-        # The walk runs ahead of the audio and the error compounds window after window.
-        time_keep = None
-        if window_ms is not None:
-            a, b = window_ms
-            cut_ms = a + TRUST_WINDOW_FRACTION * (b - a)
-            time_keep = sum(1 for e in ends_ms if e is not None and e <= cut_ms)
-
-        if cut is not None:
-            keep = cut if time_keep is None else min(cut, max(time_keep, 1))
-            return max(min_keep, min(keep, n_targets)), reason
-        if time_keep:
-            return max(min_keep, min(time_keep, n_targets)), 'trim'
-        # No timing to go on: drop a short tail by count so the next window re-decodes it.
-        trim = max(2, int(NO_DERAIL_TRIM_FRACTION * n_targets))
-        return max(min_keep, n_targets - trim), 'trim'
 
     # ======================================================================================
     # Text, segments and output
@@ -1625,7 +1307,8 @@ class BFA:
                   if not (self.phoneme_set == "std" and seg.get("gold_ph"))])
 
     def post_process_segment(self, segment, ts, phoneme_sequence, phoneme_timestamps,
-                             group_timestamps=None, debug=False, audio=None, sil_tracks=None):
+                             group_timestamps=None, debug=False, audio=None, sil_tracks=None,
+                             vad_track=None):
         """
         Turn one segment's framestamps into the output dicts, with coverage and words.
 
@@ -1633,6 +1316,9 @@ class BFA:
         phone covers be labelled SIL / noise (`fill_nonspeech`); without it they stay gaps.
         `sil_tracks` are the SIL posteriors that score those entries (`nonspeech.span_confidence`);
         without them an inserted entry's confidence is 0.0.
+        `vad_track`, `(start_ms, logprobs)` from huffvad, lets the VAD settings act after
+        decoding (`huffvad.post`): `vad_trail_ms` and `vad_breath`; and `fill_nonspeech` then
+        keeps a short gap the VAD calls non-speech instead of closing it.
         """
         coverage_analysis = self.analyze_alignment_coverage(
             phoneme_sequence, phoneme_timestamps, self.phoneme_id_to_label)
@@ -1684,7 +1370,12 @@ class BFA:
             ts_out_segment["phoneme_ts"] = self._fill_nonspeech(
                 ts_out_segment["phoneme_ts"], segment, audio,
                 [layer for layer in ("tone", "stress", "length") if ts.get(layer) is not None],
-                sil_tracks=sil_tracks)
+                sil_tracks=sil_tracks, vad_track=vad_track)
+
+        if vad_track is not None and ts_out_segment["phoneme_ts"]:
+            ts_out_segment["phoneme_ts"] = self._vad_post(
+                ts_out_segment["phoneme_ts"], vad_track,
+                [layer for layer in ("tone", "stress", "length") if ts.get(layer) is not None])
 
         if debug:
             print(f"\nSegment: '{segment['text']}'")
@@ -1717,7 +1408,25 @@ class BFA:
             ts_out_segment["phoneme_ts"], ts.get("word_num", []), ts.get("words", []))
         return ts_out_segment
 
-    def _fill_nonspeech(self, phoneme_ts, segment, audio, layers, sil_tracks=None):
+    def _vad_post(self, phoneme_ts, vad_track, layers):
+        """The VAD's after-decoding steps on one segment's entries (`huffvad.post`)."""
+        hp = self.decoder_hp
+        if hp.get('vad_trail_ms'):
+            phoneme_ts = _huffvad_post.extend_phone_ends(
+                phoneme_ts, vad_track, max_ms=float(hp['vad_trail_ms']),
+                threshold=float(hp['vad_trail_threshold']), ms_per_frame=self.ms_per_frame)
+        if hp.get('vad_breath'):
+            breath_id = self.phoneme_label_to_id.get("noise")
+            if breath_id is None or breath_id == self.pad_class:
+                breath_id = self.silence_class        # ph66: no usable noise slot
+            phoneme_ts = _huffvad_post.label_breaths(
+                phoneme_ts, vad_track, breath_id, prob=float(hp['vad_breath_prob']),
+                min_ms=float(hp['vad_breath_min_ms']), ms_per_frame=self.ms_per_frame,
+                layers=layers)
+        return phoneme_ts
+
+    def _fill_nonspeech(self, phoneme_ts, segment, audio, layers, sil_tracks=None,
+                        vad_track=None):
         """`nonspeech.fill_nonspeech` over one segment of `audio` (the clip, any shape)."""
         sr = self.resampler_sample_rate
         wav = audio.float()
@@ -1729,9 +1438,14 @@ class BFA:
         noise_id = self.phoneme_label_to_id.get("noise")
         if noise_id == self.pad_class:
             noise_id = None                     # ph66: its 'noise' slot is the batch filler
+        # With the VAD run, a gap too short to count as a pause is still kept when the VAD
+        # hears non-speech there, instead of being covered by the phone next to it.
+        is_pause = (None if vad_track is None
+                    else _huffvad_post.pause_test(vad_track, self.ms_per_frame))
         return _nonspeech.fill_nonspeech(
             phoneme_ts, a * 1000.0 / sr, b * 1000.0 / sr, energy, self.silence_class,
-            noise_id, layers=layers, sil_tracks=sil_tracks, ms_per_frame=self.ms_per_frame)
+            noise_id, layers=layers, sil_tracks=sil_tracks, ms_per_frame=self.ms_per_frame,
+            is_pause=is_pause)
 
     def _result_header(self):
         """
@@ -1880,12 +1594,10 @@ class BFA:
         pooled_emb_g_list = [None] * len(flat_items_f)
 
         # --- route each segment to the path its length calls for --------------------------
-        long_ids, whole_ids, short_ids = [], [], []
-        for i, ((_bi, seg, _cw), ph_seq) in enumerate(zip(flat_items_f, ph_seqs_f)):
+        whole_ids, short_ids = [], []
+        for i, (_bi, seg, _cw) in enumerate(flat_items_f):
             seg_dur = float(seg["end"]) - float(seg["start"])
-            if self._needs_chunking(seg_dur, len(ph_seq)):
-                long_ids.append(i)
-            elif seg_dur > self.seg_duration_max:
+            if seg_dur > self.seg_duration_max:
                 # Longer than the batch padding: decode on its own rather than be truncated.
                 whole_ids.append(i)
             else:
@@ -1991,24 +1703,6 @@ class BFA:
                            [start_times[j] for j in ids],
                            [grp_seqs_f[j] for j in ids] if do_groups else None)
 
-        # Chunked segments run here in both modes - each window depends on the one before -
-        # and with a pool they overlap the batches still in its queue.
-        for i in long_ids:
-            bi, seg, clip_wav = flat_items_f[i]
-            self._info(f"Clip {bi}: segment {seg['start']:.2f}-{seg['end']:.2f}s with "
-                       f"{len(ph_seqs_f[i])} phonemes -> chunked alignment "
-                       f"({self.chunk_seconds:g}s windows)")
-            try:
-                res, pe, ge = self.align_segment_chunked(
-                    clip_wav, float(seg["start"]), float(seg["end"]), ph_seqs_f[i],
-                    group_sequence=grp_seqs_f[i] if do_groups else None,
-                    extract_embeddings=extract_embeddings, do_groups=do_groups, debug=debug)
-            except ValueError as ex:
-                self._warn(f"chunked alignment failed for clip {bi}, segment "
-                           f"{seg['start']:.2f}-{seg['end']:.2f}s: {ex}")
-                res, pe, ge = {'phoneme_timestamps': [], 'group_timestamps': []}, None, None
-            results[i], pooled_emb_p_list[i], pooled_emb_g_list[i] = res, pe, ge
-
         if pool is not None:
             while pending:
                 collect(pending.popleft())
@@ -2023,7 +1717,8 @@ class BFA:
             processed = self.post_process_segment(
                 seg, ts, seg[self.phonemes_key], result["phoneme_timestamps"],
                 result["group_timestamps"] if do_groups else None, debug=debug,
-                audio=flat_items_f[idx][2], sil_tracks=result.get("sil_tracks"))
+                audio=flat_items_f[idx][2], sil_tracks=result.get("sil_tracks"),
+                vad_track=result.get("vad_track"))
             batch_results[bi]["segments"].append(processed)
 
             if extract_embeddings:
@@ -2147,10 +1842,10 @@ class BFA:
                     n_ph = len(seg_out.get(self.phonemes_key) or phoneme_ts)
                     pps = (n_ph / seg_dur) if seg_dur > 0 else 0.0
                     dense = (f" Note {n_ph} phonemes in {seg_dur:.1f}s is {pps:.1f}/s, above "
-                             f"the {self.chunk_phonemes_per_second:g}/s this aligner assumes "
+                             f"the {DENSE_PHONEMES_PER_SECOND:g}/s this aligner assumes "
                              f"speech runs at; if the audio is not unusually fast, check the "
                              f"transcript for text that is not spoken in this segment."
-                             if pps > self.chunk_phonemes_per_second else "")
+                             if pps > DENSE_PHONEMES_PER_SECOND else "")
                     self._warn(f"Bad confidence pattern in {seg_where}: first 20 avg "
                                f"{head:.3f} vs last 20 avg {tail:.3f}. The alignment starts on "
                                f"the right audio and then loses it.{dense}")

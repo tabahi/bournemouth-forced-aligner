@@ -159,8 +159,8 @@ def score(manifest, scoring, tmpdir):
 
 def score_moved(manifest, scoring):
     """
-    Reference phone onsets that disagree with both aligners (SRT `moved` = 1: more than moved_thr_ms from both the
-    latest BFA and MFA alignments), scored with the harness's own onset extraction and one-to-one matching over
+    Reference phone onsets that disagree with BFA (SRT `moved` = 1: more than moved_thr_ms from the latest BFA
+    alignment), scored with the harness's own onset extraction and one-to-one matching over
     ALL onsets of the clip. Only recall and error are defined for a subset of the reference
     (a prediction cannot be assigned to "moved" or not), so no precision / F1.
     """

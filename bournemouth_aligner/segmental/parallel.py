@@ -37,11 +37,11 @@ def align_batch_job(arrays, kwargs):
                        tensors['spectral_lens'], flux=tensors['flux'],
                        energy=tensors.get('energy'), sil_after=tensors.get('sil_after'),
                        clicks=tensors.get('clicks'), voicing=tensors.get('voicing'),
-                       **kwargs)
+                       vad=tensors.get('vad'), **kwargs)
 
 
 def pack_job(log_probs, seqs, seq_lens, spectral_lens, flux, energy=None, sil_after=None,
-             clicks=None, voicing=None):
+             clicks=None, voicing=None, vad=None):
     """
     CPU tensors -> numpy arrays for `align_batch_job`, cut to the batch's longest clip. The DP
     never reads a frame past `max(spectral_lens)` (`_segmental_topology`, `path_to_onsets`,
@@ -52,7 +52,8 @@ def pack_job(log_probs, seqs, seq_lens, spectral_lens, flux, energy=None, sil_af
                   spectral_lens=spectral_lens, flux=None if flux is None else flux[:, :t],
                   energy=None if energy is None else energy[:, :t], sil_after=sil_after,
                   clicks=None if clicks is None else clicks[:, :t],
-                  voicing=None if voicing is None else voicing[:, :t])
+                  voicing=None if voicing is None else voicing[:, :t],
+                  vad=None if vad is None else vad[:, :t])
     return {k: (None if v is None else v.detach().cpu().contiguous().numpy())
             for k, v in arrays.items()}
 

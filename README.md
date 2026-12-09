@@ -8,18 +8,31 @@
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-yellow.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![GitHub stars](https://img.shields.io/github/stars/speech-industry/bournemouth-forced-aligner.svg)](https://github.com/speech-industry/bournemouth-forced-aligner/stargazers)
 
-**Find where every phoneme and word starts and ends in a recording, in 82 languages.**
+**Find where every phoneme and word starts and ends in recordings across 82 languages.**
 
 [Getting started](#getting-started) • [Documentation](https://speech-industry.github.io/bournemouth-forced-aligner/) • [Language support](https://speech-industry.github.io/bournemouth-forced-aligner/language-support/) • [About the models](https://speech-industry.github.io/bournemouth-forced-aligner/about-models/) • [Evaluation](https://speech-industry.github.io/bournemouth-forced-aligner/evaluation/) • [Developer guide](https://speech-industry.github.io/bournemouth-forced-aligner/developer-guide/) • [Changelog](CHANGELOG.md)
 
 </div>
 
-BFA is a multilingual forced aligner. Given speech audio and its transcript, it returns start and
-end times for every phoneme and word, exported as Praat TextGrids or JSON. Pronunciations come
-from a neural grapheme-to-phoneme model, so no pronunciation dictionary and no training on your
-data are needed.
+BFA is a multilingual forced aligner for text and speech. It can align previously unseen languages without training, as long as the text uses a known writing system.
 
-![The word "butterfly" aligned: each phoneme's span marked on the spectrogram](examples/samples/images/butterfly_mel.png)
+
+- The main downstream application is TTS, where exact phoneme durations are needed to convert text into speech-side frames.
+- Spoken-language analysis. In addition to pronunciation accuracy and durations, BFA can provide internal embeddings and reveal confusions with other phonemes.
+- Non-speech sounds. BFA's internal VAD also marks breaths, noises, and silences between speech segments. This helps TTS avoid noisy segments and learn natural pauses and breathing patterns.
+- Clinical or atypical speech analysis, where each phoneme's pronunciation, along with breaths and pauses, carries important cues.
+- BFA is designed to run quickly on GPUs. A 20-hour speech dataset is expected to align in 10 minutes on a single GPU.
+
+
+
+![A BFA webUI preview, showing an aligned sentence over spectrogram, and a breath inhaling pause marked](docs/assets/screenshots/web-editor-readme.png)
+
+
+Given speech audio and its transcript, it returns start and
+end times for every phoneme and word, exported as Praat TextGrids or JSON. Pronunciations come
+from a neural grapheme-to-phoneme model (or espeak-ng for CUPE-3), so no pronunciation dictionary or training on your
+data are needed. It also includes voice activity detection (huffvad), which can mark silences, breaths, and other noises.
+
 
 ## Getting started
 
@@ -34,6 +47,13 @@ pip install bournemouth-forced-aligner
 
 This works on Windows, macOS and Linux, and reads WAV, FLAC, OGG and MP3 files.
 
+Launch the webUI after installation:
+```bash
+balign --web
+```
+
+Then browse to `http://localhost:7860/` or run `balign --help` to see options. That shall get you started without any coding required.
+
 ### 2. Align one recording
 
 ```bash
@@ -41,7 +61,7 @@ balign recording.wav "the words spoken in the recording" --preset=en-us --textgr
 ```
 
 - `recording.wav` is your audio file.
-- The text in quotes is what is said in it, written out in ordinary spelling.
+- The text in quotes is what is said in the recording, written out in ordinary spelling.
 - `--preset=en-us` is the language: American English here. See [step 3](#3-other-languages) for others.
 - `--textgrid=recording.TextGrid` writes a TextGrid you can open in [Praat](https://www.fon.hum.uva.nl/praat/),
   with a `phonemes` tier and a `words` tier.
@@ -89,7 +109,7 @@ balign aufnahme.wav "guten Morgen" --preset=de --textgrid=aufnahme.TextGrid
 | `vi` Vietnamese | `th` Thai | `ar` Arabic | `fa` Persian |
 | `hi` Hindi | `ur` Urdu | `el` Greek | `sw` Swahili |
 
-That is a sample. All 82 languages, and what to know about each (tone, word segmentation), are
+This is a sample. All 82 languages, and what to know about each (tone, word segmentation), are
 on the [language support](https://speech-industry.github.io/bournemouth-forced-aligner/language-support/) page, or run `balign --list-presets`.
 Japanese, Cantonese and Thai need one extra install step, listed [below](#optional-extras).
 
@@ -110,7 +130,7 @@ balign interview.wav interview.json --preset=en-us --textgrid=interview.TextGrid
 ```
 
 The times don't need to be exact, but each stretch must contain all of its words (a little
-silence either side is fine). BFA finds the phonemes inside each stretch.
+silence on either side is fine). BFA finds the phonemes inside each stretch.
 [Whisper](https://github.com/openai/whisper) and most speech-to-text tools write this format
 (with extra fields, which BFA ignores).
 
@@ -154,18 +174,7 @@ if __name__ == "__main__":                    # needed when n_jobs > 1
         aligner.convert_to_textgrid(result, output_file=name + ".TextGrid")
 ```
 
-## Tips for good results
 
-- **The text must match the audio.** Every phoneme of the text is placed somewhere, so a word that
-  isn't spoken gets squeezed into its neighbours. Segments that went badly are flagged in the
-  JSON as `coverage_analysis["bad_alignment"]`.
-- **Write numbers as words.** "twenty five", not "25". The same goes for abbreviations and symbols.
-- **Shorter stretches align better.** A stretch of up to 2 minutes is aligned in one pass, and
-  longer ones are handled automatically, but a transcript split into sentences works best.
-- **The phonemes come from a dictionary-style pronunciation of the text**, not from what the
-  speaker actually said. Reduced or dialectal pronunciations are aligned against the standard form.
-- **Conversational vs read speech.** The default setting is tuned for conversational speech. For
-  each phoneme's own onset, rather than the boundaries as a whole, try `--boundary-bonus-weight=0`.
 
 ## Optional extras
 
@@ -177,17 +186,8 @@ pip install "bournemouth-forced-aligner[ph66]"   # the espeak-ng phoneme set; al
 pip install "bournemouth-forced-aligner[audio]"  # other audio formats (m4a, aac, mp4); also needs FFmpeg
 ```
 
-The latest code from GitHub: `pip install git+https://github.com/speech-industry/bournemouth-forced-aligner.git`.
+To install the latest code from GitHub: `pip install git+https://github.com/speech-industry/bournemouth-forced-aligner.git`.
 
-## What's inside
-
-| | |
-|---|---|
-| Speed | 6-20× faster than real time on a CPU, 100-500× with a GPU ([details](#speed)) |
-| Resolution | 5 ms frames, with each boundary placed between frames |
-| Languages | 82 with the default phoneme set, including Mandarin, Cantonese, Japanese, Korean, Vietnamese, Thai, Arabic, Persian, Hindi and Greek; 80+ through espeak-ng (`ph66`) |
-| Output | Praat TextGrid; JSON with phoneme, word and phoneme-group times, plus tone, stress and length; phoneme embeddings |
-| Runs on | Linux, macOS, Windows |
 
 ### Phoneme sets
 
@@ -195,7 +195,7 @@ BFA has two phoneme sets, each with its own models:
 
 | `phoneme_set` | Pronunciations from | Models | Languages |
 |---|---|---|---|
-| **`std`** (default) | [standard_g2p](https://github.com/tabahi/CharsiuG2P), a neural G2P model | one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 82, with tone, stress and length labels |
+| **`std`** (default) | [Standard-G2P](https://github.com/tabahi/Standard-G2P), a neural G2P model | one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 82, with tone, stress and length labels |
 | `ph66` | espeak-ng, reduced to 66 phonemes | `CUPE-3-en` (English), `CUPE-3-mls7` (everything else) | 80+, trained on English and 7 European languages |
 
 ```bash
@@ -253,6 +253,18 @@ with `n_jobs=4`, at its default settings:
 
 Full timings: [evaluation](https://speech-industry.github.io/bournemouth-forced-aligner/evaluation/#cost).
 
+## Tips for good results
+
+- **The text must match the audio.** Every phoneme of the text is placed somewhere, so a word that
+  isn't spoken gets squeezed into its neighbours. Segments that went badly are flagged in the
+  JSON as `coverage_analysis["bad_alignment"]`.
+- **Write numbers as words.** "twenty five", not "25". The same goes for abbreviations and symbols.
+- **Shorter stretches align better.** A stretch of any length is aligned in one pass, but
+  memory use climbs steeply with length, and a transcript split into sentences works best.
+- **The phonemes come from a dictionary-style pronunciation of the text**, not from what the
+  speaker actually said. Reduced or dialectal pronunciations are aligned against the standard form.
+
+
 ### Settings worth knowing
 
 | Python / command line | |
@@ -263,25 +275,31 @@ Full timings: [evaluation](https://speech-industry.github.io/bournemouth-forced-
 | `low_confidence_level` | The confidence below which a phoneme counts as doubtful when flagging bad segments. |
 | `punctuation_sil=False` | Stop writing a pause at commas and full stops (on by default; default phoneme set only). Without it, a pause is swallowed by the phone next to it. |
 | `decoder={"word_sil": False}` | Offer a pause only at punctuation, as 2.0 did. Since 2.1 a pause may go between any two words, and breath and clicks around the speech are labelled `noise` instead of being stretched into a phone. |
+| `vad_breath=True` / `--vad-breath` | Also label breath in pauses as `breath` entries. The VAD (since 2.2) is a small packaged model that tells speech from silence, breath and other noise; by default it keeps phones off breath and clicks (`vad_noise`) and lets a phone ending at a pause run on over its soft tail (`vad_trails`). |
+| `vad=False` / `--no-vad` | Do not use the VAD (as 2.1); it is then not run. `vad_noise=False` or `vad_trails=False` switch off one part; `set_vad()` changes the switches later without reloading. Strengths: `decoder={"vad_trail_ms": 200}` etc., see the [developer guide](https://speech-industry.github.io/bournemouth-forced-aligner/developer-guide/#the-vad-22). |
 | `fill_nonspeech=False` | Leave what no phone covers as gaps instead of `SIL` / `noise` entries (marked `"inserted": true`). |
 | `warn_level=0` | Print nothing, downloads included. |
 
 All options: `balign --help`, and the [developer guide](https://speech-industry.github.io/bournemouth-forced-aligner/developer-guide/).
 
-## Upgrading from 1.x
-
-BFA 2.0 is not compatible with 1.x. The acoustic models are new: no CTC, no blank class, 5 ms
-frames, and a multilingual model family that is now the default. The alignment method has
-changed too: a segmental Viterbi, the same decoder the models were trained with, places each
-boundary where two phoneme posteriors cross, instead of snapping CTC spikes onto onsets. v1
-models do not load, and the output and constructor arguments have changed: see the
-[CHANGELOG](CHANGELOG.md). To keep using 1.x, pin it: `pip install "bournemouth-forced-aligner<2"`.
-
-## Contribute
 
 
-Open an [issue](https://github.com/speech-industry/bournemouth-forced-aligner/issues) to discuss.
-Start with the [developer guide](https://speech-industry.github.io/bournemouth-forced-aligner/developer-guide/).
+### Paper
+
+Read the full paper, [BFA: Multilingual Neural Forced Alignment with Boundary-Trained Phone Posteriors](https://arxiv.org/abs/2509.23147).
+Please note that the 2025 paper titled "BFA: Real-time Multilingual Text-to-speech Forced Alignment" was withdrawn following updates to the metrics and the discovery of errors in the core alignment algorithm.
+
+```bibtex
+@misc{bfa2026,
+      title={BFA: Multilingual Neural Forced Alignment with Boundary-Trained Phone Posteriors},
+      author={Abdul Rehman and Jingyao Cai and Jian-Jun Zhang and Xiaosong Yang},
+      year={2026},
+      eprint={2509.23147},
+      archivePrefix={arXiv},
+      primaryClass={eess.AS},
+      url={https://arxiv.org/abs/2509.23147},
+}
+```
 
 
 

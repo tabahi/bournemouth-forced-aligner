@@ -62,7 +62,8 @@ export function unpackAnalysis(a) {
   if (!a) return a;
   return {
     mel: unpack(a.mel),
-    segments: a.segments.map((s) => ({ ...s, phoneme: unpack(s.phoneme), tone: unpack(s.tone) })),
+    segments: a.segments.map((s) => ({ ...s, phoneme: unpack(s.phoneme), tone: unpack(s.tone),
+      vad: unpack(s.vad) })),
   };
 }
 

@@ -23,8 +23,7 @@ DECODER_AXES = ("boundary_bonus_weight", "min_phone_frames", "soft_phone_frames"
 HP_OVERRIDES = ("soft_frame_cost", "boundary_contrast_frames", "sil_skippable",
                 "optional_sil", "class_prior_norm")
 # Passed to `BFA` as they are.
-ALIGNER_KWARGS = ("lang", "device", "bad_confidence_threshold", "low_confidence_level",
-                  "chunk_audio", "segment_max_seconds")
+ALIGNER_KWARGS = ("lang", "device", "bad_confidence_threshold", "low_confidence_level")
 # Used by the sweep itself.
 RUN_SETTINGS = ("duration_max", "batch_size", "coverage_min")
 # Everything under `bfa:`, and everything an `experiments:` entry may override or sweep.

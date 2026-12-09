@@ -208,8 +208,6 @@ bfa:
   device: cpu                       # cpu | cuda | cuda:N   (the Viterbi runs on the CPU either way)
   bad_confidence_threshold: 0.6     # a segment with more than this share of low-confidence phonemes is flagged
   low_confidence_level: null        # null = the model family's own level (0.2 CUPE-3, 0.1 mbfa) | a number
-  chunk_audio: true                 # true | false: split segments longer than segment_max_seconds
-  segment_max_seconds: 120          # corpus segments are far shorter, so nothing is split
   punctuation_sil: false            # false = no SIL at pause punctuation (the paper; BFA 2.0.2 defaults to true) | true
 
   # ---- the sweep

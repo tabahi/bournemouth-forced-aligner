@@ -26,6 +26,10 @@ assert(noise_PHN in phoneme_mapped_index)
 noise_group = phoneme_groups_mapper[phoneme_mapped_index[noise_PHN]]
 SIL_token = phoneme_mapped_index[SIL_PHN]
 
+# A word, with any apostrophe between its letters kept inside it (' or ’), or a pause mark.
+_PUNCT = frozenset(".,!?;:")
+_WORD_OR_PUNCT = re.compile(r"\w+(?:['’]\w+)*|[.,!?;:]")
+
 
 # Languages with non-Latin scripts that need special word breaking
 # Based on espeak-ng supported languages (see espeak_languages.md)
@@ -184,14 +188,16 @@ class Phonemizer:
             list: Words with <SIL> tokens inserted for punctuation
         """
         
-        # Split the sentence into tokens (words and punctuation)
-        # This regex captures words, commas, periods, and other punctuation
-        tokens = re.findall(r"\b\w+\b|[.,!?;:]", single_sentence)
-        
+        # Split the sentence into tokens (words and punctuation).
+        # An apostrophe between letters stays inside the word (don't, it's, l'homme): espeak
+        # reads the whole word. Split there, each piece was phonemized alone and a lone
+        # letter was read as its name ("don't" -> d oʊ n + t iː, "it's" -> ɪ t + ɛ s).
+        tokens = re.findall(_WORD_OR_PUNCT, single_sentence)
+
         words = []
-        
+
         for token in tokens:
-            if re.match(r"\b\w+\b", token):  # It's a word
+            if token not in _PUNCT:  # It's a word
                 words.append(token)
             elif token in [',', ';', ':', '<SIL>']:  # Comma - insert 1 SIL token
                 words.append("<SIL>")

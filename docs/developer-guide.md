@@ -18,7 +18,9 @@ bournemouth_aligner/
   presets.py           phoneme set + language -> model name. The ONLY place model names appear
   hub.py               every download (models, G2P), through huggingface_hub's cache
   extractors.py        load_extractor(): a model on disk -> CupeExtractor | MbfaExtractor
-  chunking.py          VAD, phoneme budgets and derailment detection for segments > 600 s
+  vad.py               energy VAD behind detect_speech_segments(); the aligner does not use it
+  huffvad/             the decoder's VAD: a 129k-parameter speech/silence/breath/noise frame
+                       classifier, its checkpoint (huffvad.pt, shipped) and post.py (after-decoding steps)
   utils.py             confidences, frame -> ms, embedding pooling, TextGrid, mel plot
   cli.py               the `balign` command
   segmental/           what both model families share
@@ -56,8 +58,7 @@ BFA(preset="de")
 process_segments(srt_data, audio_wavs)
  ├─ phonemize every segment        text -> {local_ph, gold_phg, eipa, tone, ..., word_num}
  ├─ chop_wav                       cut, downmix, RMS-normalise, pad to duration_max
- ├─ route by length                > segment_max_seconds  -> align_segment_chunked
- │                                 > duration_max         -> align_segment_whole (unpadded)
+ ├─ route by length                > duration_max         -> align_segment_whole (unpadded)
  │                                 otherwise              -> batches of batch_size
  ├─ extract_timestamps_from_segment_batch
  │    encode_clip                  windows -> trunk -> heads -> stitched [B, T, C] logits (+ flux)
@@ -127,6 +128,10 @@ BFA(
     punctuation_sil=True,         # std: write a SIL at pause punctuation
     decoder=None,                 # dict of decoder settings over the defaults (see below)
     fill_nonspeech=True,          # label uncovered stretches as inserted SIL / noise
+    vad=True,                     # use the VAD at all (False: not run, as 2.1)
+    vad_noise=True,               # keep the text's phones off what the VAD calls non-speech
+    vad_trails=True,              # phone ends at a pause run on over the trailing speech
+    vad_breath=False,             # label breath in pauses
     duration_max=30,              # padding width (s) of the batched path; longer segments run alone
     device="auto",                # "auto" | "cpu" | "cuda" | "mps"
     boundary_bonus_weight=None,   # onset bonus; None = 15; 0 = off
@@ -136,12 +141,6 @@ BFA(
     soft_phone_frames=None,       # soft duration frames above the floor; None = the model's (10)
     bad_confidence_threshold=0.6, # share of low-confidence phones that flags a segment
     low_confidence_level=None,    # None = the family's level (0.2 CUPE-3, 0.1 mbfa)
-    segment_max_seconds=600,      # decode whole up to this length, chunk beyond it
-    chunk_audio=True,             # chunk segments longer than segment_max_seconds
-    chunk_seconds=10.0,           # chunk window length
-    chunk_max_phonemes=200,       # cap on a window's phoneme budget
-    chunk_phonemes_per_second=15, # budget rate per second of SPEECH
-    chunk_vad=True,               # energy VAD for speech seconds and cut placement
     warn_level=1,                 # 0 silent, 1 warnings, 2 + progress bars, geometry, decoder
     n_jobs=1,                     # worker processes for the Viterbi; -1 = every CPU
 )
@@ -160,8 +159,7 @@ BFA(
 | `boundary_bonus_weight` | Helps boundary F1 on read speech, and hurts per-phone onset accuracy and spontaneous speech with ph66 models. See [the onset bonus](about-models.md#the-onset-bonus). |
 | `min_phone_frames` | If a segment cannot fit its text at this floor, it gets a shorter floor automatically. |
 | `low_confidence_level` | Confidence scales differ per model ([confidence](about-models.md#confidence)). |
-| `n_jobs` | Above 1, `process_segments` (and `process_sentences_batch`, `process_srt_file`) hands each batch's Viterbi to a pool of worker processes while the model runs on the next batch. Workers load no model, and the output is identical to `n_jobs=1`. It helps only when one call holds more than `batch_size` segments, or segments longer than `duration_max`, and mostly with the network on a GPU: 10 Buckeye interviews take 25 s instead of 61 s at `n_jobs=4`. On a CPU the network is the cost, and it changes little. 4 is enough except at `duration_max=10`, where 8 is a little faster. Chunked segments stay sequential. Workers are started with "spawn", so a script that sets it needs `if __name__ == "__main__":`. `close()` stops the pool. |
-| `segment_max_seconds` | Whole-segment decoding is more accurate than chunking. The cost is ~1.3 s of Viterbi per 32 s of audio. |
+| `n_jobs` | Above 1, `process_segments` (and `process_sentences_batch`, `process_srt_file`) hands each batch's Viterbi to a pool of worker processes while the model runs on the next batch. Workers load no model, and the output is identical to `n_jobs=1`. It helps only when one call holds more than `batch_size` segments, or segments longer than `duration_max`, and mostly with the network on a GPU: 10 Buckeye interviews take 25 s instead of 61 s at `n_jobs=4`. On a CPU the network is the cost, and it changes little. 4 is enough except at `duration_max=10`, where 8 is a little faster. Workers are started with "spawn", so a script that sets it needs `if __name__ == "__main__":`. `close()` stops the pool. |
 
 ### Methods
 
@@ -176,7 +174,6 @@ BFA(
 | `extract_timestamps_from_segment_batch(wavs, wav_lens, phoneme_sequences, ...)` | The low-level call: padded waveforms + id sequences → 7-tuples `(id, start_frame, end_frame, target_idx, confidence, start_ms, end_ms)`. |
 | `load_model(preset=..., model_name=None, ckpt_path=None)` | Switch model, and the language if none was given explicitly. |
 | `phonemizer.set_backend(language=...)` | Switch language within the current language group (std) or espeak voice (ph66). |
-| `set_chunking(enabled=, seconds=, max_phonemes=, phonemes_per_second=, vad=, segment_max_seconds=)` | Retune chunking on a live aligner. |
 | `detect_speech_segments(wav)` | The energy VAD: `[(start_s, end_s), ...]`. |
 | `convert_to_textgrid(result, output_file=None, include_confidence=False)` | Praat TextGrid with phoneme, group and word tiers. Returns the string when `output_file` is None. |
 | `plot_mel_alignment(result, wav, save_path, ...)` | Mel spectrogram with the alignment drawn on it. |
@@ -240,6 +237,10 @@ r["pg16"]      # [7, 2, 14, 2, 8, 13, 5]
   no model predicts its `noise` class). These entries have `"inserted": true`,
   `"auto": "nonspeech"`, `target_seq_idx: -1`, `index: -1`, `confidence` = peak SIL posterior, and belong to no
   word - the convention of the web editor. Filter on `inserted` to get the text's phones only.
+- With `vad_breath=True` (off by default) a stretch of a pause the VAD calls breath
+  is an entry of its own: `phoneme_label` / `ipa_label` `"breath"`, `"inserted": true`,
+  `"auto": "breath"`, `phoneme_id` the model's `noise` id (ph66: SIL's), `confidence` = mean
+  P(breath) over it. See [The VAD](#the-vad-22).
 - `target_seq_idx` is the phone's index in the phonemized sequence. A position that is missing from
   `phoneme_ts` is a `SIL` the path skipped (the speaker did not pause there). Words are matched to phones by
   `target_seq_idx`, not by position.
@@ -270,7 +271,68 @@ treats audio that is not speech explicitly. All of it is set through `decoder={.
 | `click_penalty` | `None` | penalty for text phones on isolated clicks (≤100 ms, ≥50 ms quiet before, ≥20 ms after); off |
 
 `decoder={"word_sil": False, "boundary_bonus_cap": None, "sil_bonus": True, "energy_weight": 0,
-"voicing_weight": 0, "filler_penalty": None}` with `fill_nonspeech=False` reproduces 2.0.2.
+"voicing_weight": 0, "filler_penalty": None}` with `fill_nonspeech=False, vad=False` reproduces
+2.0.2.
+
+## The VAD (2.2)
+
+The acoustic models have a `noise` class but were never trained on noise, and their SIL is
+reluctant by design, so a click or a breath can still pull a phone onto itself (a /k/ that
+starts on a mouse click). `bournemouth_aligner.huffvad` is a separate, small frame classifier
+for exactly that question: for every 5 ms frame, calibrated probabilities of `speech`,
+`silence`, `human` (breath and other body noise) and `nonhuman` (clicks, bumps, background).
+It is 129k parameters, non-causal (+-1.28 s of context), gain-independent, and costs about
+0.5 s per minute of audio on the CPU. Its checkpoint ships with the package. It is run once per
+segment, on the segment's own audio, and only when a setting below needs it. Its speech vs
+non-speech decision is the reliable part; `silence` vs `nonhuman` is not a sharp line.
+
+It is switched with `BFA()` arguments, or later with `set_vad()` (no reload); `vad_settings()`
+says what is on:
+
+```python
+aligner = BFA(preset="en-us")                       # vad_noise and vad_trails on, breath off
+aligner = BFA(preset="en-us", vad_breath=True)      # also label breath
+aligner = BFA(preset="en-us", vad=False)            # no VAD (as 2.1): it is not run
+aligner.set_vad(trails=False)                       # one part off, from the next call on
+```
+
+On the command line: `--no-vad`, `--vad-breath`. The strengths are decoder settings
+(`decoder={...}`); a switch that is off sets its strength to 0, one that is on uses the value
+below or yours:
+
+| key | default | |
+|---|---|---|
+| `vad_noise_weight` | 2.0 | (`vad_noise`) every class but SIL loses this many nats per nat of log odds that a frame is not speech (`shape_emissions`) |
+| `vad_noise_threshold` | 0.0 | log odds of non-speech where that starts |
+| `vad_trail_ms` | 500 | (`vad_trails`) after decoding, a text phone that ends at a pause grows over the speech the VAD hears right after it, at most this long, when that speech stops inside the pause or at the segment's end |
+| `vad_trail_threshold` | 2.0 | log odds of speech a frame needs for that |
+| `vad_breath_prob`, `vad_breath_min_ms` | 0.7, 200 | (`vad_breath`) how sure the VAD must be that a stretch of a pause is breath (top class, at least this likely), and how long it must last |
+
+- **The noise term** only penalises the text's phones, never SIL, and only where the VAD leans
+  non-speech. In heavy noise the VAD calls most pauses speech (babble: 80% of silence frames), so
+  the term fades out instead of doing harm.
+- **The end extension** fixes phone ends BFA leaves short at a pause (trailing edges, soft
+  final consonants). It only acts when the speech run stops inside the pause and a frame the VAD
+  calls non-speech follows within 50 ms, or the run reaches the segment's end; a pause between
+  words that sounds like speech all the way (babble, music, reverberation) is left alone. Onsets
+  never move.
+- **Short gaps.** `fill_nonspeech` covers a gap too short to be a pause (under 40 ms, or under
+  120 ms next to a stop, its closure) with the phone next to it. When the VAD has run, a gap it
+  calls non-speech on most frames is kept and labelled SIL instead.
+- **Breath labels** split the inserted SIL / noise entries and never touch the text's phones. Off by default.
+- Confidences, and the long-audio break check (`break_conf`), still read the acoustic model's
+  own posteriors, not the shaped scores.
+
+
+
+**What else the VAD works with** (the same utterances, clean, white noise and babble). The 2.1
+decoder terms (`energy_weight`, `voicing_weight`, `filler_penalty`) still help with the VAD on:
+all three off lowered onset F1 by up to 0.8 points and raised the phone time on reference
+silence by up to 8 points; the voicing term matters most. `fill_nonspeech`'s gap closing put
+phones over 4-8 points more of the reference silence than leaving gaps open; keeping the gaps
+the VAD calls non-speech (above) recovered up to 5 of them (CUPE-3-en test, clean: 45% -> 39%)
+with onset F1 unchanged in all 12 cells and speech coverage within 0.15 points. A 500 ms trail
+cap against 100 ms: the same onsets and pause ends on these utterances, whose pauses are short.
 
 ## Command line
 
@@ -297,14 +359,10 @@ balign AUDIO TEXT_OR_SRT [OUTPUT] [options]
 | `--boundary-contrast-frames INT` | 33 | onset bonus contrast window, 5 ms frames |
 | `--sub-frame-onsets / --frame-grid-onsets` | sub-frame | |
 | `--min-phone-frames INT` | model's | |
-| `--segment-max-seconds FLOAT` | 120 | |
-| `--chunk-audio / --no-chunk-audio` | on | |
-| `--chunk-seconds`, `--chunk-max-phonemes`, `--chunk-pps` | 10, 200, 15 | |
-| `--chunk-vad / --no-chunk-vad` | on | |
 | `--textgrid PATH` | — | also write a Praat TextGrid |
 | `--mel-path PATH` | — | `.png` plot or `.pt` tensor of the mel + alignment |
 | `--embeddings PATH` | — | pooled per-phoneme embeddings (`.pt`) |
-| `--debug` | off | per-segment and per-window progress |
+| `--debug` | off | per-segment progress |
 | `--list-presets` | | print both sets' languages and exit |
 | `--version` | | |
 
@@ -312,32 +370,55 @@ balign AUDIO TEXT_OR_SRT [OUTPUT] [options]
 `process_segments` once from Python with all of them and `n_jobs=4` (see the
 [getting started](getting-started.md#many-files-at-once)).
 
-## Long audio and chunking
+## Long audio
 
-Segments up to `segment_max_seconds` (600 s since 2.0.3, 120 s before) are decoded in one pass.
-The decoder has no band constraint and does not drift on long audio: on `30s.wav` (32 s, 356 phones)
-the last phone ends at 31.88 s of 31.88 s, and on a 10 min L2-ARCTIC speaker (150 read sentences back
-to back) every phone but one lands in its own sentence. One pass over 10 min takes about a minute on
-a GPU or 8 CPU threads, with ~7 GB peak memory. Chunking exists only to bound Viterbi time and memory.
+A segment longer than `duration_max` is decoded on its own, unpadded, so it adds no padding to the
+other segments. Raising `duration_max` does: every segment in the batched path is padded to it.
 
-**The walk below is known to drift on real long recordings** and is only a fallback past 600 s until
-it is fixed. On a 10 min L2-ARCTIC speaker and a 10 min Buckeye interview it ran ahead of the audio
-and used up the text with 20-25% of the audio left (CUPE-3-en and mbfa-latin alike; 1-9% of phones in
-their own sentence, against 86-100% for one pass). The time cap described below does not prevent it.
+The Viterbi runs on the CPU, so a long segment needs RAM more than GPU memory. Its three
+backpointer tables take one byte each per (frame, position), where the positions are the phones
+plus the optional silences. They grow with frames x positions: twice the audio with twice the text
+needs about four times as much. In a batch, the frames are those of its longest segment, without
+the padding.
 
-Beyond `segment_max_seconds`, `align_segment_chunked` walks overlapping windows (`chunk_seconds`). Each window
-gets a phoneme budget from its **speech** seconds (`chunk_vad`) at `chunk_phonemes_per_second`, capped by
-`chunk_max_phonemes` and by what its frames can hold at the duration floor. A window is trusted
-only up to `TRUST_WINDOW_FRACTION` (75%) of its audio and up to the first derailment
-(`chunking.find_derailment`: collapsing durations or confidence). The rest is handed to the next window,
-whose cut is snapped into a pause. This decoder cannot cram, so an over-budgeted window places its surplus
-early rather than failing. The time cap is what stops that:
+So a segment up to `long_window_s` (300 s by default, in `decoder=`) is decoded in one pass, and a
+longer one in windows of at most 300 s (`segmental/longform.py`):
 
-| `30s.wav` forced through 10 s windows | last phone ends | mean confidence | flagged |
-|---|---|---|---|
-| count trim only | 30.31 s | 0.217 | yes |
-| time cap (current) | 31.87 s | 0.317 | no |
-| whole-segment decode | 31.88 s | 0.319 | no |
+1. The network, the class prior and the energy and voicing terms run once over the whole segment.
+   Only the Viterbi is windowed, on slices of the same scores.
+2. A window starts at 60 s. It is decoded with more text than it should need, and the path may
+   end at any word end.
+3. The window is cut in the last pause between two words that is at least 0.5 s long, at least
+   10 s before the window's end, and whose 10 phones on each side have a mean peak posterior of
+   at least `break_conf` (0.558 for the CUPE-3 models, 0.281 for the mbfa models). The next
+   window starts inside that pause, so no phone is decoded twice or dropped.
+4. No such pause: the window grows by half, up to 300 s. At 300 s it is cut in the longest pause
+   that passes half of `break_conf`, else in the longest pause between words.
+5. Once the rest of the text fits, the last window is decoded as one pass would. If more than
+   300 s of audio is left, the text gets a 300 s stretch and the rest is trailing silence.
+
+Only audio and plain text are used. The output has the same entries as one pass; a cut falls inside
+a SIL entry. On 7 YouTube clips of 5-35 minutes and on Buckeye, no recording lost more than 1 point
+of words against one pass, and most were identical.
+
+Peak RAM of the whole process, with the network on the CPU (`device="cpu"`):
+
+| segment | CUPE-3-en | mbfa-latin |
+|---|---|---|
+| 300 s | 2.1 GB | 3.7 GB |
+| 10 min | 2.2 GB | 3.6 GB |
+| 20 min | 2.7 GB | 4.7 GB |
+| 35 min | 4.2 GB | 6.4 GB |
+
+Above 300 s what still grows is everything kept per frame for the whole segment (posteriors,
+emissions, energy and voicing), not the Viterbi: about 0.1 GB a minute with mbfa-latin. So a
+segment of an hour or more may still not fit in 8 GB; cut such recordings at pauses.
+
+`decoder={"long_window_s": None}` decodes every segment in one pass, as 2.1 did; its RAM then grows
+with the square of the length (11.9 GB for a 20 min segment with CUPE-3-en, network on a GPU).
+
+The chunked walk that used to handle segments over `segment_max_seconds` was removed in 2.2 because
+it lost the alignment on long recordings (see the [CHANGELOG](../CHANGELOG.md)).
 
 ## Models on disk and downloads
 
@@ -371,7 +452,7 @@ python tests/test_buckeye.py --n 40 --cfg '{"boundary_bonus_weight": 0}'
 |---|---|---|
 | `test_core.py` | end-to-end alignment, output structure, TextGrid, embeddings | released models (downloads on first run) |
 | `test_std.py` | std phonemizer, inventory check, release/checkpoint loading, full pipeline | nothing: builds a random-weight p4mbfa model |
-| `test_chunking.py` | VAD, budgets, derailment detection | nothing |
+| `test_vad.py` | the energy VAD | nothing |
 | `test_cli.py` | `balign` flags, preset resolution, end-to-end CLI | released models |
 | `test_eval_labels.py` | TIMIT/Buckeye label → std token tables | nothing |
 | `test_buckeye.py` | not a pytest file: boundary F1 on random Buckeye segments | the Buckeye corpus (`--clip`, `--corrupt` for noisy transcripts) |

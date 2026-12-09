@@ -167,8 +167,8 @@ def span_confidence(sil_tracks, start_ms, end_ms, ms_per_frame):
     predicts its `noise` class, and SIL is what they call these stretches, so the number reads
     as "the model agrees nothing is being said here".
 
-    `sil_tracks`: list of `(track_start_ms, per-frame SIL posterior)`; chunked segments have
-    one per window, and where windows overlap the higher peak counts.
+    `sil_tracks`: list of `(track_start_ms, per-frame SIL posterior)`. Where tracks
+    overlap, the higher peak counts.
     '''
     best = 0.0
     for track_start_ms, post in sil_tracks or ():
@@ -195,7 +195,7 @@ def _entry(label, class_id, start_ms, end_ms, confidence=0.0):
 
 
 def fill_nonspeech(phoneme_ts, seg_start_ms, seg_end_ms, energy, sil_id, noise_id,
-                   params=None, layers=(), sil_tracks=None, ms_per_frame=5.0):
+                   params=None, layers=(), sil_tracks=None, ms_per_frame=5.0, is_pause=None):
     '''
     `phoneme_ts` with every gap filled by SIL / noise entries, in time order.
 
@@ -206,6 +206,8 @@ def fill_nonspeech(phoneme_ts, seg_start_ms, seg_end_ms, energy, sil_id, noise_i
         sil_id, noise_id: the class ids to stamp on the new entries (noise_id may be None).
         layers: extra per-entry keys to set to 0 on new entries (`tone`, `stress`, `length`).
         sil_tracks, ms_per_frame: the SIL posteriors that score new entries (`span_confidence`).
+        is_pause: optional `(start_ms, end_ms) -> bool`, e.g. from the VAD: a short gap it
+            calls a pause is kept (and labelled) instead of being closed.
     '''
     p = dict(DEFAULTS)
     p.update(params or {})
@@ -232,6 +234,8 @@ def fill_nonspeech(phoneme_ts, seg_start_ms, seg_end_ms, energy, sil_id, noise_i
         else:
             limit = p['min_gap_ms']
         if gap >= limit:
+            continue
+        if is_pause is not None and is_pause(left["end_ms"], right["start_ms"]):
             continue
         seg = energy[max(0, ms(left["end_ms"])):max(0, ms(right["start_ms"]))]
         if limit == p['stop_gap_ms'] and classify_span(seg, floor, p):

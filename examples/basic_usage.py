@@ -14,6 +14,15 @@ def example_audio_timestamps():
     # downloads the model (~55 MB) and the G2P model (~1.2 GB) from Hugging Face, once.
     extractor = BFA(preset="en-us", duration_max=10, device='cpu')
 
+    # The VAD (on by default since 2.2): a small packaged model that tells speech from silence,
+    # breath and other noise. It keeps phones off breath and clicks (vad_noise) and lets a phone
+    # that ends at a pause run on over its soft tail (vad_trails); both on by default. Breath
+    # labels in pauses are off by default:
+    # extractor = BFA(preset="en-us", duration_max=10, device='cpu', vad_breath=True)
+    # Without the VAD (as 2.1), or with only one of its parts:
+    # extractor = BFA(preset="en-us", duration_max=10, device='cpu', vad=False)
+    # extractor = BFA(preset="en-us", duration_max=10, device='cpu', vad_trails=False)
+
     # Alternative: the espeak-ng + ph66 phoneme set (needs espeak-ng installed; uses the
     # CUPE-3-en model for English and CUPE-3-mls7 for other languages, no G2P download)
     # extractor = BFA(preset="en-us", phoneme_set="ph66", duration_max=10, device='cpu')

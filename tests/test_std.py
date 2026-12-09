@@ -156,13 +156,6 @@ class TestStdPresets:
         with pytest.raises(presets.UnsupportedLanguageError, match="ph66"):
             presets.get_std_preset("bn")          # the G2P was never trained on Bengali
 
-    def test_group_without_a_checkpoint_raises(self):
-        group = presets.std_lang_group("hi")
-        if group in presets.P4MBFA_MODELS:
-            pytest.skip(f"'{group}' has a checkpoint now")
-        with pytest.raises(presets.UnsupportedLanguageError, match=group):
-            presets.get_std_preset("hi")
-
     def test_excluded_language_raises(self):
         with pytest.raises(presets.UnsupportedLanguageError, match="excluded"):
             presets.get_std_preset("km")
@@ -173,8 +166,13 @@ class TestStdPresets:
         assert first["boundary_contrast_frames"] == 33
         # 2.1: the pause / non-speech settings
         assert first["boundary_bonus_cap"] == 2.0 and first["word_sil"] is True
+        # 2.2: long segments; only the break confidence is per family (not on one scale)
+        assert first["long_window_s"] == 300.0
+        assert presets.decoder_defaults("ph66")["break_conf"] == 0.558
+        assert presets.decoder_defaults("std")["break_conf"] == 0.281
+        drop = lambda d: {k: v for k, v in d.items() if k != "break_conf"}
         for name in presets.PHONEME_SETS:
-            assert presets.decoder_defaults(name) == first
+            assert drop(presets.decoder_defaults(name)) == drop(first)
 
     def test_phoneme_set(self):
         assert presets.resolve_phoneme_set() == presets.DEFAULT_PHONEME_SET == "std"

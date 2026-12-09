@@ -2,11 +2,9 @@ import click
 import json
 import os
 import textwrap
-from .core import BFA, DEFAULT_SEGMENT_MAX_SECONDS
+from .core import BFA
 from .presets import (DEFAULT_LANG, DEFAULT_PHONEME_SET, MLS7_LANGS, P3CUPE_EN, P3CUPE_MLS7,
                       P4MBFA_MODELS, PHONEME_SETS, get_preset, get_std_preset, std_languages)
-from .chunking import (DEFAULT_CHUNK_SECONDS, DEFAULT_MAX_PHONEMES,
-                       DEFAULT_PHONEMES_PER_SECOND)
 
 from . import __version__
 
@@ -89,7 +87,7 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
 @click.option('--device', default='auto', show_default=True,
               help='Inference device: cpu, cuda, or auto.')
 @click.option('--duration-max', default=60.0, type=float, show_default=True,
-              help='Maximum segment duration in seconds (for windowed processing).')
+              help='Padded segment duration in seconds (for windowed processing) for batching many segments. Only effective when the segment is shorter than this value. Keep it slighly above the mean expected duration (10s to 60s based on available memory). This will not trim a longer segment. The longer than this segments are processed separately on their own without a batch. ')
 @click.option('--boundary-bonus-weight', default=None, type=float,
               help='Weight on the log-mel acoustic-change bonus added to every phone-onset '
                    'transition. Default: 15. 0 '
@@ -104,23 +102,14 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
 @click.option('--min-phone-frames', default=None, type=int,
               help='Shortest phone the aligner may produce, in 5 ms frames. Default: the '
                    "checkpoint's own training value.")
-@click.option('--segment-max-seconds', default=DEFAULT_SEGMENT_MAX_SECONDS, type=float,
-              show_default=True,
-              help='Segments up to this long are decoded whole; longer ones are chunked to '
-                   'bound time and memory. Whole decoding is more accurate, so raise it if '
-                   'the hardware allows.')
-@click.option('--chunk-audio/--no-chunk-audio', default=True,
-              help='Align segments longer than --segment-max-seconds by walking overlapping '
-                   'audio windows. Shorter segments are decoded whole and are unaffected.')
-@click.option('--chunk-seconds', default=DEFAULT_CHUNK_SECONDS, type=float, show_default=True,
-              help='Audio window length for chunked alignment of very long segments.')
-@click.option('--chunk-max-phonemes', default=DEFAULT_MAX_PHONEMES, type=int, show_default=True,
-              help='Cap on the phoneme budget for one chunk window.')
-@click.option('--chunk-pps', default=DEFAULT_PHONEMES_PER_SECOND, type=float, show_default=True,
-              help='Phonemes per second of SPEECH used to size each window budget.')
-@click.option('--chunk-vad/--no-chunk-vad', default=True,
-              help='Use an energy VAD to measure speech seconds per window (so pause-heavy '
-                   'windows are not over-budgeted) and to land cuts in pauses.')
+# ---- VAD ----
+@click.option('--no-vad', is_flag=True, default=False,
+              help='Do not use the VAD (a small model that tells speech from silence, breath '
+                   'and other noise). By default it keeps phones off non-speech and extends '
+                   'phone ends over trailing speech.')
+@click.option('--vad-breath', is_flag=True, default=False,
+              help='Also label the stretches of a pause the VAD calls breath as `breath` '
+                   'entries.')
 # ---- misc ----
 @click.option('--debug/--no-debug', default=False,
               help='Print detailed progress information.')
@@ -143,9 +132,8 @@ def main(audio_path, text_or_srt, output_path,
          preset, phoneme_set, model, ckpt_path, lang, g2p_device, punctuation_sil,
          embeddings, mel_path, textgrid,
          device, duration_max, boundary_bonus_weight, boundary_contrast_frames,
-         sub_frame_onsets, min_phone_frames,
-         segment_max_seconds, chunk_audio, chunk_seconds, chunk_max_phonemes, chunk_pps,
-         chunk_vad, debug, list_presets, web, host, port, no_browser):
+         sub_frame_onsets, min_phone_frames, no_vad, vad_breath,
+         debug, list_presets, web, host, port, no_browser):
     """Bournemouth Forced Aligner — extract phoneme timestamps from audio.
 
     \b
@@ -247,6 +235,8 @@ def main(audio_path, text_or_srt, output_path,
     # ------------------------------------------------------------------
     # Initialise aligner
     # ------------------------------------------------------------------
+    if no_vad and vad_breath:
+        raise click.UsageError("--vad-breath needs the VAD; drop --no-vad")
     try:
         if debug:
             click.echo("Initialising aligner...")
@@ -265,12 +255,8 @@ def main(audio_path, text_or_srt, output_path,
             boundary_contrast_frames=boundary_contrast_frames,
             sub_frame_onsets=sub_frame_onsets,
             min_phone_frames=min_phone_frames,
-            segment_max_seconds=segment_max_seconds,
-            chunk_audio=chunk_audio,
-            chunk_seconds=chunk_seconds,
-            chunk_max_phonemes=chunk_max_phonemes,
-            chunk_phonemes_per_second=chunk_pps,
-            chunk_vad=chunk_vad,
+            vad=not no_vad,
+            vad_breath=vad_breath,
             # --debug turns on the informational output (frame geometry, decoder settings);
             # without it only real warnings are printed.
             warn_level=2 if debug else 1,

@@ -53,6 +53,7 @@ segmenter. Install the matching extra once: `pip install "bournemouth-forced-ali
 | **Padding** | Extra audio played before and after a phoneme or word, in ms. 50–100 ms makes short sounds easier to hear. It never changes the alignment. |
 | **Uniform seed** | Starts every clip from evenly spread phonemes instead of BFA's boundaries (see [Uniform seed](#uniform-seed-reference-data-that-favours-no-aligner)). |
 | **SIL at pauses** | Lets Align put a silence at every pause punctuation mark (see [Pauses](#pauses)). On by default. |
+| **VAD: noise / trails / breath** | How Align uses the VAD, a small model that tells speech from silence, breath and other noise (see [The VAD](#the-vad)). Noise and trails on, breath off by default. |
 | **Keep audio / days** | Keeps audio in the browser so a reload loses nothing, for this many days. |
 | **Guide** | What every phoneme symbol and tone number means. |
 | **?** | This page. |
@@ -64,12 +65,17 @@ segmenter. Install the matching extra once: `pip install "bournemouth-forced-ali
 1. **Ruler** in seconds. Drag on it, or on the spectrogram, to select a span.
 2. **Spectrogram** (or **Waveform**, switch in the toolbar). White lines are phoneme boundaries.
    They are hidden when you are zoomed out too far to tell them apart.
-3. **Segment tier**: the text segments.
-4. **Phoneme tier**: one box per phoneme.
+3. **VAD strip** (the **VAD** box in the toolbar shows or hides it): what the VAD hears every
+   5 ms. Blue is speech, orange is breath, grey is other noise, and silence is blank. Stronger
+   colour means more sure. Hover it for the numbers.
+4. **Segment tier**: the text segments.
+5. **Phoneme tier**: one box per phoneme.
    - The coloured bar under each box is the model's confidence: red low, green high.
    - An orange dot means you edited it.
-5. **Word tier**.
-6. **Overview strip**: the whole recording. The box shows what is on screen; drag it to scroll.
+   - Entries that are not the text's phonemes are in italics and belong to no word: `SIL` and
+     `noise` (grey tint) fill pauses, and `breath` (orange tint) marks a breath the VAD found.
+6. **Word tier**.
+7. **Overview strip**: the whole recording. The box shows what is on screen; drag it to scroll.
 
 **Inspector**, under the editor: details of what is selected, and the buttons to change it.
 
@@ -102,6 +108,24 @@ With **SIL at pauses** on, Align writes an optional silence (`SIL`) at every pau
 so the phone next to it swallows it. In the 30 s test clip, a 0.6 s pause after "fingertips."
 became a 565 ms /p/. The aligner skips a SIL where the speaker did not pause, so leaving this on
 costs nothing.
+
+### The VAD
+
+The VAD (huffvad) is a small model next to the aligner. It tells speech from silence, breath
+and other noise, such as clicks and bumps. The aligner's own model is reluctant to mark silence,
+and a click or a breath can pull a phoneme onto itself. The three switches in the top bar set
+what Align does with the VAD. They apply to the next Align and to **Align word**.
+
+| Switch | Default | What it does |
+|---|---|---|
+| **noise** | on | Penalises phonemes wherever the VAD hears no speech, so a phoneme does not start on a mouse click. Silence is never penalised. |
+| **trails** | on | After aligning, a phoneme that ends at a pause grows over speech the VAD still hears just after it, up to 500 ms. This covers trailing edges and soft final consonants. It acts only when that speech stops inside the pause or at the segment's end, so a noisy pause between words is left alone. Starts never move. |
+| **breath** | off | Splits each breath the VAD is sure of (at least 70% likely, 200 ms or longer) out of the pause as a `breath` entry. The text's phonemes are never touched. |
+
+A `breath` entry's confidence is the VAD's mean probability of breath over it, recomputed when
+you move its edges. To mark a breath by hand, select a `SIL` or `noise` entry and click
+**breath**, the first button in the replacement list. To unmark one, relabel it as anything
+else.
 
 ## Correcting an alignment
 
@@ -150,6 +174,7 @@ to the stop, and so on).
   - Type into the filter to find one by symbol (`t` shows t, tʰ, t͡ʃ …) or by name (`nasal`,
     `rounded`). Enter picks the first match.
   - Only the model's own tokens are offered, because it cannot learn or score anything else.
+    On an entry that belongs to no word, **breath** is offered too (see [The VAD](#the-vad)).
 - **Word**: moves a phoneme to another word, when it is on the wrong side of a word boundary.
 - **Tone** (tonal languages only): named per language, e.g. "214 Tone 3, dipping". It comes
   from the dictionary, and never moves a boundary.
@@ -250,6 +275,7 @@ A `.vs.json` from here is BFA's ordinary output format (see the
 | `duration` | header | Length of the audio, in seconds |
 | `edited` | segment, phoneme | Changed by hand |
 | `realigned` | phoneme | Placed by **Align word** |
+| `auto: "breath"` | phoneme | A `breath` entry (`phoneme_label` and `ipa_label` are `breath`, `inserted` is true). `phoneme_id` is the model's `noise` id, a placeholder. |
 | `seed` | header | Uniform seed: method, the 20–40 ms range, the random number generator and its seed, date |
 | `seed_words_ts`, `seed_phoneme_ts` | segment | The seeded times the annotator started from. Compare them with the final times to measure how far each boundary was moved |
 
@@ -327,8 +353,8 @@ files.
 
 | Job | Does |
 |---|---|
-| `align` | BFA on the given segments (`punctuation_sil` from the switch). Returns the `.vs.json` plus the analysis |
-| `align_word` | BFA on one word in a window. The word's current labels go in as `gold_ph`, so the G2P is not used. Returns the phonemes' times |
+| `align` | BFA on the given segments (`punctuation_sil`, `vad_noise`, `vad_trails` and `vad_breath` from the switches). Returns the `.vs.json` plus the analysis |
+| `align_word` | BFA on one word in a window (`vad_noise` and `vad_trails`; breath is never labelled here). The word's current labels go in as `gold_ph`, so the G2P is not used. Returns the phonemes' times |
 | `analyze` | Only the analysis, for a `.vs.json` loaded from disk |
 | `transcribe` | Whisper (through `transformers`, long-form) into timed segments |
 
@@ -338,8 +364,13 @@ files.
   - an 80-band mel spectrogram with 5 ms steps, as uint8
   - per segment, the model's per-frame phoneme (and tone) probabilities, square-root-scaled to
     uint8
+  - per segment, the VAD's speech / silence / breath / other-noise probabilities on the same
+    frames, scaled the same way (`vad`). A clip saved before the VAD existed has none. The strip
+    is then hidden, and `breath` confidences are left as they were.
 - Confidence is the peak probability over a phoneme's own frames, as BFA computes it, so the
   browser can recompute it after every edit without asking the server.
+- The VAD switches are written onto the shared aligner at the start of every job, so one job's
+  choice does not carry over to the next.
 
 ## Future development
 

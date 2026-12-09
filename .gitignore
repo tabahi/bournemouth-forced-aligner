@@ -11,6 +11,8 @@ bournemouth_aligner/cpp_onnx/onnxruntime-*
 *.csv
 *.pyc
 *.pt
+# ...except the VAD checkpoint, which ships with the package
+!bournemouth_aligner/huffvad/huffvad.pt
 *.sh
 !web_interface/static/demo/butterfly.wav
 30s.wav
