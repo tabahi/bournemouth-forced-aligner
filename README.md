@@ -21,7 +21,7 @@ BFA is a multilingual forced aligner for text and speech. It can align previousl
 - Spoken-language analysis. In addition to pronunciation accuracy and durations, BFA can provide internal embeddings and reveal confusions with other phonemes.
 - Non-speech sounds. BFA's internal VAD also marks breaths, noises, and silences between speech segments. This helps TTS avoid noisy segments and learn natural pauses and breathing patterns.
 - Clinical or atypical speech analysis, where each phoneme's pronunciation, along with breaths and pauses, carries important cues.
-- BFA is designed to run quickly on GPUs. A 20-hour speech dataset is expected to align in 10 minutes on a single GPU.
+- BFA is faster on GPU. A 20-hour speech dataset is expected to align in 10 minutes on a single GPU.
 
 
 
@@ -49,10 +49,15 @@ This works on Windows, macOS and Linux, and reads WAV, FLAC, OGG and MP3 files.
 
 Launch the webUI after installation:
 ```bash
+pip install bournemouth-forced-aligner[web]
 balign --web
 ```
 
 Then browse to `http://localhost:7860/` or run `balign --help` to see options. That shall get you started without any coding required.
+The first alignment will take a few minutes as 1.3GB of model weights are downloaded from huggingface.
+
+See [Windows Troubleshoot Guide](docs/windows-trouble.md) as it's usually not straightforward to get it working in Windows.
+
 
 ### 2. Align one recording
 
