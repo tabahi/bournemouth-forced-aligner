@@ -17,7 +17,7 @@
 BFA is a multilingual forced aligner for text and speech. It can align previously unseen languages without training, as long as the text uses a known writing system.
 
 
-- The main downstream application is TTS, where exact phoneme durations are needed to convert text into speech-side frames.
+- The main downstream application is TTS, where exact phoneme durations are needed to convert text into speech-side frames. Check out bootstrapping code and models at [BreathFlow-TTS](https://github.com/tabahi/BreathFlow-TTS) .
 - Spoken-language analysis. In addition to pronunciation accuracy and durations, BFA can provide internal embeddings and reveal confusions with other phonemes.
 - Non-speech sounds. BFA's internal VAD also marks breaths, noises, and silences between speech segments. This helps TTS avoid noisy segments and learn natural pauses and breathing patterns.
 - Clinical or atypical speech analysis, where each phoneme's pronunciation, along with breaths and pauses, carries important cues.
