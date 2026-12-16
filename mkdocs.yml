@@ -93,6 +93,7 @@ nav:
       - Brahmic: phoneme-guides/brahmic.md
       - Other alphabets: phoneme-guides/other_alphabetic.md
       - Tones: phoneme-guides/tones.md
+      - Gold inventory: phoneme-guides/gold-inventory.md
   - Models and evaluation:
       - About the models: about-models.md
       - Evaluation: evaluation.md

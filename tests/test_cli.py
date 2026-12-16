@@ -329,6 +329,42 @@ class TestCLIProcessing:
         content = open(tg_out).read()
         assert "TextGrid" in content
 
+    def test_ipa_sentence(self, temp_dir, dummy_audio_path):
+        """--ipa aligns a quoted IPA sentence as written."""
+        o = out(temp_dir)
+        r = _run(dummy_audio_path, "həˈloʊ", o, "--preset=en-us", "--ipa", timeout=120)
+        _skip_if_failed(r)
+        seg = json.load(open(o))["segments"][0]
+        labels = [p["phoneme_label"] for p in seg["phoneme_ts"] if not p.get("inserted")]
+        assert labels[:2] == ["h", "ə"]
+
+    def test_ipa_textgrid(self, temp_dir, dummy_audio_path):
+        """A .TextGrid transcript: one segment per labelled interval, input tier kept."""
+        dur = sf.info(dummy_audio_path).duration
+        tg_in = os.path.join(temp_dir, "in.TextGrid")
+        with open(tg_in, "w", encoding="utf-8") as f:
+            f.write("\n".join([
+                'File type = "ooTextFile"', 'Object class = "TextGrid"', "", "xmin = 0",
+                f"xmax = {dur}", "tiers? <exists>", "size = 1", "item []:", "    item [1]:",
+                '        class = "IntervalTier"', '        name = "ipa"', "        xmin = 0",
+                f"        xmax = {dur}", "        intervals: size = 2",
+                "        intervals [1]:", "            xmin = 0", f"            xmax = {dur / 2}",
+                '            text = "həˈloʊ"',
+                "        intervals [2]:", f"            xmin = {dur / 2}",
+                f"            xmax = {dur}", '            text = "wɝld"', ""]))
+        o = out(temp_dir)
+        tg_out = os.path.join(temp_dir, "out.TextGrid")
+        r = _run(dummy_audio_path, tg_in, o, "--preset=en-us", "--ipa", "--tier=ipa",
+                 f"--textgrid={tg_out}", timeout=120)
+        _skip_if_failed(r)
+        assert len(json.load(open(o))["segments"]) == 2
+        from bournemouth_aligner.utils import read_textgrid
+        assert [t["name"] for t in read_textgrid(tg_out)] == ["phonemes", "words", "ipa"]
+
+    def test_tier_needs_a_textgrid(self, temp_dir, dummy_audio_path):
+        r = _run(dummy_audio_path, "hello", out(temp_dir), "--tier=ipa", timeout=60)
+        assert r.returncode != 0 and "--tier" in (r.stderr + r.stdout)
+
     def test_embeddings_output(self, temp_dir, dummy_audio_path):
         """--embeddings saves a .pt tensor."""
         o = out(temp_dir)

@@ -213,6 +213,29 @@ class TestStdInventory:
         # a mark inside a token is not a pause, and neither is an apostrophe
         assert p._split("it's 3.5 o'clock") == ["it's", "3", "5", "o'clock"]
 
+    def test_punctuation_sil_arabic_script(self):
+        p = StdPhonemizer("ur")
+        assert p._split("آپ کیسے ہیں؟ میں ٹھیک ہوں، شکریہ۔") == \
+            ["آپ", "کیسے", "ہیں", None, "میں", "ٹھیک", "ہوں", None, "شکریہ"]
+        p = StdPhonemizer("ar")
+        assert p._split("واحد، اثنان؛ ثلاثة") == ["واحد", None, "اثنان", None, "ثلاثة"]
+        # the decimal and thousands separators sit between digits and are not pauses
+        assert None not in p._split("١٫٥ و ١٬٠٠٠")
+
+    def test_punctuation_sil_other_scripts(self):
+        cases = {
+            "hi": "यह एक परीक्षण है। एक दो",
+            "am": "ሰላም፣ እንዴት ነህ።",
+            "hy": "Բարեւ՝ ինչպես ես։",
+            "el": "Τι κάνεις; Καλά",
+        }
+        for lang, text in cases.items():
+            items = StdPhonemizer(lang)._split(text)
+            assert items.count(None) == 1, (lang, items)
+
+    def test_ethiopic_word_separator_is_not_a_pause(self):
+        assert None not in StdPhonemizer("am")._split("ሰላም፡እንዴት")
+
     def test_explicit_sil_is_always_honoured(self):
         p = StdPhonemizer("en", punctuation_sil=False)
         assert p._split("hello <SIL> world") == ["hello", None, "world"]
@@ -475,6 +498,147 @@ class TestStdAligner:
         result = aligner.process_segments([{"segments": [gold_segment(HELLO_WORLD)]}],
                                           [torch.randn(1, 32000)])[0]
         assert "TextGrid" in aligner.convert_to_textgrid(result)
+
+
+# ---------------------------------------------------------------------------------------------
+# IPA input and TextGrid transcripts (2.2.1)
+# ---------------------------------------------------------------------------------------------
+
+def _write_textgrid(path, tiers, xmax=2.0):
+    """A long-format TextGrid from `{name: [(start, end, label), ...]}`."""
+    lines = ['File type = "ooTextFile"', 'Object class = "TextGrid"', '', 'xmin = 0',
+             f'xmax = {xmax}', 'tiers? <exists>', f'size = {len(tiers)}', 'item []:']
+    for n, (name, intervals) in enumerate(tiers.items(), 1):
+        lines += [f'    item [{n}]:', '        class = "IntervalTier"', f'        name = "{name}"',
+                  '        xmin = 0', f'        xmax = {xmax}',
+                  f'        intervals: size = {len(intervals)}']
+        for i, (a, b, label) in enumerate(intervals, 1):
+            lines += [f'        intervals [{i}]:', f'            xmin = {a}',
+                      f'            xmax = {b}', f'            text = "{label}"']
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+    return path
+
+
+class TestIpaInput:
+
+    def test_ipa_needs_no_g2p(self):
+        p = StdPhonemizer("en")
+        d = p.phonemize_ipa("həˈloʊ | wɝld")
+        assert p._g2p is None
+        assert d["words"] == ["həˈloʊ", "<SIL>", "wɝld"]
+        assert d["mipa"][:2] == ["h", "ə"] and d["mipa"][-1] == "d" and "SIL" in d["mipa"]
+        keys = ("local_ph", "gold_ph", "gold_phg", "eipa", "mipa", "tone", "stress", "length",
+                "word_num")
+        assert len({len(d[k]) for k in keys}) == 1
+
+    def test_layers_are_read_off(self):
+        d = StdPhonemizer("ru").phonemize_ipa("ˈmaːma")
+        assert d["mipa"] == ["m", "a", "m", "a"]
+        assert d["stress"] == [0, 1, 0, 0]          # on the nucleus, not the onset
+        assert d["length"] == [0, 2, 0, 0]
+        tone = StdPhonemizer("zh").phonemize_ipa("ma˥˩ ma˧˥")["tone"]
+        assert tone[1] and tone[3] and tone[1] != tone[3]
+
+    def test_tie_bar_keeps_an_affricate_whole(self):
+        p = StdPhonemizer("ru")
+        assert p.phonemize_ipa("t͡ɕa")["eipa"] == ["t͡ɕ", "a"]
+        assert p.phonemize_ipa("tɕa")["eipa"] == ["t", "ɕ", "a"]
+
+    def test_pauses_and_syllable_breaks(self):
+        p = StdPhonemizer("en")
+        assert p.phonemize_ipa("ka.ta")["words"] == ["ka.ta"]
+        assert p.phonemize_ipa("| ka ‖ ‖ ta |")["words"] == ["ka", "<SIL>", "ta"]
+        assert p.phonemize_ipa("ka, ta")["words"] == ["ka", "<SIL>", "ta"]
+        assert StdPhonemizer("en", punctuation_sil=False).phonemize_ipa(
+            "ka, ta")["words"] == ["ka", "ta"]
+        assert p.phonemize_ipa("ˈ |")["mipa"] == []
+
+    def test_unknown_phoneme_is_reported(self):
+        d = StdPhonemizer("en").phonemize_ipa("ǀa")
+        assert d["gold_unmapped"] == ["ǀ"] and d["mipa"][0] == "<unk>"
+
+    def test_ipa_segment_is_aligned_without_the_g2p(self, aligner):
+        wav = torch.randn(1, 32000)
+        seg = {"start": 0.0, "end": 2.0, "ipa": "hɛlo wɝld"}
+        result = aligner.process_segments([{"segments": [seg]}], [wav])[0]
+        assert aligner.phonemizer._g2p is None
+        seg = result["segments"][0]
+        phones = [p for p in seg["phoneme_ts"] if not p.get("inserted")]
+        assert [p["phoneme_label"] for p in phones] == ["h", "ɛ", "l", "o", "w", "ɝ", "l", "d"]
+        assert [w["word"] for w in seg["words_ts"]] == ["hɛlo", "wɝld"]
+
+    def test_process_sentence_ipa(self, aligner):
+        out = aligner.process_sentence("hɛlo", torch.randn(1, 16000), ipa=True)
+        labels = [p["phoneme_label"] for p in out["segments"][0]["phoneme_ts"]
+                  if not p.get("inserted")]
+        assert labels == ["h", "ɛ", "l", "o"]
+
+
+class TestTextGrid:
+
+    def test_read_long_and_short_format(self, tmp_path):
+        from bournemouth_aligner.utils import read_textgrid
+        long_tg = _write_textgrid(tmp_path / "a.TextGrid",
+                                  {"empty": [(0, 2.0, "")],
+                                   "ipa [1]": [(0, 1.0, 'a ""b""'), (1.0, 2.0, "! x")]})
+        tiers = read_textgrid(str(long_tg))
+        assert [t["name"] for t in tiers] == ["empty", "ipa [1]"]
+        assert tiers[1]["intervals"] == [(0.0, 1.0, 'a "b"'), (1.0, 2.0, "! x")]
+
+        short = ('File type = "ooTextFile"\nObject class = "TextGrid"\n\n0\n2\n<exists>\n1\n'
+                 '"TextTier"\n"pts"\n0\n2\n1\n0.5\n"ʃ"\n')
+        path = tmp_path / "b.TextGrid"
+        path.write_text(short, encoding="utf-16")
+        assert read_textgrid(str(path)) == [
+            {"name": "pts", "class": "TextTier", "intervals": [(0.5, 0.5, "ʃ")]}]
+
+    def test_segments_from_a_tier(self, tmp_path):
+        tg = str(_write_textgrid(tmp_path / "s.TextGrid",
+                                 {"notes": [(0, 2.0, "")],
+                                  "ipa": [(0, 0.8, "hɛlo"), (0.8, 1.0, ""),
+                                          (1.0, 2.0, "wɝld")]}))
+        segs, tier = BFA.textgrid_segments(tg, ipa=True)        # first tier WITH text
+        assert tier["name"] == "ipa"
+        assert [(s["start"], s["end"], s["ipa"]) for s in segs] == [
+            (0.0, 0.8, "hɛlo"), (1.0, 2.0, "wɝld")]
+        assert BFA.textgrid_segments(tg, tier="2")[1]["name"] == "ipa"
+        assert "ipa" not in BFA.textgrid_segments(tg, tier="ipa")[0][0]
+        with pytest.raises(ValueError, match="no interval tier named"):
+            BFA.textgrid_segments(tg, tier="words")
+
+    def test_process_textgrid_file(self, aligner, tmp_path):
+        import soundfile as sf
+        from bournemouth_aligner.utils import read_textgrid
+        wav_path = str(tmp_path / "clip.wav")
+        sf.write(wav_path, torch.randn(32000).numpy() * 0.1, 16000)
+        tg = str(_write_textgrid(tmp_path / "in.TextGrid",
+                                 {"ipa": [(0, 0.9, "hɛlo"), (0.9, 1.1, ""),
+                                          (1.1, 2.0, "wɝld")]}))
+        out_tg = str(tmp_path / "out.TextGrid")
+        result = aligner.process_textgrid_file(tg, wav_path, ipa=True,
+                                               textgrid_out_path=out_tg)
+        assert len(result["segments"]) == 2
+        tiers = {t["name"]: t["intervals"] for t in read_textgrid(out_tg)}
+        assert set(tiers) == {"phonemes", "words", "ipa"}
+        # every segment is in it, and every tier tiles the file
+        assert [lab for _, _, lab in tiers["words"] if lab] == ["hɛlo", "wɝld"]
+        for intervals in tiers.values():
+            assert intervals[0][0] == 0.0 and intervals[-1][1] == pytest.approx(2.0)
+            assert all(a[1] == b[0] for a, b in zip(intervals, intervals[1:]))
+            assert all(a < b for a, b, _ in intervals)
+
+    def test_writer_includes_every_segment(self):
+        from bournemouth_aligner.utils import dict_to_textgrid
+        data = {"segments": [
+            {"end": 1.0, "phoneme_ts": [{"start_ms": 100, "end_ms": 400, "ipa_label": "a"}],
+             "words_ts": [{"start_ms": 100, "end_ms": 400, "word": 'say "a"'}]},
+            {"end": 2.0, "phoneme_ts": [{"start_ms": 1200, "end_ms": 1500, "ipa_label": "b"}],
+             "words_ts": [{"start_ms": 1200, "end_ms": 1500, "word": "b"}]}]}
+        tg = dict_to_textgrid(data)
+        assert 'text = "a"' in tg and 'text = "b"' in tg
+        assert 'text = "say ""a"""' in tg
+        assert "xmax = 2.0" in tg
 
 
 # ---------------------------------------------------------------------------------------------

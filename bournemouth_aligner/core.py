@@ -60,7 +60,7 @@ from .huffvad import post as _huffvad_post
 from .extractors import load_extractor
 from .phonemizers import make_phonemizer
 from .segmental import align_batch
-from .utils import (dict_to_textgrid, read_audio, weighted_pool_embeddings, _calculate_confidences,
+from .utils import (dict_to_textgrid, read_audio, read_textgrid, weighted_pool_embeddings, _calculate_confidences,
                     convert_to_ms, detect_device_automatically,
                     plot_mel_alignment as _plot_mel_alignment)
 
@@ -1279,6 +1279,35 @@ class BFA:
         """
         return self.phonemizer.phonemize_sentence(text)
 
+    def phonemize_ipa(self, ipa):
+        """Phonemize a transcription already written in IPA, without the G2P or espeak-ng.
+
+        Words are separated by spaces, `|` and `‖` mark pauses (see `phonemizers.ipa_input`).
+        Returns the same dict as `phonemize_sentence`. std reads stress, length and tone into
+        their layers (`StdPhonemizer.phonemize_ipa`); ph66 maps each phone as it maps
+        espeak-ng's and drops stress and tone (`ph66.ph66_phonemize_ipa`). Warns about every
+        phoneme that could not be aligned as written.
+        """
+        if self.phoneme_set == "ph66":
+            from .phonemizers.ph66 import ph66_phonemize_ipa
+            out = ph66_phonemize_ipa(self.phonemizer, ipa)
+            if out["unmapped"]:
+                self._warn(f"IPA phonemes ph66 has no label for, left out: "
+                           f"{' '.join(out['unmapped'])}")
+            return out
+        out = self.phonemizer.phonemize_ipa(ipa)
+        unmapped = out.get("gold_unmapped") or []
+        if unmapped:
+            self._warn(f"IPA phonemes outside the gold inventory, aligned as <unk>: "
+                       f"{' '.join(unmapped)}")
+        folded = sorted({e for e, m in zip(out["eipa"], out["mipa"])
+                         if m == "<unk>" and e not in unmapped})
+        if folded:
+            self._warn(f"IPA phonemes the {out['lang_group']} model has no token for, aligned "
+                       f"as <unk>: {' '.join(folded)}. Another language group's model may "
+                       f"cover them (docs: phoneme-guides/gold-inventory).")
+        return out
+
     def _phonemize_segment(self, seg):
         """
         One input segment -> its phonemized dict.
@@ -1289,9 +1318,14 @@ class BFA:
         loaded for it). `gold_ph` is language-group independent, which is why it is the one
         pre-phonemized form accepted here; a caller holding ids in the model's own label
         space can hand them to `extract_timestamps_from_segment_batch` directly.
+
+        A segment with an `ipa` string is phonemized from that IPA (`phonemize_ipa`), not
+        from its text, and the G2P is not used for it either.
         """
         if self.phoneme_set == "std" and seg.get("gold_ph"):
             return self.phonemizer.phonemize_gold(seg)
+        if seg.get("ipa"):
+            return self.phonemize_ipa(seg["ipa"])
         return self.phonemize_sentence(seg["text"])
 
     def _prefetch_g2p(self, segs):
@@ -1304,7 +1338,8 @@ class BFA:
         if prefetch is None:
             return
         prefetch([seg["text"] for seg in segs
-                  if not (self.phoneme_set == "std" and seg.get("gold_ph"))])
+                  if not (self.phoneme_set == "std" and seg.get("gold_ph"))
+                  and not seg.get("ipa")])
 
     def post_process_segment(self, segment, ts, phoneme_sequence, phoneme_timestamps,
                              group_timestamps=None, debug=False, audio=None, sil_tracks=None,
@@ -1479,7 +1514,9 @@ class BFA:
             srt_data: list of dicts (one per clip), each with a "segments" key holding
                 `{"start", "end", "text"}` dicts. A single such dict is also accepted. In the
                 std set a segment that also carries `gold_ph` (a standard_g2p `.gs.json`
-                segment) is aligned from those phonemes and its text is not re-phonemized.
+                segment) is aligned from those phonemes and its text is not re-phonemized;
+                in either set, one that carries `ipa` (an IPA string, see `phonemize_ipa`) is
+                aligned from that IPA, and then needs no `text`.
             audio_wavs: list of waveform tensors, one per clip. A single (C, T) or batched
                 (B, C, T) tensor is also accepted.
             extract_embeddings: also return confidence-pooled embeddings.
@@ -1511,6 +1548,8 @@ class BFA:
                 raise ValueError(f"Batch item {bi} missing 'segments' key. "
                                  f"Keys: {list(batch_item.keys())}")
             for si, seg in enumerate(batch_item["segments"]):
+                if seg.get("ipa") and "text" not in seg:
+                    seg["text"] = seg["ipa"]
                 if not all(k in seg for k in ("start", "end", "text")):
                     raise ValueError(f"Batch {bi}, segment {si} missing required keys "
                                      f"(start/end/text). Has: {list(seg.keys())}")
@@ -1856,7 +1895,7 @@ class BFA:
                     self.total_segments_bad += 1
 
     def process_srt_file(self, srt_path, audio_path, ts_out_path=None, extract_embeddings=False,
-                         vspt_path=None, do_groups=False, batch_size=16, debug=False):
+                         vspt_path=None, do_groups=False, batch_size=16, debug=False, ipa=False):
         """
         Align every segment of an SRT-style JSON transcript against an audio file.
 
@@ -1869,6 +1908,8 @@ class BFA:
             do_groups: also emit group timestamps
             batch_size: segments per forward pass
             debug: print detailed progress
+            ipa: every segment's text is IPA (see `phonemize_ipa`). A segment that has its own
+                `ipa` key is read from that either way.
         """
         try:
             if not os.path.exists(srt_path):
@@ -1881,7 +1922,13 @@ class BFA:
             if len(srt_data["segments"]) == 0:
                 self._warn(f"SRT file is empty or has no segments: {srt_path}")
                 return None
+            if ipa:
+                for seg in srt_data["segments"]:
+                    if not seg.get("ipa") and seg.get("text"):
+                        seg["ipa"] = seg["text"]
             first = srt_data["segments"][0]
+            if first.get("ipa") and "text" not in first:
+                first["text"] = first["ipa"]
             if not all(k in first for k in ("text", "start", "end")):
                 self._warn(f"SRT segments do not contain the required keys: {srt_path}")
                 return None
@@ -1915,8 +1962,112 @@ class BFA:
 
         return vs_out_data
 
+    @staticmethod
+    def textgrid_segments(textgrid_path, tier=None, ipa=False):
+        """
+        The non-empty intervals of one TextGrid tier as segments for `process_segments`.
+
+        Args:
+            textgrid_path: a Praat TextGrid (text format, long or short).
+            tier: the tier's name, or its 1-based number. Default: the first interval tier
+                with any text.
+            ipa: the labels are IPA (each segment gets `ipa`), not orthographic text.
+
+        Returns:
+            `(segments, tier)`: `{"start", "end", "text"}` dicts (plus `ipa`), and the tier
+            dict `read_textgrid` gave.
+        """
+        all_tiers = read_textgrid(textgrid_path)
+        tiers = [t for t in all_tiers if t["class"] == "IntervalTier"]
+        if not tiers:
+            raise ValueError(f"{textgrid_path}: no interval tier")
+        if tier is None:
+            chosen = next((t for t in tiers if any(lab.strip() for _, _, lab in t["intervals"])),
+                          tiers[0])
+        elif isinstance(tier, int) or str(tier).isdigit():
+            n = int(tier)
+            if not 1 <= n <= len(all_tiers) or all_tiers[n - 1]["class"] != "IntervalTier":
+                raise ValueError(f"{textgrid_path}: tier {n} is not an interval tier")
+            chosen = all_tiers[n - 1]
+        else:
+            matches = [t for t in tiers if t["name"] == tier]
+            if not matches:
+                names = ", ".join(repr(t["name"]) for t in tiers)
+                raise ValueError(f"{textgrid_path}: no interval tier named {tier!r} "
+                                 f"(interval tiers: {names})")
+            chosen = matches[0]
+        segments = []
+        for start, end, label in chosen["intervals"]:
+            label = label.strip()
+            if not label:
+                continue
+            seg = {"start": start, "end": end, "text": label}
+            if ipa:
+                seg["ipa"] = label
+            segments.append(seg)
+        return segments, chosen
+
+    def process_textgrid_file(self, textgrid_path, audio_path, tier=None, ipa=False,
+                              ts_out_path=None, textgrid_out_path=None,
+                              extract_embeddings=False, vspt_path=None, do_groups=False,
+                              batch_size=16, debug=False):
+        """
+        Align every labelled interval of a TextGrid tier against an audio file.
+
+        Each non-empty interval is one segment (a sentence or so); empty ones are skipped.
+        With `ipa=True` the labels are taken as IPA and aligned as written, so no G2P (or
+        espeak-ng) is used and, in the std set, the language only picks the model: for a
+        language BFA has no model for, set the closest one it has.
+
+        Args:
+            textgrid_path: input TextGrid.
+            audio_path: audio file to align against.
+            tier: tier name or 1-based number. Default: the first interval tier with text.
+            ipa: the labels are IPA, not orthographic text.
+            ts_out_path: where to write the output JSON.
+            textgrid_out_path: where to write a TextGrid: phonemes and words, then the
+                input tier, unchanged.
+            extract_embeddings, vspt_path, do_groups, batch_size, debug: as in
+                `process_srt_file`.
+        """
+        segments, chosen = self.textgrid_segments(textgrid_path, tier=tier, ipa=ipa)
+        if not segments:
+            self._warn(f"tier {chosen['name']!r} of {textgrid_path} has no labelled interval")
+            return None
+        self._info(f"Loaded {len(segments)} segments from tier {chosen['name']!r} "
+                   f"of {textgrid_path}")
+
+        audio_wav = self.load_audio(audio_path)
+        result = self.process_segments([{"segments": segments}], [audio_wav],
+                                       extract_embeddings=extract_embeddings,
+                                       do_groups=do_groups, batch_size=batch_size, debug=debug)
+        if extract_embeddings:
+            batch_results, batch_p_embds, batch_g_embds = result
+            vs_out_data = batch_results[0]
+        else:
+            vs_out_data = result[0]
+        self._set_audio_file(vs_out_data, audio_path)
+
+        if ts_out_path is not None:
+            if os.path.dirname(ts_out_path):
+                os.makedirs(os.path.dirname(ts_out_path), exist_ok=True)
+            with open(ts_out_path, 'w') as f:
+                json.dump(vs_out_data, f, indent=4 if debug else None, ensure_ascii=False)
+            if extract_embeddings and vspt_path is not None and batch_p_embds:
+                torch.save((batch_p_embds[0], batch_g_embds[0]), vspt_path)
+                self._info(f"Embeddings saved to: {vspt_path}")
+            self._info(f"Results saved to: {ts_out_path}")
+        if textgrid_out_path is not None:
+            if os.path.dirname(textgrid_out_path):
+                os.makedirs(os.path.dirname(textgrid_out_path), exist_ok=True)
+            self.convert_to_textgrid(vs_out_data, output_file=textgrid_out_path,
+                                     xmax=audio_wav.shape[-1] / self.sample_rate,
+                                     extra_tiers=[(chosen["name"], chosen["intervals"])])
+            self._info(f"TextGrid saved to: {textgrid_out_path}")
+        return vs_out_data
+
     def process_sentence(self, text, audio_wav, extract_embeddings=False, do_groups=False,
-                         debug=False, audio_file=None):
+                         debug=False, audio_file=None, ipa=False):
         """
         Align one sentence against one waveform.
 
@@ -1928,13 +2079,17 @@ class BFA:
             debug: print detailed progress.
             audio_file: name of the audio file, stored in the output as `audio_file` (base
                 name only). Optional.
+            ipa: `text` is IPA (see `phonemize_ipa`), aligned as written without the G2P.
 
         Returns:
             The output dict, or `(output_dict, phoneme_embeddings, group_embeddings)` when
             `extract_embeddings` is set.
         """
         duration = audio_wav.shape[1] / self.sample_rate
-        srt_data = [{"segments": [{"start": 0.0, "end": duration, "text": text.strip()}]}]
+        seg = {"start": 0.0, "end": duration, "text": text.strip()}
+        if ipa:
+            seg["ipa"] = seg["text"]
+        srt_data = [{"segments": [seg]}]
         result = self.process_segments(srt_data, [audio_wav],
                                        extract_embeddings=extract_embeddings,
                                        do_groups=do_groups, debug=debug)
@@ -1967,10 +2122,17 @@ class BFA:
     # Export helpers
     # ======================================================================================
 
-    def convert_to_textgrid(self, timestamps_dict, output_file=None, include_confidence=False):
-        """Convert an output dict to Praat TextGrid format."""
+    def convert_to_textgrid(self, timestamps_dict, output_file=None, include_confidence=False,
+                            xmax=None, extra_tiers=None):
+        """
+        Convert an output dict to Praat TextGrid format, every segment in it.
+
+        `xmax` is the file's duration in seconds (default: the last end time), and
+        `extra_tiers`, `(name, [(start_s, end_s, label), ...])` pairs, are appended as they are.
+        """
         textgrid_content = dict_to_textgrid(timestamps_dict, output_file=None,
-                                            include_confidence=include_confidence)
+                                            include_confidence=include_confidence,
+                                            xmax=xmax, extra_tiers=extra_tiers)
         if output_file and textgrid_content is not None:
             with open(output_file, 'w', encoding='utf-8') as f:
                 f.write(textgrid_content)

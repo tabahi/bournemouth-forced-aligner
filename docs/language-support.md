@@ -288,6 +288,63 @@ line.
 
 ### Already-phonemized input
 
+If your transcription is already in IPA (for example fieldwork data, or a language BFA has no
+G2P for), BFA can align it as written. The G2P is not used, so the language only picks the
+model. That works in both phoneme sets; ph66 is covered [below](#ipa-in-the-ph66-set). In the
+std set, for a language BFA has no model for, pass the closest one it has, a language whose
+group's token list covers most of your phonemes. The
+[gold inventory](phoneme-guides/gold-inventory.md) page lists every token BFA knows and
+which group's model has it.
+
+How the IPA is read:
+
+- Words are separated by spaces. Inside a word the phonemes need no separator: `ˈmamə`.
+- `|` and `‖` (the IPA group marks) and `<SIL>` mark pauses, where the aligner may place a
+  silence. So do `, ; ? … — –`, unless `--no-punctuation-sil` is set. `.` is a syllable break
+  and is ignored.
+- Stress (`ˈ ˌ`), length (`ː ˑ`) and tone (`˥˦˧˨˩`, or superscript Chao digits) are read off into
+  their own layers, as for the G2P's output.
+- A tie bar keeps an affricate or diphthong one phoneme: `t͡ʃ`. Without it, `tʃ` is two.
+- A phoneme outside the inventory is mapped to its nearest token (`xʷ` → `x`), or to `<unk>`
+  with a warning. A phoneme the chosen group's model has no token for also becomes `<unk>`,
+  also with a warning.
+
+From the command line, `--ipa` works with every kind of transcript: a quoted string, an SRT-style
+JSON file, or a Praat TextGrid. A TextGrid tier with one sentence per interval is aligned
+interval by interval (empty intervals are skipped). `--tier` picks the tier, by name or number;
+by default it is the first interval tier with any text in it. The output TextGrid has the
+phonemes and words tiers, then your input tier as it was:
+
+```bash
+balign recording.wav recording.TextGrid --tier=ipa --ipa --lang=ru --textgrid=aligned.TextGrid
+balign recording.wav "ˈmamə | ˈmɨla ˈramu" --ipa --lang=ru --textgrid=aligned.TextGrid
+```
+
+From Python, give a segment an `ipa` key instead of (or as well as) `text`, or use the
+TextGrid and sentence helpers:
+
+```python
+aligner = BFA(lang="ru")
+result = aligner.process_segments(
+    [{"segments": [{"start": 0.0, "end": 2.1, "ipa": "ˈmamə | ˈmɨla ˈramu"}]}], [audio])
+
+result = aligner.process_textgrid_file("recording.TextGrid", "recording.wav", tier="ipa",
+                                       ipa=True, textgrid_out_path="aligned.TextGrid")
+result = aligner.process_sentence("ˈmamə ˈmɨla ˈramu", audio, ipa=True)
+aligner.phonemize_ipa("ˈmamə ˈmɨla")       # what BFA will align, without aligning it
+```
+
+#### IPA in the ph66 set
+
+IPA input works in the ph66 set too (`--phoneme-set=ph66`, or a ph66 preset such as
+`--preset=en-us --phoneme-set=ph66`), without espeak-ng doing any phonemizing. Each phone is mapped
+onto the 66 ph66 labels the same way espeak-ng's phones are: `t͡ʃ` → `tʃ`, `aː` → `a:`, `ɬ` →
+`l`. Two vowels become one ph66 diphthong when tied (`a͡ɪ`) or written `aɪ eɪ aʊ oʊ ɔɪ`. ph66
+has no stress or tone, so those marks are dropped, and a phone it cannot map is left out with a
+warning. Which set to use: std keeps more phonemes apart (266 against 66) and reads tone, but
+ph66's `CUPE-3-en` is the most accurate English model and `CUPE-3-mls7` was trained on seven
+European languages; for a language far from all of them, try both.
+
 A segment that carries `gold_ph` (a standard_g2p `.gs.json` segment) is aligned from those
 phonemes and is not phonemized again, so the G2P model is never loaded for it:
 
@@ -295,6 +352,9 @@ phonemes and is not phonemized again, so the G2P model is never loaded for it:
 gs = json.load(open("clip.gs.json"))
 result = aligner.process_segments([{"segments": gs["segments"]}], [audio])
 ```
+
+Orthographic TextGrids work as well: without `--ipa`, each interval's text goes through the G2P
+as usual.
 
 ## The ph66 set
 

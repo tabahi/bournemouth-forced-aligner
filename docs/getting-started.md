@@ -91,6 +91,15 @@ silence either side is fine). BFA finds the phonemes inside each stretch.
 [Whisper](https://github.com/openai/whisper) and most speech-to-text tools write this format
 (with extra fields, which BFA ignores).
 
+A Praat TextGrid works the same way: each labelled interval of a tier is one stretch.
+
+```bash
+balign interview.wav interview.TextGrid --tier=sentences --textgrid=aligned.TextGrid
+```
+
+If the transcription is already in IPA, add `--ipa` (see
+[already-phonemized input](language-support.md#already-phonemized-input)).
+
 ## 5. From Python
 
 ```python
