@@ -13,7 +13,8 @@ up with it, one entry per token.
 
 ## What is different from ph66
 
-  - Silence at punctuation is optional. Like ph66, a SIL is written at every pause mark by
+  - Silence at punctuation is optional. Like ph66, a SIL is written at every pause mark (Latin,
+    and the script-specific marks of CJK, Arabic, Brahmic, Ethiopic, Armenian, Burmese, Khmer and Greek) by
     default (`punctuation_sil=True`): without one a pause is swallowed by the phone next to
     it. The aligner may skip any SIL at no cost, so this only offers the path a place to put a
     pause. The p4mbfa models were trained on sequences with none inside a segment;
@@ -36,12 +37,26 @@ from ..standard_g2p import phoneme_features as PF
 from ..standard_g2p import phoneme_inventory_gold as PI
 from ..standard_g2p import word_segmentation as _ws
 from .base import Inventory
+from .ipa_input import split_ipa, tidy_pauses
 
 SIL_WORD = "<SIL>"
 
 # Punctuation that marks a pause, for `punctuation_sil`. Western marks only count when they end
-# a token, so "3.5", "e.g" and "o'clock" are left alone; the CJK ones are never word-internal.
-_PAUSE_RE = re.compile(r"[,.;:!?…]+(?=\s|$)|[—–]|[，。！？；：、]+")
+# a token, so "3.5", "e.g" and "o'clock" are left alone; the CJK and other script-specific
+# ones are never word-internal, so they count wherever they are. Left out on purpose: the
+# Arabic decimal and thousands separators ٫ ٬ (they sit between digits), the Ethiopic word
+# separator ፡, and the four Burmese marks read aloud as words (`word_segmentation._WORD_EXTRA`).
+_SCRIPT_PAUSE_MARKS = (
+    "，。！？；：、"   # CJK  ， 。 ！ ？ ； ： 、
+    "،؛؟۔"                     # Arabic script  ، ؛ ؟ ۔
+    "।॥"                                 # Devanagari and other Brahmic  । ॥
+    "።፣፤፥፦፧"         # Ethiopic  ። ፣ ፤ ፥ ፦ ፧ (not ፡)
+    "։՝"                                 # Armenian  ։ ՝
+    "၊။"                                 # Burmese  ၊ ။
+    "។៕"                                 # Khmer  ។ ៕
+    ";"                                       # Greek question mark  ;
+)
+_PAUSE_RE = re.compile(r"[,.;:!?…]+(?=\s|$)|[—–]|[" + _SCRIPT_PAUSE_MARKS + r"]+")
 _EXPLICIT_SIL_RE = re.compile(re.escape(SIL_WORD))
 
 # One loaded G2P per (weights directory, device): the model is ~1.2 GB, and two aligners for
@@ -301,6 +316,58 @@ class StdPhonemizer:
             todo = todo[:g2p.cache_size]
         if todo:
             g2p.ipa_for(todo, lang=self.language)
+
+    def phonemize_ipa(self, ipa):
+        """
+        Phonemize a transcription that is ALREADY in IPA, without the G2P.
+
+        Read as `ipa_input` describes: words separated by spaces, the phonemes inside a word
+        need no separator (`kəmpæɹətɪvli`); spaces between phonemes also work, but then every
+        phoneme counts as a word. A tie bar keeps an affricate one phoneme (`t͡ʃ`); without
+        one, `tʃ` is two.
+        Stress (ˈ ˌ), length (ː ˑ) and tone (tone letters ˥˦˧˨˩, or superscript Chao digits)
+        are read off as their layers, exactly as the G2P's own output is. A phoneme
+        outside the 270-phoneme gold inventory backs off to its nearest neighbour, or to `<unk>`
+        (listed in `gold_unmapped`).
+
+        Returns the same dict as `phonemize_sentence`. The language only picks the language
+        group, so for a language BFA has no model for, set the closest one it has.
+        """
+        from ..standard_g2p import gold_g2p as GG
+
+        items = []
+        phonemes, tone, stress, length, word_num = [], [], [], [], []
+        for item in split_ipa(ipa, self.punctuation_sil):
+            if item is None:
+                items.append(None)
+                continue
+            d = GG.decompose_ipa(item)
+            if not d["segments"]:                  # a word of nothing but marks
+                continue
+            wi = sum(1 for x in items if x is not None)
+            items.append(item)
+            for seg, tn, st, ln in zip(d["segments"], d["tone"], d["stress"], d["length"]):
+                phonemes.append(seg)
+                tone.append(GG.TONE_INDEX.get(GG.normalize_tone(tn), 0))
+                stress.append(st)
+                length.append(ln)
+                word_num.append(wi)
+        items = tidy_pauses(items)                    # a dropped word may leave two in a row
+
+        gold_ph, gold_phg, count, unmapped = [], [], [], set()
+        for seg in phonemes:
+            mapped = PI.map_phoneme(seg)
+            if mapped == [PI.UNK]:
+                unmapped.add(seg)
+            gold_ph.extend(PI.TOKEN_INDEX[m] for m in mapped)
+            gold_phg.extend(int(PF.GROUPS.get(m, 0)) for m in mapped)
+            count.append(len(mapped))
+        if not phonemes:
+            return self._assemble(ipa, [], self._empty_layers(), [])
+        d = {"phonemes": phonemes, "tone": tone, "stress": stress, "length": length,
+             "word_num": word_num, "gold_ph": gold_ph, "gold_phg": gold_phg,
+             "gold_ph_count": count}
+        return self._assemble(ipa, items, self._expand(d), sorted(unmapped))
 
     def phonemize_gold(self, segment):
         """

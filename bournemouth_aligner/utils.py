@@ -173,267 +173,183 @@ def convert_to_ms(framestamps, spectral_length, start_offset_time, wav_len, samp
     return updated_tuples
     
     
-def dict_to_textgrid(data, output_file=None, include_confidence=False):
+_TG_TOKEN_RE = None
+
+
+def read_textgrid(path):
     """
-    Convert a dictionary with phoneme and group timing data to TextGrid format.
-    
+    Read a Praat TextGrid, in the long or the short text format, UTF-8 or UTF-16.
+
+    Returns a list of tiers in file order, each a dict:
+        name       the tier's name
+        class      "IntervalTier" or "TextTier"
+        intervals  `(start_s, end_s, label)` for an IntervalTier; `(time_s, time_s, label)`
+                   for each point of a TextTier
+    Binary TextGrids are not read: save the file as text from Praat.
+    """
+    import re
+    global _TG_TOKEN_RE
+    if _TG_TOKEN_RE is None:
+        # A quoted string ("" is an escaped quote), a flag, a number; the `[1]` indices and
+        # the `key =` words of the long format are skipped.
+        _TG_TOKEN_RE = re.compile(r'"((?:[^"]|"")*)"|(\[\s*\d*\s*\])|<(exists|absent)>|'
+                                  r'(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)|(!.*)')
+    with open(path, 'rb') as f:
+        raw = f.read()
+    if raw.startswith(b'ooBinaryFile'):
+        raise ValueError(f"{path}: a binary TextGrid. Save it as a text file from Praat.")
+    if raw[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        text = raw.decode('utf-16')
+    else:
+        try:
+            text = raw.decode('utf-8-sig')
+        except UnicodeDecodeError:
+            text = raw.decode('latin-1')
+
+    tokens = []
+    for m in _TG_TOKEN_RE.finditer(text):
+        string, index, flag, number, comment = m.groups()
+        if string is not None:
+            tokens.append(string.replace('""', '"'))
+        elif flag is not None:
+            tokens.append(flag)
+        elif number is not None:
+            tokens.append(float(number))
+    if len(tokens) < 2 or tokens[0] != "ooTextFile" or tokens[1] != "TextGrid":
+        raise ValueError(f"{path}: not a Praat TextGrid text file")
+
+    pos = 2
+
+    def take():
+        nonlocal pos
+        if pos >= len(tokens):
+            raise ValueError(f"{path}: the TextGrid ends early")
+        pos += 1
+        return tokens[pos - 1]
+
+    take(), take()                                   # file xmin, xmax
+    if take() != "exists":
+        return []
+    tiers = []
+    for _ in range(int(take())):
+        tier_class, name = take(), take()
+        take(), take()                               # tier xmin, xmax
+        intervals = []
+        for _ in range(int(take())):
+            if tier_class == "IntervalTier":
+                start, end, label = take(), take(), take()
+            else:
+                start = take()
+                end, label = start, take()
+            intervals.append((float(start), float(end), str(label)))
+        tiers.append({"name": str(name), "class": str(tier_class), "intervals": intervals})
+    return tiers
+
+
+def _tg_escape(label):
+    """A TextGrid string: Praat doubles a double quote."""
+    return str(label).replace('"', '""')
+
+
+def _tg_tier(name, items, xmax):
+    """
+    One IntervalTier from `(start_s, end_s, label)` items. Praat needs the intervals to tile
+    the whole file, so gaps become empty intervals and an overlap is cut at the earlier end.
+    """
+    lines = []
+    snap = 1e-3                    # a gap this short is rounding, not a pause: close it
+    intervals, cur = [], 0.0
+    for start, end, label in sorted(items, key=lambda x: x[0]):
+        start = cur if start < cur + snap else start
+        end = min(end, xmax)
+        if end <= start:
+            continue
+        if start > cur:
+            intervals.append((cur, start, ""))
+        intervals.append((start, end, label))
+        cur = end
+    if intervals and cur > xmax - snap:
+        intervals[-1] = (intervals[-1][0], xmax, intervals[-1][2])
+    elif cur < xmax:
+        intervals.append((cur, xmax, ""))
+    lines += ['        class = "IntervalTier"', f'        name = "{_tg_escape(name)}"',
+              '        xmin = 0', f'        xmax = {xmax}',
+              f'        intervals: size = {len(intervals)}']
+    for i, (start, end, label) in enumerate(intervals, 1):
+        lines += [f'        intervals [{i}]:', f'            xmin = {start}',
+                  f'            xmax = {end}', f'            text = "{_tg_escape(label)}"']
+    return lines
+
+
+def dict_to_textgrid(data, output_file=None, include_confidence=False, xmax=None,
+                     extra_tiers=None):
+    """
+    Convert an aligner output dict to a Praat TextGrid, with every segment in it.
+
+    Tiers: phonemes, words and groups (each only when the output has it), then `extra_tiers`.
+    With `include_confidence` the words tier comes first and every label carries its
+    confidence, e.g. "a (0.93)".
+
     Args:
-        data (dict): Dictionary containing segments with phoneme_ts and group_ts
-        output_file (str, optional): Output file path. If None, returns string.
-    
+        data (dict): aligner output, with `segments` holding `phoneme_ts` / `words_ts` /
+            `group_ts`.
+        output_file (str, optional): Output file path. If None, returns the string.
+        include_confidence (bool): append each interval's confidence to its label.
+        xmax (float, optional): the file's duration in seconds, e.g. the audio's. Default: the
+            last end time in the output.
+        extra_tiers (list, optional): `(name, [(start_s, end_s, label), ...])` tiers to append,
+            e.g. the transcription tier the alignment was made from.
+
     Returns:
         str: TextGrid content if output_file is None, otherwise writes to file
     """
-    if include_confidence: return dict_to_textgrid_with_confidence(data, output_file=output_file, include_confidence=True)
-
-    # Extract timing information
     segments = data['segments']
     if not segments:
         raise ValueError("No segments found in data")
-    
-    segment = segments[0]  # Assuming single segment for now
-    phoneme_data = segment.get('phoneme_ts', [])
-    group_data = segment.get('group_ts', [])
-    words_data = segment.get('words_ts', [])
-    
-    # Calculate total duration
-    if phoneme_data or group_data or words_data:
-        # Find the maximum end time from phoneme, group, and words data
-        max_phoneme_end = max([p['end_ms'] for p in phoneme_data]) / 1000.0 if phoneme_data else 0
-        max_group_end = max([g['end_ms'] for g in group_data]) / 1000.0 if group_data else 0
-        max_words_end = max([w['end_ms'] for w in words_data]) / 1000.0 if words_data else 0
-        xmax = max(max_phoneme_end, max_group_end, max_words_end, segment.get('end', 0))
-    else:
-        xmax = segment.get('end', 1.0)
-    
-    # Start building TextGrid content
-    textgrid_content = []
-    textgrid_content.append('File type = "ooTextFile"')
-    textgrid_content.append('Object class = "TextGrid"')
-    textgrid_content.append('')
-    textgrid_content.append('xmin = 0')
-    textgrid_content.append(f'xmax = {xmax}')
-    textgrid_content.append('tiers? <exists>')
-    
-    # Count tiers (phonemes, groups, and words)
-    tier_count = 0
-    if phoneme_data:
-        tier_count += 1
-    if group_data:
-        tier_count += 1
-    if words_data:
-        tier_count += 1
-    
-    textgrid_content.append(f'size = {tier_count}')
-    textgrid_content.append('item []:')
-    
-    tier_num = 1
-    
-    # Add phoneme tier
-    if phoneme_data:
-        textgrid_content.append(f'    item [{tier_num}]:')
-        textgrid_content.append('        class = "IntervalTier"')
-        textgrid_content.append('        name = "phonemes"')
-        textgrid_content.append('        xmin = 0')
-        textgrid_content.append(f'        xmax = {xmax}')
-        textgrid_content.append(f'        intervals: size = {len(phoneme_data)}')
-        
-        for i, phoneme in enumerate(phoneme_data, 1):
-            start_time = phoneme['start_ms'] / 1000.0
-            end_time = phoneme['end_ms'] / 1000.0
-            label = phoneme['ipa_label']
-            
-            textgrid_content.append(f'        intervals [{i}]:')
-            textgrid_content.append(f'            xmin = {start_time}')
-            textgrid_content.append(f'            xmax = {end_time}')
-            textgrid_content.append(f'            text = "{label}"')
-        
-        tier_num += 1
-    
-    # Add words tier
-    if words_data:
-        textgrid_content.append(f'    item [{tier_num}]:')
-        textgrid_content.append('        class = "IntervalTier"')
-        textgrid_content.append('        name = "words"')
-        textgrid_content.append('        xmin = 0')
-        textgrid_content.append(f'        xmax = {xmax}')
-        textgrid_content.append(f'        intervals: size = {len(words_data)}')
-        
-        for i, word in enumerate(words_data, 1):
-            start_time = word['start_ms'] / 1000.0
-            end_time = word['end_ms'] / 1000.0
-            label = word['word']
-            
-            textgrid_content.append(f'        intervals [{i}]:')
-            textgrid_content.append(f'            xmin = {start_time}')
-            textgrid_content.append(f'            xmax = {end_time}')
-            textgrid_content.append(f'            text = "{label}"')
-        
-        tier_num += 1
-    
-    # Add group tier
-    if group_data:
-        textgrid_content.append(f'    item [{tier_num}]:')
-        textgrid_content.append('        class = "IntervalTier"')
-        textgrid_content.append('        name = "groups"')
-        textgrid_content.append('        xmin = 0')
-        textgrid_content.append(f'        xmax = {xmax}')
-        textgrid_content.append(f'        intervals: size = {len(group_data)}')
-        
-        for i, group in enumerate(group_data, 1):
-            start_time = group['start_ms'] / 1000.0
-            end_time = group['end_ms'] / 1000.0
-            label = group['group_label']
-            
-            textgrid_content.append(f'        intervals [{i}]:')
-            textgrid_content.append(f'            xmin = {start_time}')
-            textgrid_content.append(f'            xmax = {end_time}')
-            textgrid_content.append(f'            text = "{label}"')
-    
-    # Join all content
-    result = '\n'.join(textgrid_content)
-    
-    # Write to file or return string
+
+    def label_of(item, key):
+        label = item.get(key)
+        if label is None and key == 'ipa_label':
+            label = item.get('phoneme_label', '')
+        if include_confidence:
+            label = f"{label} ({(item.get('confidence') or 0.0):.2f})"
+        return label
+
+    def collect(ts_key, label_key):
+        return [(it['start_ms'] / 1000.0, it['end_ms'] / 1000.0, label_of(it, label_key))
+                for seg in segments for it in (seg.get(ts_key) or [])]
+
+    tiers = [("phonemes", collect('phoneme_ts', 'ipa_label')),
+             ("words", collect('words_ts', 'word')),
+             ("groups", collect('group_ts', 'group_label'))]
+    if include_confidence:
+        tiers = [tiers[1], tiers[0], tiers[2]]
+    tiers = [t for t in tiers if t[1]] + list(extra_tiers or [])
+
+    ends = [e for _, items in tiers for _, e, _ in items]
+    ends += [seg.get('end', 0) or 0 for seg in segments]
+    end = max(ends + [xmax or 0, 0.001])
+
+    lines = ['File type = "ooTextFile"', 'Object class = "TextGrid"', '',
+             'xmin = 0', f'xmax = {end}', 'tiers? <exists>', f'size = {len(tiers)}',
+             'item []:']
+    for n, (name, items) in enumerate(tiers, 1):
+        lines.append(f'    item [{n}]:')
+        lines += _tg_tier(name, items, end)
+    result = '\n'.join(lines) + '\n'
+
     if output_file:
         with open(output_file, 'w', encoding='utf-8') as f:
             f.write(result)
         print(f"TextGrid saved to {output_file}")
     else:
         return result
+
 
 def dict_to_textgrid_with_confidence(data, output_file=None, include_confidence=True):
-    """
-    Simple version that optionally includes confidence scores in labels.
-    
-    Args:
-        data (dict): Dictionary containing segments with phoneme_ts and group_ts
-        output_file (str, optional): Output file path
-        include_confidence (bool): Whether to include confidence scores in labels
-    
-    Returns:
-        str: TextGrid content if output_file is None
-    """
-    
-    segments = data['segments']
-    if not segments:
-        raise ValueError("No segments found in data")
-    
-    segment = segments[0]
-    phoneme_data = segment.get('phoneme_ts', [])
-    group_data = segment.get('group_ts', [])
-    words_data = segment.get('words_ts', [])
-    
-    # Calculate total duration
-    if phoneme_data or group_data or words_data:
-        max_phoneme_end = max([p['end_ms'] for p in phoneme_data]) / 1000.0 if phoneme_data else 0
-        max_group_end = max([g['end_ms'] for g in group_data]) / 1000.0 if group_data else 0
-        max_words_end = max([w['end_ms'] for w in words_data]) / 1000.0 if words_data else 0
-        xmax = max(max_phoneme_end, max_group_end, max_words_end, segment.get('end', 0))
-    else:
-        xmax = segment.get('end', 1.0)
-    
-    # Build TextGrid content
-    textgrid_content = []
-    textgrid_content.append('File type = "ooTextFile"')
-    textgrid_content.append('Object class = "TextGrid"')
-    textgrid_content.append('')
-    textgrid_content.append('xmin = 0')
-    textgrid_content.append(f'xmax = {xmax}')
-    textgrid_content.append('tiers? <exists>')
-    
-    # Count tiers
-    tier_count = 0
-    if words_data:
-        tier_count += 1
-    if phoneme_data:
-        tier_count += 1
-    if group_data:
-        tier_count += 1
-    
-    textgrid_content.append(f'size = {tier_count}')
-    textgrid_content.append('item []:')
-    
-    tier_num = 1
-    
-    # Add words tier
-    if words_data:
-        textgrid_content.append(f'    item [{tier_num}]:')
-        textgrid_content.append('        class = "IntervalTier"')
-        textgrid_content.append('        name = "words"')
-        textgrid_content.append('        xmin = 0')
-        textgrid_content.append(f'        xmax = {xmax}')
-        textgrid_content.append(f'        intervals: size = {len(words_data)}')
-        
-        for i, word in enumerate(words_data, 1):
-            start_time = word['start_ms'] / 1000.0
-            end_time = word['end_ms'] / 1000.0
-            label = word['word']
-            if include_confidence:
-                confidence = word.get('confidence') or 0.0
-                label += f" ({confidence:.2f})"
-            
-            textgrid_content.append(f'        intervals [{i}]:')
-            textgrid_content.append(f'            xmin = {start_time}')
-            textgrid_content.append(f'            xmax = {end_time}')
-            textgrid_content.append(f'            text = "{label}"')
-        
-        tier_num += 1
-    
-    # Add phoneme tier
-    if phoneme_data:
-        textgrid_content.append(f'    item [{tier_num}]:')
-        textgrid_content.append('        class = "IntervalTier"')
-        textgrid_content.append('        name = "phonemes"')
-        textgrid_content.append('        xmin = 0')
-        textgrid_content.append(f'        xmax = {xmax}')
-        textgrid_content.append(f'        intervals: size = {len(phoneme_data)}')
-        
-        for i, phoneme in enumerate(phoneme_data, 1):
-            start_time = phoneme['start_ms'] / 1000.0
-            end_time = phoneme['end_ms'] / 1000.0
-            label = phoneme['ipa_label']
-            if include_confidence:
-                confidence = phoneme.get('confidence') or 0.0   # None in files from before 2.1
-                label += f" ({confidence:.2f})"
-            
-            textgrid_content.append(f'        intervals [{i}]:')
-            textgrid_content.append(f'            xmin = {start_time}')
-            textgrid_content.append(f'            xmax = {end_time}')
-            textgrid_content.append(f'            text = "{label}"')
-        
-        tier_num += 1
-    
-    # Add group tier
-    if group_data:
-        textgrid_content.append(f'    item [{tier_num}]:')
-        textgrid_content.append('        class = "IntervalTier"')
-        textgrid_content.append('        name = "groups"')
-        textgrid_content.append('        xmin = 0')
-        textgrid_content.append(f'        xmax = {xmax}')
-        textgrid_content.append(f'        intervals: size = {len(group_data)}')
-        
-        for i, group in enumerate(group_data, 1):
-            start_time = group['start_ms'] / 1000.0
-            end_time = group['end_ms'] / 1000.0
-            label = group['group_label']
-            if include_confidence:
-                confidence = group.get('confidence') or 0.0
-                label += f" ({confidence:.2f})"
-            
-            textgrid_content.append(f'        intervals [{i}]:')
-            textgrid_content.append(f'            xmin = {start_time}')
-            textgrid_content.append(f'            xmax = {end_time}')
-            textgrid_content.append(f'            text = "{label}"')
-    
-    result = '\n'.join(textgrid_content)
-    
-    if output_file:
-        with open(output_file, 'w', encoding='utf-8') as f:
-            f.write(result)
-        print(f"TextGrid saved to {output_file}")
-    else:
-        return result
-
+    """`dict_to_textgrid` with confidences in the labels (kept for old callers)."""
+    return dict_to_textgrid(data, output_file=output_file,
+                            include_confidence=include_confidence)
 
 
 def detect_device_automatically():

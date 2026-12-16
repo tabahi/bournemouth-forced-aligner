@@ -166,16 +166,19 @@ BFA(
 | method | what it does |
 |---|---|
 | `load_audio(path_or_tensor, sr=None)` | Load and resample to 16 kHz. RMS normalisation happens later, per segment. |
-| `process_sentence(text, wav, extract_embeddings=False, do_groups=False, debug=False)` | One sentence. Returns `{"phoneme_set", "lang", "segments": [one]}`. |
+| `process_sentence(text, wav, extract_embeddings=False, do_groups=False, debug=False, audio_file=None, ipa=False)` | One sentence. Returns `{"phoneme_set", "lang", "segments": [one]}`. `ipa=True`: the text is IPA. |
 | `process_sentences_batch(texts, wavs, ...)` | One result dict per (text, wav). |
-| `process_segments(srt_data, wavs, extract_embeddings=False, do_groups=False, batch_size=16, debug=False)` | Many clips × many timed segments. The main entry point. With embeddings, returns `(results, phoneme_embs, group_embs)`. |
-| `process_srt_file(srt_path, audio_path, ts_out_path=None, extract_embeddings=False, vspt_path=None, do_groups=False, batch_size=16, debug=False)` | Whisper-style JSON transcript + audio file → result (written to `ts_out_path`). |
+| `process_segments(srt_data, wavs, extract_embeddings=False, do_groups=False, batch_size=16, debug=False)` | Many clips × many timed segments. The main entry point. With embeddings, returns `(results, phoneme_embs, group_embs)`. A segment with an `ipa` key is aligned from that IPA, one with `gold_ph` (std) from those indices. |
+| `process_srt_file(srt_path, audio_path, ts_out_path=None, extract_embeddings=False, vspt_path=None, do_groups=False, batch_size=16, debug=False, ipa=False)` | Whisper-style JSON transcript + audio file → result (written to `ts_out_path`). |
+| `process_textgrid_file(textgrid_path, audio_path, tier=None, ipa=False, ts_out_path=None, textgrid_out_path=None, ...)` | Each labelled interval of one TextGrid tier is a segment. `textgrid_out_path` writes phonemes + words + the input tier. |
+| `textgrid_segments(textgrid_path, tier=None, ipa=False)` | (static) The tier's labelled intervals as segments, and the tier: `(segments, tier)`. |
 | `phonemize_sentence(text)` | The phonemizer's output. See below. |
+| `phonemize_ipa(ipa)` | The same dict for an IPA transcription, without the G2P or espeak-ng, in either set. Warns about phonemes that cannot be aligned as written. See [language support](language-support.md#already-phonemized-input). |
 | `extract_timestamps_from_segment_batch(wavs, wav_lens, phoneme_sequences, ...)` | The low-level call: padded waveforms + id sequences → 7-tuples `(id, start_frame, end_frame, target_idx, confidence, start_ms, end_ms)`. |
 | `load_model(preset=..., model_name=None, ckpt_path=None)` | Switch model, and the language if none was given explicitly. |
 | `phonemizer.set_backend(language=...)` | Switch language within the current language group (std) or espeak voice (ph66). |
 | `detect_speech_segments(wav)` | The energy VAD: `[(start_s, end_s), ...]`. |
-| `convert_to_textgrid(result, output_file=None, include_confidence=False)` | Praat TextGrid with phoneme, group and word tiers. Returns the string when `output_file` is None. |
+| `convert_to_textgrid(result, output_file=None, include_confidence=False, xmax=None, extra_tiers=None)` | Praat TextGrid with phoneme, word and group tiers over every segment, gaps as empty intervals. Returns the string when `output_file` is None. |
 | `plot_mel_alignment(result, wav, save_path, ...)` | Mel spectrogram with the alignment drawn on it. |
 | `extract_mel_spectrum(wav, sr, vocoder_config)` | HiFi-GAN / BigVGAN-compatible mel, `(frames, mels)`. |
 | `framewise_assortment(aligned_ts, total_frames, frames_per_second, gap_contraction=5, select_key="phoneme_id")` | Timestamps → one label per mel frame, for TTS duration targets. |
@@ -341,7 +344,8 @@ balign AUDIO TEXT_OR_SRT [OUTPUT] [options]
 ```
 
 `TEXT_OR_SRT` is a quoted sentence, or the path of a Whisper-style JSON
-(`{"segments": [{"start", "end", "text"}]}`), which is detected when the file exists. `OUTPUT` defaults to
+(`{"segments": [{"start", "end", "text"}]}`) or a Praat `.TextGrid`, which is detected when the
+file exists. In a TextGrid each labelled interval of the tier is one segment. `OUTPUT` defaults to
 `<audio>.vs.json`.
 
 | option | default | |
@@ -354,12 +358,14 @@ balign AUDIO TEXT_OR_SRT [OUTPUT] [options]
 | `--device auto\|cpu\|cuda` | `auto` | |
 | `--g2p-device DEVICE` | `--device` | std only |
 | `--punctuation-sil / --no-punctuation-sil` | on | std only |
+| `--ipa` | off | the transcript is IPA: aligned as written, no G2P or espeak-ng |
+| `--tier NAME` | first tier with text | TextGrid input: tier name or 1-based number |
 | `--duration-max FLOAT` | **60** | padding width of the batched path (the Python default is 30) |
 | `--boundary-bonus-weight FLOAT` | 15 | `0` = off |
 | `--boundary-contrast-frames INT` | 33 | onset bonus contrast window, 5 ms frames |
 | `--sub-frame-onsets / --frame-grid-onsets` | sub-frame | |
 | `--min-phone-frames INT` | model's | |
-| `--textgrid PATH` | — | also write a Praat TextGrid |
+| `--textgrid PATH` | — | also write a Praat TextGrid (with TextGrid input, the input tier too) |
 | `--mel-path PATH` | — | `.png` plot or `.pt` tensor of the mel + alignment |
 | `--embeddings PATH` | — | pooled per-phoneme embeddings (`.pt`) |
 | `--debug` | off | per-segment progress |

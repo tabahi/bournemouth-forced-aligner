@@ -71,6 +71,14 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
                    '--phoneme-set=ph66). Overrides the language part of --preset.')
 @click.option('--g2p-device', default=None,
               help='Device for the std set\'s G2P model. Default: same as --device.')
+@click.option('--ipa', is_flag=True, default=False,
+              help='The transcript is already in IPA: align it as written, without the G2P '
+                   'or espeak-ng. Words are separated by spaces, | and ‖ mark pauses. In the '
+                   'std set --lang then only picks the model: for a language BFA has no model '
+                   'for, give the closest one it has.')
+@click.option('--tier', default=None, metavar='NAME',
+              help='TextGrid input: the tier to align, by name or 1-based number. '
+                   'Default: the first interval tier with any text.')
 @click.option('--punctuation-sil/--no-punctuation-sil', default=True,
               help='std set only: write a silence at pause punctuation, as ph66 always '
                    'does, so a pause has somewhere to go. On by default; the aligner skips '
@@ -129,7 +137,7 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
               help='--web: do not open a browser tab.')
 @click.version_option(__version__, '--version', '-v', message='%(version)s')
 def main(audio_path, text_or_srt, output_path,
-         preset, phoneme_set, model, ckpt_path, lang, g2p_device, punctuation_sil,
+         preset, phoneme_set, model, ckpt_path, lang, g2p_device, ipa, tier, punctuation_sil,
          embeddings, mel_path, textgrid,
          device, duration_max, boundary_bonus_weight, boundary_contrast_frames,
          sub_frame_onsets, min_phone_frames, no_vad, vad_breath,
@@ -144,6 +152,10 @@ def main(audio_path, text_or_srt, output_path,
     \b
     SRT/transcript file mode (auto-detected when TEXT_OR_SRT is an existing file):
         balign audio.wav transcript.srt.json output.json --preset=en-us
+
+    \b
+    TextGrid mode (TEXT_OR_SRT is a .TextGrid; each labelled interval is one segment):
+        balign audio.wav sentences.TextGrid --tier=ipa --ipa --lang=ru --textgrid=out.TextGrid
 
     \b
     WEB interface (local server, opens in the browser):
@@ -190,6 +202,9 @@ def main(audio_path, text_or_srt, output_path,
     # Decide: text mode vs SRT mode
     # ------------------------------------------------------------------
     srt_mode = os.path.isfile(text_or_srt)
+    textgrid_mode = srt_mode and text_or_srt.lower().endswith(".textgrid")
+    if tier is not None and not textgrid_mode:
+        raise click.UsageError("--tier is for a TextGrid transcript (a .TextGrid file)")
     if srt_mode:
         srt_path = text_or_srt
         input_text = None
@@ -216,7 +231,9 @@ def main(audio_path, text_or_srt, output_path,
     if debug:
         click.echo("Bournemouth Forced Aligner")
         click.echo(f"  Audio    : {audio_path}")
-        click.echo(f"  Input    : {'[SRT] ' + srt_path if srt_mode else '[text] ' + repr(input_text)}")
+        kind = "[TextGrid] " if textgrid_mode else "[SRT] "
+        click.echo(f"  Input    : {kind + srt_path if srt_mode else '[text] ' + repr(input_text)}"
+                   f"{' (IPA)' if ipa else ''}")
         click.echo(f"  Output   : {output_path}")
         click.echo(f"  Model    : {ckpt_path or resolved_model}")
         shown_set = phoneme_set or ("from the model" if (ckpt_path or model)
@@ -268,7 +285,20 @@ def main(audio_path, text_or_srt, output_path,
         # ------------------------------------------------------------------
         # Run alignment
         # ------------------------------------------------------------------
-        if srt_mode:
+        if textgrid_mode:
+            result = aligner.process_textgrid_file(
+                textgrid_path=srt_path,
+                audio_path=audio_path,
+                tier=tier,
+                ipa=ipa,
+                ts_out_path=output_path,
+                textgrid_out_path=textgrid,
+                vspt_path=embeddings,
+                extract_embeddings=bool(embeddings),
+                batch_size=1,
+                debug=debug
+            )
+        elif srt_mode:
             result = aligner.process_srt_file(
                 srt_path=srt_path,
                 audio_path=audio_path,
@@ -276,7 +306,8 @@ def main(audio_path, text_or_srt, output_path,
                 vspt_path=embeddings,
                 extract_embeddings=bool(embeddings),
                 batch_size=1,
-                debug=debug
+                debug=debug,
+                ipa=ipa,
             )
         else:
             audio_wav = aligner.load_audio(audio_path)
@@ -286,6 +317,7 @@ def main(audio_path, text_or_srt, output_path,
                 extract_embeddings=bool(embeddings),
                 debug=debug,
                 audio_file=audio_path,
+                ipa=ipa,
             )
 
             if embeddings:
@@ -315,8 +347,9 @@ def main(audio_path, text_or_srt, output_path,
             click.echo(f"Mel alignment plot saved to {saved}")
 
         if textgrid:
-            os.makedirs(os.path.dirname(os.path.abspath(textgrid)), exist_ok=True)
-            aligner.convert_to_textgrid(result, output_file=textgrid)
+            if not textgrid_mode:          # process_textgrid_file has written it, input tier included
+                os.makedirs(os.path.dirname(os.path.abspath(textgrid)), exist_ok=True)
+                aligner.convert_to_textgrid(result, output_file=textgrid)
             click.echo(f"TextGrid saved to {textgrid}")
 
         # ------------------------------------------------------------------
