@@ -145,7 +145,10 @@ if __name__ == "__main__":                    # needed when n_jobs > 1
 - **The text must match the audio.** Every phoneme of the text is placed somewhere, so a word that
   isn't spoken gets squeezed into its neighbours. Segments that went badly are flagged in the
   JSON as `coverage_analysis["bad_alignment"]`.
-- **Write numbers as words.** "twenty five", not "25". The same goes for abbreviations and symbols.
+- **Numbers and acronyms are read out** ("1984", "50%", "NHS"), but write out currency, symbols and
+  abbreviations such as "Dr.".
+- **Fix a wrong pronunciation with a pin**: `BFA(preset="en-us", pins={"Islington": "ˈɪzlɪŋtən"})`, or
+  `--pins my_pins.tsv`. See [Pins](language-support.md#pins).
 - **Shorter stretches align better.** A stretch of any length is aligned in one pass, but
   memory use climbs steeply with length, and a transcript split into sentences works best.
 - **The phonemes come from a dictionary-style pronunciation of the text**, not from what the
@@ -171,12 +174,12 @@ BFA has two phoneme sets, each with its own models:
 
 | `phoneme_set` | Pronunciations from | Models | Languages |
 |---|---|---|---|
-| **`std`** (default) | [standard_g2p](https://github.com/tabahi/CharsiuG2P), a neural G2P model | one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 82, with tone, stress and length labels |
+| **`std`** (default) | [ZerZabar](https://github.com/tabahi/zerzabar): pronunciation dictionaries, then a neural model for other words | one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 82, with tone, stress and length labels |
 | `ph66` | espeak-ng, reduced to 66 phonemes | `CUPE-3-en` (English), `CUPE-3-mls7` (everything else) | 80+, trained on English and 7 European languages |
 
 ```bash
 balign recording.wav "hello world" --preset=en-us --phoneme-set=ph66   # the most accurate English model
-balign recording.wav "<Bengali text>" --preset=bn --phoneme-set=ph66   # Bengali: only ph66 has it so far
+balign recording.wav "ˈmamə | ˈmɨla" --lang=rare --ipa                 # a language BFA has no code for
 ```
 
 ## Settings worth knowing

@@ -29,8 +29,8 @@ A browser tab opens at <http://localhost:7860>. Stop the server with Ctrl+C in t
 | `--device cpu` / `cuda` | Where the models run. Default: the GPU if there is one. |
 | `--host 0.0.0.0` | Listen beyond this computer. Anyone who can reach it can run jobs, so only do this on a network you trust. |
 
-The first alignment downloads the aligner model of the language group (~55 MB) and the G2P model
-(~1.2 GB), once. The first transcription downloads the Whisper model you chose. After that, no
+The first alignment downloads the aligner model of the language group (~55 MB) and its G2P model
+(3-100 MB), once. The first transcription downloads the Whisper model you chose. After that, no
 internet is needed.
 
 Chinese, Cantonese, Japanese and Thai are written without spaces, so their text first needs a word
@@ -90,8 +90,8 @@ segmenter. Install the matching extra once: `pip install "bournemouth-forced-ali
    - Or press **Transcribe (Whisper)**, which fills the segment table for you. Always check its
      text: alignment follows the text exactly, so a wrong word becomes wrong phonemes.
 3. Text tips:
-   - Write numbers and abbreviations as words ("twenty five", not "25"). The G2P does not expand
-     them.
+   - Numbers and acronyms are read out ("1984", "NHS"). Write other abbreviations and symbols as
+     words ("doctor", not "Dr.").
    - Punctuation is not spoken, but **pause marks matter**: see [Pauses](#pauses).
    - Type `<SIL>` where the speaker pauses and there is no punctuation.
 4. **Align**. The status line says how many phonemes were placed.

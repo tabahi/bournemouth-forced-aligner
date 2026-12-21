@@ -9,7 +9,7 @@ pooled embeddings.
 
 ## Two phoneme sets, one aligner
 
-    phoneme_set="std"   (default)  standard_g2p phonemes, decoded by a p4mbfa checkpoint
+    phoneme_set="std"   (default)  ZerZabar phonemes, decoded by a p4mbfa checkpoint
     phoneme_set="ph66"             espeak-ng + ph66,      decoded by a p3cupe checkpoint
 
 A phoneme set is a phonemizer and the label space its ids live in (`phonemizers/`); a model
@@ -76,7 +76,8 @@ _FRICATIVE_GROUPS = ('fricative_vl', 'fricative_vd', 'affricate', 'glottal')
 
 def _class_kinds(id_to_label, n_classes):
     """'son' / 'fric' / None per class id, by phoneme feature group."""
-    from .standard_g2p.phoneme_features import phoneme_group, GROUP_NAMES
+    from .g2p import phoneme_features
+    phoneme_group, GROUP_NAMES = phoneme_features.phoneme_group, phoneme_features.GROUP_NAMES
     kinds = [None] * n_classes
     for i in range(n_classes):
         label = id_to_label.get(i, '')
@@ -181,7 +182,9 @@ class BFA:
                  boundary_contrast_frames=None, bad_confidence_threshold=0.6, low_confidence_level=None,
                  warn_level=1,
                  phoneme_set=None, ckpt_path=None, g2p_model_dir=None, g2p_device=None,
-                 g2p_cache_size=None, punctuation_sil=True, n_jobs=1, decoder=None,
+                 g2p_cache_size=None, g2p_revision=None, pins=None, use_dictionary=True,
+                 g2p_rules=True, punctuation_sil=True, choose_readings=True, n_jobs=1,
+                 decoder=None,
                  fill_nonspeech=True, vad=True, vad_noise=True, vad_trails=True,
                  vad_breath=False):
         """
@@ -199,12 +202,14 @@ class BFA:
                 or any Hugging Face repository id in the same layout. Downloaded on first use
                 (`hub.resolve_model`).
             lang (str): Language code for phonemization. Only overridden by `preset` while it
-                is still the default. For the std phoneme set any BCP 47 code standard_g2p
-                covers, in any case ("en", "en-GB", "pt-br", "zh-Hant", "ja"); for ph66 an
+                is still the default. For the std phoneme set any BCP 47 code ZerZabar
+                covers, in any case ("en", "en-GB", "pt-br", "zh-Hant", "ja"), or "rare" for a
+                language without a code here: it is aligned with mbfa-latin, or with the model
+                `model_name` gives, from IPA or from the G2P's guess; for ph66 an
                 espeak-ng code, see
                 https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md
             phoneme_set (str, optional): "std" (default) or "ph66". "std" phonemizes with
-                standard_g2p and decodes with the p4mbfa checkpoint of the language's group;
+                ZerZabar and decodes with the p4mbfa checkpoint of the language's group;
                 "ph66" phonemizes with espeak-ng and decodes with a p3cupe checkpoint:
                 CUPE-3-en for English, CUPE-3-mls7 for every other language. Left unset
                 with a `ckpt_path` or `model_name`, it is whatever that checkpoint is.
@@ -215,12 +220,26 @@ class BFA:
                 file. Highest priority - overrides both `preset` and `model_name` - and
                 decides the phoneme set by itself. A p4mbfa model also fixes the language
                 group, so `lang` must be a language of that group.
-            g2p_model_dir (str, optional): Directory already holding the std set's G2P model.
-                Default: $BFA_G2P_DIR, else charsiu/g2p_multilingual_byT5_small_100 is
-                downloaded from the Hugging Face Hub on first use (~1.2 GB, once).
+            g2p_model_dir (str, optional): A local folder of ZerZabar G2P models. Default:
+                $ZERZABAR_MODELS, else they are downloaded from the Hugging Face Hub, each the
+                first time one of its languages is phonemized (3-100 MB, once).
             g2p_device (str, optional): Device for the G2P model. Default: `device`.
-            g2p_cache_size (int, optional): Word -> IPA entries the G2P remembers. Default
-                500k (~55 MB); 0 for no limit.
+            g2p_cache_size (int, optional): Word readings the G2P remembers. Default 500k;
+                0 for no limit.
+            g2p_revision (str, optional): Branch, tag or commit of the G2P models on the Hub.
+                Default: $ZERZABAR_REVISION, else the newest ("main").
+            pins (optional): std only. Your own pronunciations, used before anything else: a
+                dict `{word: ipa}` for the aligner's language, a dict `{lang: {word: ipa}}`,
+                the path of a pin file (tab-separated: language, word, IPA), or a list of
+                these. See also `pin()` and `unpin()`.
+            use_dictionary (bool): std only. Look words up in the language's pronunciation
+                dictionary before asking the neural model. False = the neural model only.
+            g2p_rules (bool): std only. Read acronyms, possessives and hyphenated words by
+                rule.
+            choose_readings (bool): std only. Where the G2P lists more than one reading of
+                a word (a heteronym: "the record" / "to record"), align each and keep the one
+                the audio fits best; the segment's `heteronyms` says which was chosen. False =
+                the G2P's first reading. A reading fixed in the text (`record^2`) is kept.
             punctuation_sil (bool): std only. Write a silence where the text has pause
                 punctuation, as ph66 always does. On by default: without one, a pause has
                 nowhere to go and the phone next to it swallows it. The aligner may skip any
@@ -384,7 +403,10 @@ class BFA:
         self._requested_set = (None if phoneme_set is None
                                else _presets.resolve_phoneme_set(phoneme_set))
         self._g2p_options = dict(device=g2p_device or device, model_dir=g2p_model_dir,
-                                 cache_size=g2p_cache_size, punctuation_sil=punctuation_sil)
+                                 cache_size=g2p_cache_size, revision=g2p_revision, pins=pins,
+                                 use_dictionary=use_dictionary, rules=g2p_rules,
+                                 punctuation_sil=punctuation_sil)
+        self.choose_readings = bool(choose_readings)
         self.phoneme_set = None
         self.phonemizer = None
         self.inventory = None
@@ -502,11 +524,15 @@ class BFA:
             self._warn(note)
         return code
 
-    def _set_phonemizer(self, phoneme_set, lang):
-        """Build (or retarget) the phonemizer and adopt its label space."""
+    def _set_phonemizer(self, phoneme_set, lang, lang_group=None):
+        """Build (or retarget) the phonemizer and adopt its label space. `lang_group`, the
+        loaded model's, decides the token list of a 'rare' language and of no other."""
         if self.phonemizer is None or phoneme_set != self.phoneme_set:
             self.phonemizer = make_phonemizer(phoneme_set, lang, verbose=self.warn_level,
-                                              **self._g2p_options)
+                                              lang_group=lang_group, **self._g2p_options)
+        elif phoneme_set == "std":
+            if lang != self.lang or lang_group not in (None, self.phonemizer.lang_group):
+                self.phonemizer.set_backend(lang, lang_group)
         elif lang != self.lang:
             self.phonemizer.set_backend(language=lang)
         self.phoneme_set = phoneme_set
@@ -605,7 +631,8 @@ class BFA:
                 f"`phoneme_set` to use it as it is, or pass a "
                 f"{_presets.FAMILY_OF_SET[want_set]} model.")
 
-        self._set_phonemizer(phoneme_set, self._resolve_lang(phoneme_set, lang))
+        self._set_phonemizer(phoneme_set, self._resolve_lang(phoneme_set, lang),
+                             getattr(extractor, "lang_group", None))
         # Before the extractor is adopted: a checkpoint whose head does not emit this
         # inventory would align without error and return nonsense.
         extractor.check_inventory(self.inventory)
@@ -1275,9 +1302,31 @@ class BFA:
                 - `self.phoneme_groups_key` ("gold_phg" / "pg16"): phoneme group ids
                 - words: the words
                 - word_num: word index per phoneme
-            and, for the std set, `tone`, `stress` and `length` per phoneme.
+            and, for the std set, `tone`, `stress` and `length` per phoneme and `ipa_source`
+            per word (where its reading came from: 'pin', 'lexicon', 'model', ...).
         """
         return self.phonemizer.phonemize_sentence(text)
+
+    def pin(self, word, ipa):
+        """
+        Fix the pronunciation of `word` in the aligner's language, from the next call on.
+
+            aligner.pin("Islington", "ˈɪzlɪŋtən")
+
+        std only. A word with capitals matches only as written; one without matches any case.
+        Raises `g2p.PinError` if the IPA has a sound the language's G2P has no token for.
+        """
+        self._require_std("pin()").pin(word, ipa)
+
+    def unpin(self, word):
+        """Undo `pin(word, ...)`, or the pin of `word` given to the constructor."""
+        self._require_std("unpin()").unpin(word)
+
+    def _require_std(self, what):
+        if self.phoneme_set != "std":
+            raise ValueError(f"{what} works in the std phoneme set only; ph66 words are read "
+                             f"by espeak-ng")
+        return self.phonemizer
 
     def phonemize_ipa(self, ipa):
         """Phonemize a transcription already written in IPA, without the G2P or espeak-ng.
@@ -1300,20 +1349,94 @@ class BFA:
         if unmapped:
             self._warn(f"IPA phonemes outside the gold inventory, aligned as <unk>: "
                        f"{' '.join(unmapped)}")
-        folded = sorted({e for e, m in zip(out["eipa"], out["mipa"])
-                         if m == "<unk>" and e not in unmapped})
+        folded, written = set(), None
+        for e, m in zip(out["eipa"], out["mipa"]):
+            written = written if e == "-" else e      # "-": the phoneme before, continued
+            if m == "<unk>" and written not in unmapped:
+                folded.add(written)
+        folded = sorted(folded)
         if folded:
             self._warn(f"IPA phonemes the {out['lang_group']} model has no token for, aligned "
                        f"as <unk>: {' '.join(folded)}. Another language group's model may "
                        f"cover them (docs: phoneme-guides/gold-inventory).")
         return out
 
+    def _choose_readings(self, seg, clip_wav, ts):
+        """
+        `ts` (a phonemized segment) with each of its open heteronyms read as the audio fits
+        best: the segment is aligned once per reading, with the same posteriors and decoder
+        settings as the alignment proper, and the best-scoring path's reading is kept. A tie
+        (readings with the same tokens) goes to the reading listed first. One heteronym at a
+        time, the ones before it already chosen. Any language: the readings are whatever the
+        G2P lists.
+
+        A segment longer than `duration_max`, or one decoded in windows, keeps its readings.
+        """
+        open_ = [h for h in ts.get("heteronyms") or () if h.get("tokens")]
+        if not open_:
+            return ts
+        from .phonemizers import std as _std
+        start, end = float(seg["start"]), float(seg["end"])
+        if end - start > self.seg_duration_max:
+            return ts
+        wav, wav_len, error = self.chop_wav(clip_wav, int(start * self.resampler_sample_rate),
+                                            int(end * self.resampler_sample_rate))
+        if error:
+            return ts
+        key = self.phonemes_key
+        with torch.no_grad():
+            st = self._forward_batch(wav.unsqueeze(0), [wav_len], [ts[key]], None, False,
+                                     word_nums=[ts["word_num"]])
+        for n in range(len(ts["heteronyms"])):
+            h = ts["heteronyms"][n]
+            if not h.get("tokens"):
+                continue
+            candidates = [_std.with_reading(ts, h, k) for k in range(len(h["tokens"]))]
+            scores = self._path_scores(st, [c[key] for c in candidates],
+                                       [c["word_num"] for c in candidates])
+            if any(sc is None for sc in scores):
+                continue
+            best = max(range(len(candidates)), key=lambda k: (scores[k], -k))
+            ts = candidates[best]
+            ts["heteronyms"] = [dict(x, by="audio") if i == n else x
+                                for i, x in enumerate(ts["heteronyms"])]
+        return ts
+
+    def _path_scores(self, st, seqs, word_nums):
+        """
+        The decoder's best-path score for each of `seqs` on the ONE segment of `st` (a
+        `_forward_batch` result), or None where it has none (decoded in windows, or the
+        sequence does not fit). The rows are the same audio, so the class prior is the
+        segment's own whatever the number of rows.
+        """
+        n = len(seqs)
+
+        def rows(x):
+            return None if x is None else x.expand(n, *x.shape[1:]).contiguous()
+        lens = torch.tensor([len(s) for s in seqs], dtype=torch.long)
+        width = int(lens.max())
+        padded = torch.tensor([list(s) + [self.pad_class] * (width - len(s)) for s in seqs],
+                              dtype=torch.long)
+        sil_after = None
+        if self.decoder_hp['word_sil']:
+            sil_after = torch.zeros((n, width), dtype=torch.bool)
+            for b, wn in enumerate(word_nums):
+                flags = word_boundaries(wn)[:width]
+                if flags:
+                    sil_after[b, :len(flags)] = torch.tensor(flags, dtype=torch.bool)
+        aligned = align_batch(rows(st['log_probs_p']), padded, lens, rows(st['spectral_lens']),
+                              flux=rows(st['flux']), energy=rows(st['energy']),
+                              sil_after=sil_after, clicks=rows(st['clicks']),
+                              voicing=rows(st['voicing']), vad=rows(st['vad']),
+                              **self._align_kwargs())
+        return [a.get("score") if a else None for a in aligned]
+
     def _phonemize_segment(self, seg):
         """
         One input segment -> its phonemized dict.
 
         Normally that is the segment's text through the phonemizer. A segment that already
-        carries `gold_ph` - a standard_g2p `.gs.json` segment - is used as it is in the std
+        carries `gold_ph` - a ZerZabar `.gs.json` segment - is used as it is in the std
         set, so a corpus phonemized once is not phonemized again (and the G2P model is never
         loaded for it). `gold_ph` is language-group independent, which is why it is the one
         pre-phonemized form accepted here; a caller holding ids in the model's own label
@@ -1373,6 +1496,11 @@ class BFA:
         ts_out_segment["ipa"] = ts.get("eipa", "")
         ts_out_segment["word_num"] = ts.get("word_num", "")
         ts_out_segment["words"] = ts.get("words", "")
+        if ts.get("ipa_source") is not None:            # std: one per word
+            ts_out_segment["ipa_source"] = ts["ipa_source"]
+        if ts.get("heteronyms"):
+            ts_out_segment["heteronyms"] = [{k: v for k, v in h.items() if k != "tokens"}
+                                            for h in ts["heteronyms"]]
 
         ts_out_segment["phoneme_ts"] = [
             {
@@ -1513,7 +1641,7 @@ class BFA:
         Args:
             srt_data: list of dicts (one per clip), each with a "segments" key holding
                 `{"start", "end", "text"}` dicts. A single such dict is also accepted. In the
-                std set a segment that also carries `gold_ph` (a standard_g2p `.gs.json`
+                std set a segment that also carries `gold_ph` (a ZerZabar `.gs.json`
                 segment) is aligned from those phonemes and its text is not re-phonemized;
                 in either set, one that carries `ipa` (an IPA string, see `phonemize_ipa`) is
                 aligned from that IPA, and then needs no `text`.
@@ -1570,6 +1698,9 @@ class BFA:
 
         self._prefetch_g2p([seg for _, seg, _ in flat_items])
         ts_outs = [self._phonemize_segment(seg) for _, seg, _ in flat_items]
+        if self.choose_readings:
+            ts_outs = [self._choose_readings(seg, clip_wav, ts)
+                       for (_, seg, clip_wav), ts in zip(flat_items, ts_outs)]
         phoneme_sequences = [ts[self.phonemes_key] for ts in ts_outs]
         group_sequences = ([ts[self.phoneme_groups_key] for ts in ts_outs] if do_groups
                            else [None] * len(flat_items))
@@ -1915,7 +2046,7 @@ class BFA:
             if not os.path.exists(srt_path):
                 self._warn(f"SRT file does not exist: {srt_path}")
                 return None
-            with open(srt_path, "r") as file:
+            with open(srt_path, "r", encoding="utf-8-sig") as file:
                 srt_data = json.load(file)
             if "segments" not in srt_data:
                 raise ValueError("SRT data does not contain 'segments' key")
@@ -1953,7 +2084,7 @@ class BFA:
         if ts_out_path is not None:
             if os.path.dirname(ts_out_path):
                 os.makedirs(os.path.dirname(ts_out_path), exist_ok=True)
-            with open(ts_out_path, 'w') as f:
+            with open(ts_out_path, 'w', encoding='utf-8') as f:
                 json.dump(vs_out_data, f, indent=4 if debug else None, ensure_ascii=False)
             if extract_embeddings and vspt_path is not None and batch_p_embds:
                 torch.save((batch_p_embds[0], batch_g_embds[0]), vspt_path)
@@ -2051,7 +2182,7 @@ class BFA:
         if ts_out_path is not None:
             if os.path.dirname(ts_out_path):
                 os.makedirs(os.path.dirname(ts_out_path), exist_ok=True)
-            with open(ts_out_path, 'w') as f:
+            with open(ts_out_path, 'w', encoding='utf-8') as f:
                 json.dump(vs_out_data, f, indent=4 if debug else None, ensure_ascii=False)
             if extract_embeddings and vspt_path is not None and batch_p_embds:
                 torch.save((batch_p_embds[0], batch_g_embds[0]), vspt_path)

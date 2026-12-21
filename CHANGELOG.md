@@ -1,12 +1,64 @@
 # Changelog
 
-## [2.3] - Upcoming major release - 2026-12-
-- Major changes in how 'std' G2P works. Currently there is a single nerual G2P model for all language groups. The new G2P models will be language-group specific, so that only the relavent models (and dictionaries) are downloaded on first run.
-- We will introduce G2P dictionaries (along with the G2P model). The neural G2P model has been a good experiment, but for practical purposes it's better to have ditionaries where available. So, the new G2P will first look up words in dictionaries, if not found, only then neural G2P will predict phonemes.
-- The G2P dictionaries will be downloaded on-demand. Dictionaries can be up to 100MB, and will be downloaded on first use. It can be disabled, in that case only the neural G2P will be used.
-- Custom pronounciation pins. A new feature to add custom pronouciations, that will override G2P pronounciations. This will help adding new and rare words, or fix words that G2P predicts wrongly.
-- A basic G2P normalization will be added so that numbers and dates are automatically normalized to script text, at least for major languages such English, Arabic, and Mandarin.
+## [2.3.0] - Unreleased (2.2.3)
 
+```bash
+# Unreleased, install from:
+pip install git+https://github.com/tabahi/bournemouth-forced-aligner
+```
+
+### Changedap
+- The std set's G2P is now the [ZerZabar](https://github.com/tabahi/zerzabar) library
+  (`zerzabar==0.1.4`), a pip dependency, in place of the bundled `standard_g2p` and the 1.2 GB
+  CharsiuG2P model. Words are looked up in a pronunciation dictionary first, and a small neural
+  model reads the rest. There is one G2P model per language group (3-100 MB, dictionary
+  included), downloaded the first time one of its languages is used.
+  - The mbfa models and their phoneme labels are unchanged. Many words get better phonemes ("the",
+    "have", "said", "through"), so alignments differ from 2.2.
+    On English, mbfa-latin's boundary F1 @25 rises by 0.3 points on both TIMIT and Buckeye
+    ([evaluation](docs/evaluation.md)).
+  - Numbers, percentages and ordinals are read out, and English acronyms are spelled. A number
+    stays one word in the output.
+  - Quote marks around a word are no longer read as part of it.
+  - One-letter Slavic prepositions take the voicing of the next word (Russian "к дому" `ɡ`,
+    "в школе" `f`), but not across a pause.
+  - Romanian and Kurdish are read by ZerZabar's fallback model.
+  - Output words keep the case of the transcript (`The`, not `the`).
+  - `en-GB` is read with US pronunciations: ZerZabar has no British dictionary.
+- `g2p_model_dir` is now a local folder of ZerZabar models. `$BFA_G2P_DIR` is gone (an error says so);
+  use `$ZERZABAR_MODELS`.
+- `transformers` is only installed with the `[web]` extra, for Whisper. torch 2.1 or newer is needed.
+
+### Added
+- Pins, your own pronunciations: `BFA(pins=...)`, `aligner.pin(word, ipa)`, `aligner.unpin(word)`,
+  `balign --pins FILE`.
+- `lang="rare"` (or `"unknown"`) for any language BFA has no code for, from IPA or from the G2P's guess
+  at the spelling. mbfa-latin aligns it, or the model you name:
+  `BFA(lang="rare", model_name="mbfa-abjad")`.
+- `use_dictionary=False` (`--no-dictionary`), `g2p_rules=False` (`--no-g2p-rules`) and `g2p_revision=`
+  (`--g2p-revision`). The G2P models are not pinned: the newest on the Hub are used, unless
+  `g2p_revision` names a tag or commit.
+- `ipa_source` on every std segment: where each word's pronunciation came from.
+- Heteronyms, in any language whose G2P lists them: the segment is aligned with each reading and the
+  one the audio fits best is kept (English, French, Russian, Mandarin, Urdu; `choose_readings`, on by default; `--first-reading` turns it off).
+  A reading ZerZabar takes from the words around it (`by: context`) is kept as it is.
+  The segment's `heteronyms` says which. On TIMIT with ZerZabar 0.1.4: 85% right (mbfa-latin), against 84% for ZerZabar's reading
+  alone.
+- `segmental.viterbi_align(return_score=True)` and a `score` per clip from `align_batch`: the best
+  path's total score.
+- ZerZabar's markup in a std transcript: `record^2`, `[[ipa]]`, `b!ook`, `sea~`, `ma=214`. The output
+  labels the word without its marks.
+- `tools/upgrade_zerzabar.py` moves BFA to another ZerZabar release and keeps it only if all tests
+  pass.
+
+### Fixed
+- std: a phoneme aligned as two tokens (`ɔ͡ɪ` as `ɔ ɪ`) had its label written twice in the output. The
+  second entry's `ipa_label` is now `-`, as in ph66, and the TextGrid's phonemes tier shows one
+  interval, in both phoneme sets.
+- `balign` no longer stops with an encoding error where the terminal cannot show a character (IPA on
+  Windows): it prints an escape such as `\u0254` instead. The output files are not affected.
+- SRT-style JSON transcripts are read, and the JSON output written, as UTF-8 on every system. On
+  Windows the system code page was used, which garbled IPA or failed.
 
 ## [2.2.1] - 2026-12-16
 
@@ -414,7 +466,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - click>=8.0.0
 - phonemizer>=3.3.0
 
-[2.2.1]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.2.1
 [2.2.0]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.2.0
 [2.1.0]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.1.0
 [2.0.2]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.0.2

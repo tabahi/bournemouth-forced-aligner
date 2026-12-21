@@ -445,7 +445,7 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
                   opt_head=None, opt_tail=None, class_prior_norm=True, soft_frames=4,
                   soft_cost=1.0, sil_skippable=True, sil_class=SIL_CLASS, onset_bonus=None,
                   bonus_weight=0.0, inserted=None, entry_frames=None, sil_bonus=True,
-                  emissions=None, entry_cost=None, end_ok=None):
+                  emissions=None, entry_cost=None, end_ok=None, return_score=False):
     '''
     Monotonic forced alignment of `ext_targets` onto the frames. See the module docstring for
     the topology and the scoring.
@@ -469,6 +469,8 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
         phone_idx [B, T] long: index into ext_targets for each frame (garbage past input_lens)
         feasible [B] bool: False where the clip cannot hold the mandatory frames, in which case
             that clip's row of phone_idx is meaningless and the caller must drop it.
+        score [B] float, with `return_score`: the best path's total score, everything the DP
+            adds up included. Paths of the same clip with different targets can be compared.
 
     Cost: one python loop over T each way. Emissions are gathered per frame ([B, S]) rather
     than materialised per state, and backpointers are two bytes per (frame, phone), so memory
@@ -566,6 +568,7 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
     if end_ok is not None:
         p = torch.where(end_ok.to(device), exit_v, NEGT).argmax(1)
         j = exit_j[rows, p]
+    score = exit_v[rows, p]
 
     phone_idx = torch.zeros(b, t_max, dtype=torch.long, device=device)
     for t in range(t_max - 1, -1, -1):
@@ -590,6 +593,8 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
     if t_padded > t_max:                 # restore the caller's width; these frames are padding
         phone_idx = torch.cat(
             [phone_idx, phone_idx[:, -1:].expand(b, t_padded - t_max)], dim=1)
+    if return_score:
+        return phone_idx, feasible, score
     return phone_idx, feasible
 
 
@@ -735,7 +740,9 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
             `target_idx` the caller's index for each position, -1 for an inserted SIL,
             `onsets`     float frame per position (integer-valued when `sub_frame` is False),
             `used`       False for a position the path skipped,
-            `n_frames`   the clip's valid frame count.
+            `n_frames`   the clip's valid frame count,
+            `score`      the path's total score (`viterbi_align`); None for a clip decoded in
+                         windows.
         An empty dict marks a clip whose sequence cannot be fitted into its frames at all.
 
     The DP runs on whatever device `log_probs` is on. It is a python loop over frames, so tiny
@@ -809,7 +816,7 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
     for (mf, sf), ids in groups.items():
         sel = torch.tensor(ids, device=device)
         with _single_threaded() if device.type == 'cpu' else contextlib.nullcontext():
-            phone_idx, feasible = viterbi_align(
+            phone_idx, feasible, score = viterbi_align(
                 log_probs.index_select(0, sel), ext.index_select(0, sel),
                 ext_lens.index_select(0, sel), spectral_lens.index_select(0, sel),
                 min_frames=mf, opt_head=opt_head.index_select(0, sel),
@@ -820,7 +827,7 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
                 bonus_weight=bonus_weight, inserted=inserted.index_select(0, sel),
                 entry_frames=entry_frames.index_select(0, sel), sil_bonus=sil_bonus,
                 emissions=emissions.index_select(0, sel),
-                entry_cost=entry_cost.index_select(0, sel))
+                entry_cost=entry_cost.index_select(0, sel), return_score=True)
         onsets = path_to_onsets(phone_idx, spectral_lens.index_select(0, sel),
                                 ext.shape[1]).cpu()
 
@@ -842,6 +849,7 @@ def align_batch(log_probs, seqs, seq_lens, spectral_lens, min_frames=6, soft_fra
                 'onsets': place,
                 'used': [int(on[p + 1]) != int(on[p]) for p in range(n_ext)],
                 'n_frames': n_frames,
+                'score': float(score[k]),
             }
     return out
 
@@ -880,6 +888,6 @@ def _align_long_clips(out, groups, window, break_conf, frame_rate, log_probs, em
             place = [float(v) for v in on[:n_ext]]
         out[i] = {'phones': ext.tolist(), 'target_idx': tg['src'][i, :n_ext].tolist(),
                   'onsets': place, 'used': res['used'], 'n_frames': n_frames,
-                  'breaks': res['breaks']}
+                  'breaks': res['breaks'], 'score': None}
     return {key: [i for i in ids if i not in long_ids] for key, ids in groups.items()
             if any(i not in long_ids for i in ids)}

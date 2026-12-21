@@ -1,6 +1,7 @@
 import click
 import json
 import os
+import sys
 import textwrap
 from .core import BFA
 from .presets import (DEFAULT_LANG, DEFAULT_PHONEME_SET, MLS7_LANGS, P3CUPE_EN, P3CUPE_MLS7,
@@ -42,7 +43,18 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
 # CLI command
 # ---------------------------------------------------------------------------
 
-@click.command()
+class _Command(click.Command):
+    """The command, with output that cannot fail on a character the terminal has no code for
+    (IPA on a Windows code page such as cp1252): it is printed as an escape, `\\u0254`."""
+
+    def main(self, *args, **kwargs):
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(errors="backslashreplace")
+        return super().main(*args, **kwargs)
+
+
+@click.command(cls=_Command)
 @click.argument('audio_path', required=False, default=None)
 @click.argument('text_or_srt', required=False, default=None)
 @click.argument('output_path', required=False, default=None)
@@ -52,7 +64,7 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
                    'Automatically picks the right model and language code. '
                    'Run `balign --list-presets` to see all options.')
 @click.option('--phoneme-set', type=click.Choice(PHONEME_SETS), default=None,
-              help=f'Phoneme set and, with it, the model family: "std" (standard_g2p '
+              help=f'Phoneme set and, with it, the model family: "std" (ZerZabar '
                    f'phonemes, p4mbfa models) or "ph66" (espeak-ng, p3cupe models). '
                    f'Default: {DEFAULT_PHONEME_SET}, or whatever --model / --ckpt-path is.')
 @click.option('--model', default=None,
@@ -68,14 +80,31 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
                    'Overrides --model and decides the phoneme set by itself.')
 @click.option('--lang', default=None,
               help='Language code, e.g. en-us, de, fr, ru, zh (espeak-ng codes with '
-                   '--phoneme-set=ph66). Overrides the language part of --preset.')
+                   '--phoneme-set=ph66), or "rare" for a language without one: mbfa-latin '
+                   'aligns it, or the model given with --model. Overrides the language part of --preset.')
 @click.option('--g2p-device', default=None,
               help='Device for the std set\'s G2P model. Default: same as --device.')
+@click.option('--g2p-revision', default=None, metavar='REV',
+              help='std set: branch, tag or commit of the G2P models on the Hugging Face Hub '
+                   '(a tag or commit for fixed models). Default: the newest.')
+@click.option('--pins', type=click.Path(exists=True, dir_okay=False), default=None,
+              help='std set: a file of your own pronunciations, used before anything else. '
+                   'Tab-separated: language, word, IPA; # starts a comment.')
+@click.option('--dictionary/--no-dictionary', default=True,
+              help='std set: look words up in the pronunciation dictionary first (default), '
+                   'or let the neural G2P model read every word.')
+@click.option('--g2p-rules/--no-g2p-rules', default=True,
+              help='std set: read acronyms, possessives and hyphenated words by rule '
+                   '(default).')
+@click.option('--choose-readings/--first-reading', default=True,
+              help='std set: where a word has several readings (a heteronym: "the record", '
+                   '"to record"), align each and keep the one the audio fits best (default), '
+                   'or take the G2P\'s first reading.')
 @click.option('--ipa', is_flag=True, default=False,
               help='The transcript is already in IPA: align it as written, without the G2P '
                    'or espeak-ng. Words are separated by spaces, | and ‖ mark pauses. In the '
-                   'std set --lang then only picks the model: for a language BFA has no model '
-                   'for, give the closest one it has.')
+                   'std set --lang then only picks the model: for a language BFA has no code '
+                   'for, give --lang=rare, and the closest model with --model.')
 @click.option('--tier', default=None, metavar='NAME',
               help='TextGrid input: the tier to align, by name or 1-based number. '
                    'Default: the first interval tier with any text.')
@@ -137,7 +166,8 @@ def _resolve_model_lang(preset, model, lang, phoneme_set=None):
               help='--web: do not open a browser tab.')
 @click.version_option(__version__, '--version', '-v', message='%(version)s')
 def main(audio_path, text_or_srt, output_path,
-         preset, phoneme_set, model, ckpt_path, lang, g2p_device, ipa, tier, punctuation_sil,
+         preset, phoneme_set, model, ckpt_path, lang, g2p_device, g2p_revision, pins,
+         dictionary, g2p_rules, choose_readings, ipa, tier, punctuation_sil,
          embeddings, mel_path, textgrid,
          device, duration_max, boundary_bonus_weight, boundary_contrast_frames,
          sub_frame_onsets, min_phone_frames, no_vad, vad_breath,
@@ -265,6 +295,11 @@ def main(audio_path, text_or_srt, output_path,
             lang=resolved_lang,
             phoneme_set=phoneme_set,
             g2p_device=g2p_device,
+            g2p_revision=g2p_revision,
+            pins=pins,
+            use_dictionary=dictionary,
+            g2p_rules=g2p_rules,
+            choose_readings=choose_readings,
             punctuation_sil=punctuation_sil,
             duration_max=duration_max,
             device=device,
@@ -357,7 +392,7 @@ def main(audio_path, text_or_srt, output_path,
         # ------------------------------------------------------------------
         segments = result.get("segments", [])
         total_phonemes = sum(len(s.get("phoneme_ts", [])) for s in segments)
-        click.echo(f"Done. {len(segments)} segment(s), {total_phonemes} phoneme(s) → {output_path}")
+        click.echo(f"Done. {len(segments)} segment(s), {total_phonemes} phoneme(s) -> {output_path}")
         if embeddings:
             click.echo(f"Embeddings saved to {embeddings}")
 
@@ -404,14 +439,16 @@ For the full list see: https://github.com/espeak-ng/espeak-ng/blob/master/docs/l
 def _preset_help():
     """Both preset tables: the std set's by language group, then ph66's."""
     lines = ["Supported --preset values", "",
-             f"--phoneme-set=std  (standard_g2p + p4mbfa{', the default' if DEFAULT_PHONEME_SET == 'std' else ''})",
+             f"--phoneme-set=std  (ZerZabar + p4mbfa{', the default' if DEFAULT_PHONEME_SET == 'std' else ''})",
              "────────────────────────────────────────"]
     for group, codes in std_languages().items():
         lines.append(textwrap.fill("  ".join(codes), width=78, initial_indent=f"{group:<14}",
                                    subsequent_indent=" " * 14))
         lines.append(f"{'':<14}model: {P4MBFA_MODELS[group]}")
     lines += ["", "Any spelling of these works: en-us, en-GB, pt-br, cmn, zh-Hant, ...",
-              "Languages outside this table need --phoneme-set=ph66.", "", _PRESET_HELP]
+              "Any other language: --lang=rare, best with a transcript in IPA (--ipa). It is",
+              "aligned with mbfa-latin, or with a closer model given as --model=mbfa-abjad, ...",
+              "Or --phoneme-set=ph66, if espeak-ng knows the language.", "", _PRESET_HELP]
     return "\n".join(lines)
 
 

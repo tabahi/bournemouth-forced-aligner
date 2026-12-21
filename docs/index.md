@@ -13,7 +13,7 @@ hide:
 
 BFA is a multilingual forced aligner. Given speech audio and its transcript, it returns start and
 end times for every phoneme and word, exported as Praat TextGrids or JSON. Pronunciations come
-from a neural grapheme-to-phoneme model, so no pronunciation dictionary and no training on your
+from built-in dictionaries and a neural grapheme-to-phoneme model, so no dictionary to find and no training on your
 data are needed.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
@@ -124,10 +124,10 @@ Phoneme-boundary F1 on two hand-labelled English corpora (TIMIT, 6,300 read sent
 
 | | TIMIT, within 10 ms | TIMIT, within 25 ms | Buckeye, within 25 ms |
 |---|---:|---:|---:|
-| BFA `CUPE-3-en` (ph66, English) | **58.7** | 76.8 | 74.2 |
-| BFA `mbfa-latin` (default, 36 languages) | 53.7 | 72.6 | 68.4 |
+| BFA `CUPE-3-en` (ph66, English) | **60.7** | 79.1 | 77.2 |
+| BFA `mbfa-latin` (default, 36 languages) | 55.3 | 74.4 | 71.5 |
 | MFA `english_us_arpa` (English model + dictionary) | 55.2 | **80.9** | **84.3** |
 
 BFA's boundaries are more precise (better within 10 ms, lower median error), MFA has fewer large
-misses, and one BFA model covers 36 languages with no dictionary. Speed, robustness to transcript
+misses, and one BFA model covers 36 languages with nothing to set up. Speed, robustness to transcript
 errors and the full analysis are on the [evaluation](evaluation.md) page.

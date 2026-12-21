@@ -30,7 +30,7 @@ BFA is a multilingual forced aligner for text and speech. It can align previousl
 
 Given speech audio and its transcript, it returns start and
 end times for every phoneme and word, exported as Praat TextGrids or JSON. Pronunciations come
-from a neural grapheme-to-phoneme model (or espeak-ng for CUPE-3), so no pronunciation dictionary or training on your
+from built-in dictionaries and a neural grapheme-to-phoneme model (or espeak-ng for CUPE-3), so no dictionary to find and no training on your
 data are needed. It also includes voice activity detection (huffvad), which can mark silences, breaths, and other noises.
 
 
@@ -73,7 +73,7 @@ balign recording.wav "the words spoken in the recording" --preset=en-us --textgr
 
 BFA also writes `recording.vs.json` next to the audio, with the same times and more detail.
 
-The first run downloads the models, about 1.3 GB in all, once. After that BFA works offline.
+The first run downloads the required models, about 200MB, once. After that BFA works offline.
 
 To try it on a recording that comes with BFA, download
 [butterfly.wav](examples/samples/audio/109867__timkahn__butterfly.wav) and run:
@@ -200,12 +200,12 @@ BFA has two phoneme sets, each with its own models:
 
 | `phoneme_set` | Pronunciations from | Models | Languages |
 |---|---|---|---|
-| **`std`** (default) | [Standard-G2P](https://github.com/tabahi/Standard-G2P), a neural G2P model | one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 82, with tone, stress and length labels |
+| **`std`** (default) | [ZerZabar](https://github.com/tabahi/zerzabar): pronunciation dictionaries, then a neural model for other words | one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 82, with tone, stress and length labels |
 | `ph66` | espeak-ng, reduced to 66 phonemes | `CUPE-3-en` (English), `CUPE-3-mls7` (everything else) | 80+, trained on English and 7 European languages |
 
 ```bash
 balign recording.wav "hello world" --preset=en-us --phoneme-set=ph66   # the most accurate English model
-balign recording.wav "<Bengali text>" --preset=bn --phoneme-set=ph66   # Bengali: only ph66 has it so far
+balign recording.wav "ˈmamə | ˈmɨla" --lang=rare --ipa                 # a language BFA has no code for
 ```
 
 ### Models
@@ -223,19 +223,19 @@ Phoneme-boundary F1 on two hand-labelled English corpora (TIMIT, 6,300 read sent
 
 | | TIMIT, within 10 ms | TIMIT, within 25 ms | Buckeye, within 25 ms |
 |---|---:|---:|---:|
-| BFA `CUPE-3-en` (ph66, English) | **58.7** | 76.8 | 74.2 |
-| BFA `mbfa-latin` (default, 36 languages) | 53.7 | 72.6 | 68.4 |
+| BFA `CUPE-3-en` (ph66, English) | **60.7** | 79.1 | 77.2 |
+| BFA `mbfa-latin` (default, 36 languages) | 55.3 | 74.4 | 71.5 |
 | MFA `english_us_arpa` (English model + dictionary) | 55.2 | **80.9** | **84.3** |
 
 - **BFA's boundaries are more precise.** The English model beats MFA within 10 ms and has a lower
-  median error (7 vs 8 ms). At 25 ms MFA leads by 4 points, because BFA has more large misses.
-- **One model covers 36 languages, with no pronunciation dictionary.** MFA needs a separate
+  median error (7 vs 8 ms). At 25 ms MFA leads by 2 points, because BFA has more large misses.
+- **One model covers 36 languages, with nothing to set up per language.** MFA needs a separate
   acoustic model and dictionary for each language.
 - **Buckeye favours MFA.** Its reference boundaries were first placed by an HMM aligner with an
   ARPAbet dictionary, the same approach MFA uses, and MFA scores higher on this noisy
   conversational corpus than on clean TIMIT.
 
-The full analysis is on the [evaluation](https://speech-industry.github.io/bournemouth-forced-aligner/evaluation/) page.
+These scores are for BFA 2.3. The full analysis is on the [evaluation](https://speech-industry.github.io/bournemouth-forced-aligner/evaluation/) page.
 
 ### Speed
 
@@ -263,7 +263,10 @@ Full timings: [evaluation](https://speech-industry.github.io/bournemouth-forced-
 - **The text must match the audio.** Every phoneme of the text is placed somewhere, so a word that
   isn't spoken gets squeezed into its neighbours. Segments that went badly are flagged in the
   JSON as `coverage_analysis["bad_alignment"]`.
-- **Write numbers as words.** "twenty five", not "25". The same goes for abbreviations and symbols.
+- **Numbers and acronyms are read out** ("1984", "50%", "NHS"), but write out currency, symbols and
+  abbreviations such as "Dr.".
+- **Fix a wrong pronunciation with a pin**: `BFA(preset="en-us", pins={"Islington": "ˈɪzlɪŋtən"})`, or
+  `--pins my_pins.tsv`. See [Pins](https://speech-industry.github.io/bournemouth-forced-aligner/language-support/#pins).
 - **Shorter stretches align better.** A stretch of any length is aligned in one pass, but
   memory use climbs steeply with length, and a transcript split into sentences works best.
 - **The phonemes come from a dictionary-style pronunciation of the text**, not from what the

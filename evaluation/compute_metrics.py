@@ -54,15 +54,14 @@ from evaluation.layout import (OUTPUT_DIR, PATHS_LISTS, PLOTS_DIR, alignment_pat
                                experiment_dir, list_experiments, manifest_path, resolve_srt)
 from evaluation.dataset.std_labels import TWO_TOKEN_PHONES
 
-from bournemouth_aligner.standard_g2p.phoneme_features import (
-    GROUP_NAMES as _STD_GROUP_NAMES,
-    GROUPS as _STD_GROUPS,
-)
+from bournemouth_aligner.g2p import phoneme_features as _STD_FEATURES
 from bournemouth_aligner.ipamappers.ph66_mapper import (
     phoneme_groups_mapper,
     phoneme_groups_index,
     phoneme_mapped_index,
 )
+
+_STD_GROUP_NAMES, _STD_GROUPS = _STD_FEATURES.GROUP_NAMES, _STD_FEATURES.GROUPS
 
 
 
@@ -250,7 +249,7 @@ NON_SPEECH_LABELS = {
 # Every predicted phoneme is filed under a group NAME, in the grouping of the phoneme set it
 # was aligned in:
 #   ph66 (and MFA, through ARPABET)   the 16 groups of ph66_mapper.phoneme_groups_index
-#   std                               the 15 gold groups of standard_g2p.phoneme_features
+#   std                               the 15 gold groups of zerzabar.phoneme_features
 # The two cut the vowels differently (ph66 by backness, std by height) and are not comparable
 # group for group, so each name also maps onto a MANNER class that both can fill. A ph66 row
 # and a std row are compared on the `mn_*` columns; the `err_*` columns are each set's own

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bournemouth-forced-aligner"
-version = "2.2.1"
+version = "2.2.3"
 description = "Bournemouth Forced Aligner - Phoneme-level timestamp extraction"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -44,12 +44,14 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
 ]
 dependencies = [
-    "torch>=2.0.0",
+    # The std phoneme set's G2P. Upgrade it with tools/upgrade_zerzabar.py, which also moves the
+    # commit of its models (bournemouth_aligner/g2p.py) and runs the tests.
+    "zerzabar==0.1.4",
+    "torch>=2.1.0",
     "torchaudio>=2.0.0",
     "huggingface_hub>=0.8.0",
     "numpy>=1.19.0",
     "click>=8.0.0",
-    "transformers>=4.30.0",
     "safetensors>=0.3.0",
     "librosa>=0.8.0",
     # Audio files are read with soundfile (bundled libsndfile: WAV, FLAC, OGG, MP3).
@@ -84,12 +86,13 @@ audio = [
 ph66 = [
     "phonemizer>=3.3.0",
 ]
-# The local web interface (`balign --web`). Whisper runs through transformers, already a
-# dependency; its models download on first use.
+# The local web interface (`balign --web`). Whisper runs through transformers; its models
+# download on first use.
 web = [
+    "transformers>=4.30.0",
     "flask>=2.0",
 ]
-# Word segmenters for the std phoneme set's unspaced scripts. Mandarin needs none.
+# ZerZabar's word segmenters for unspaced scripts. Mandarin needs none.
 th = ["pythainlp"]
 ja = ["fugashi", "unidic-lite"]
 yue = ["pycantonese"]
@@ -114,8 +117,6 @@ balign = "bournemouth_aligner.cli:main"
 
 [tool.setuptools.package-data]
 "bournemouth_aligner" = ["py.typed", "*.txt", "*.md"]
-# The vendored G2P tables: the language-group token lists, and the Mandarin dictionary keys.
-"bournemouth_aligner.standard_g2p" = ["LICENSE", "VENDORED.md", "mappings/*.json", "dicts/*.tsv"]
 # The VAD's checkpoint (about 0.5 MB), used by the decoder (`bournemouth_aligner.huffvad`).
 "bournemouth_aligner.huffvad" = ["huffvad.pt"]
 # The web interface's page, scripts, styles and demo clip.

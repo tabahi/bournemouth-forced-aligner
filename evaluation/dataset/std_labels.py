@@ -6,7 +6,7 @@ Both corpora are English, and in the std set English belongs to the `latin` lang
 `mbfa-latin-benchmark` emit. No other mbfa model can be scored on these corpora, and the ids
 written here mean nothing to one.
 
-## Three stages, two of them standard_g2p's own
+## Three stages, two of them ZerZabar's own
 
     corpus label --(the tables below)--> gold tokens --(PI.TOKEN_INDEX)--> gold ids
                  --(LGI.to_local, 'en')--> latin local ids
@@ -50,9 +50,9 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
-from bournemouth_aligner.standard_g2p import lang_group_inventory as LGI      # noqa: E402
-from bournemouth_aligner.standard_g2p import phoneme_features as PF           # noqa: E402
-from bournemouth_aligner.standard_g2p import phoneme_inventory_gold as PI     # noqa: E402
+from bournemouth_aligner.g2p import lang_group_inventory as LGI      # noqa: E402
+from bournemouth_aligner.g2p import phoneme_features as PF           # noqa: E402
+from bournemouth_aligner.g2p import phoneme_inventory_gold as PI     # noqa: E402
 
 LANG = "en"
 LANG_GROUP = "latin"
@@ -213,7 +213,7 @@ class StdLabels:
     def __init__(self, table, corpus):
         if LGI.lang_group_of(LANG) != LANG_GROUP:
             raise ValueError(f"{LANG!r} is in the {LGI.lang_group_of(LANG)!r} language group, "
-                             f"not {LANG_GROUP!r}: the standard_g2p tables have changed")
+                             f"not {LANG_GROUP!r}: the ZerZabar tables have changed")
         self.corpus = corpus
         self.tokens = list(LGI.tokens(LANG_GROUP))
         self.n_tokens = int(LGI.n_tokens(LANG_GROUP))

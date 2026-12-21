@@ -219,7 +219,8 @@ comparison figures:
 python evaluation/plot_summary.py      # evaluation/plots/summary_f1.png, summary_distance.png
 ```
 
-It draws one bar group or line per method from the full-corpus rows (`cfg_subset` -1) of each CSV.
+It draws one bar group or line per method from the full-corpus rows (`cfg_subset` -1) of each CSV, at
+BFA's default decoder and in the newest BFA version the CSV has.
 Only the `.png` files in `evaluation/plots/` are committed. The JSONs are ~3 MB each and stay local.
 
 ### Reading the CSV

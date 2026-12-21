@@ -1,5 +1,10 @@
 # Evaluation: how accurate are BFA's boundaries?
 
+!!! note
+    The scores are for BFA 2.3, measured on 2026-12-17. Two tests were not repeated and are from
+    BFA 2.0: [robustness to transcript errors](#robustness-to-transcript-errors) and
+    [cost](#cost).
+
 This page reports how close BFA v2's phoneme onsets come to hand-labelled ones on two English
 corpora, how much they suffer when the transcript is wrong, and what they cost to compute. The
 comparison throughout is the Montreal Forced Aligner (MFA). The harness that produced these
@@ -15,14 +20,13 @@ numbers is described in [evaluation methods](evaluation-methods.md). The raw sco
   has nine such models covering 82 languages. MFA needs a separate acoustic model and
   pronunciation dictionary for each language.
 - **It does not need to have heard the language.** `mbfa-latin-noEnglish` was trained with no
-  English at all. On English it is within 0.5 points of `mbfa-latin` on TIMIT (72.1 vs 72.6
-  F1 @25) and 0.3 on Buckeye (68.1 vs 68.4). See [Languages](#languages-one-model-no-english-needed).
+  English at all. On English it is within 0.4 points of `mbfa-latin` on both corpora (74.1 vs 74.4
+  F1 @25 on TIMIT, 71.2 vs 71.5 on Buckeye). See [Languages](#languages-one-model-no-english-needed).
 - **Wrong transcripts cost BFA about half as much.** With 20% of the phones wrong, F1 @25 falls
-  by 2.4-4.9 points for BFA against 8.8-9.8 for MFA. MFA's 25 ms lead on clean TIMIT is then
-  gone, and BFA's 10 ms lead grows from 3-5 points to 8-9. See
+  by 2.4-4.9 points for BFA against 8.8-9.8 for MFA (measured with BFA 2.0). See
   [Robustness to transcript errors](#robustness-to-transcript-errors).
 - **Its onsets are more precise.** On TIMIT the two English CUPE-3 models beat both MFA models at
-  10 ms (58.5-58.7 vs 55.2 and 56.5 F1; R-value 0.65 vs 0.62-0.63), with a lower median error
+  10 ms (60.3-60.7 vs 55.2 and 56.5 F1; R-value 0.66-0.67 vs 0.62-0.63), with a lower median error
   (7 ms vs 8 ms).
 - **It is faster, especially with a GPU.** Start-up included, BFA with a GPU aligns 100 TIMIT
   clips 8-21× sooner than MFA, and 10 Buckeye interviews 3.6-15× sooner. On a CPU it is
@@ -30,8 +34,9 @@ numbers is described in [evaluation methods](evaluation-methods.md). The raw sco
 
 **Where MFA is strong**
 
-- **On clean TIMIT, MFA leads by 2-4 points at 25 ms** (78.6-80.9 vs 76.8 for `CUPE-3-en`). The
-  gap comes from BFA's heavier tail of large misses, and from how many onsets it places
+- **On clean TIMIT, MFA's better model leads by 1-2 points at 25 ms** (`english_us_arpa` 80.9, against
+  79.1-79.5 for the two English CUPE-3 models). Its other model, `english_mfa` (78.6), is behind
+  them. The gap comes from BFA's heavier tail of large misses, and from how many onsets it places
   compared with how many were labelled. It does not come from where BFA places them.
 - **Buckeye favours MFA by construction.** Its reference boundaries were first placed by an HMM
   forced aligner and then corrected by hand. Its phone sequences were picked from that
@@ -44,7 +49,7 @@ numbers is described in [evaluation methods](evaluation-methods.md). The raw sco
   0.8-1.3×. See [Cost](#cost).
 
 For English alone, the ph66 models (`CUPE-3-en`, `CUPE-3-en-base`) beat the multilingual std
-models by 4.2-5.8 points. See [Why the std models score lower](#why-the-std-models-score-lower).
+default, `mbfa-latin`, by 4.7-5.6 points. See [Why the std models score lower](#why-the-std-models-score-lower).
 
 ## Setup
 
@@ -58,13 +63,16 @@ Every model was run on the full corpus at BFA's decoder defaults (`presets.DECOD
 - minimum phone duration 6 frames;
 - soft duration 10 frames;
 - contrast window 33 frames;
-- onset bonus 15, for every model.
+- onset bonus 15, for every model;
+- the pause and noise terms of 2.1 and the voice activity detector of 2.2.
 
-Each method was asked to align only the words of the transcript. Two settings differ from the
-library defaults; both are the harness's choice:
+Each method was asked to align only the words of the transcript. Three settings differ from the
+library defaults, all the harness's choice:
 
 - **Frame-grid onsets** (`sub_frame_onsets: false`): onsets sit on the 5 ms frame grid rather
   than at the interpolated posterior crossing that the library uses by default.
+- **No SIL at punctuation** (`punctuation_sil: false`, std models). The decoder can still place a pause
+  between any two words.
 - **Batches of 16 segments**, each padded to 30 s (`duration_max: 30`). Scores move slightly with
   batch composition, because the decoder takes its class prior over the whole batch.
 
@@ -104,12 +112,12 @@ Both are in the CSVs at 10, 25 and 50 ms (`f1_*`, `r_value_*`).
 
 | method | phoneme set | F1 @10 | F1 @25 | F1 @50 | R @10 | R @25 | recall @25 | precision @25 | median error | predicted / labelled |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `CUPE-3-en` | ph66 | **58.7** | 76.8 | 86.8 | **0.65** | 0.80 | 74.1 | 79.6 | **7 ms** | 0.93 |
-| `CUPE-3-en-base` | ph66 | 58.5 | 77.2 | 87.1 | **0.65** | 0.80 | 74.5 | 80.0 | **7 ms** | 0.93 |
-| `CUPE-3-mls7` | ph66 | 54.4 | 71.9 | 83.7 | 0.62 | 0.76 | 69.4 | 74.5 | 8 ms | 0.93 |
-| `mbfa-latin` | std | 53.7 | 72.6 | 84.6 | 0.61 | 0.77 | 72.2 | 73.0 | 8 ms | 0.99 |
-| `mbfa-latin-benchmark` | std | 55.4 | 74.2 | 85.4 | 0.62 | 0.78 | 73.9 | 74.6 | 8 ms | 0.99 |
-| `mbfa-latin-noEnglish` | std | 53.6 | 72.1 | 84.0 | 0.61 | 0.76 | 71.7 | 72.4 | 8 ms | 0.99 |
+| `CUPE-3-en` | ph66 | **60.7** | 79.1 | 88.8 | **0.67** | 0.82 | 76.1 | 82.3 | **7 ms** | 0.93 |
+| `CUPE-3-en-base` | ph66 | 60.3 | 79.5 | 89.2 | 0.66 | 0.82 | 76.6 | 82.8 | **7 ms** | 0.93 |
+| `CUPE-3-mls7` | ph66 | 55.9 | 73.8 | 85.1 | 0.63 | 0.77 | 71.0 | 76.8 | 8 ms | 0.93 |
+| `mbfa-latin` | std | 55.3 | 74.4 | 86.0 | 0.62 | 0.78 | 73.8 | 75.1 | 8 ms | 0.98 |
+| `mbfa-latin-benchmark` | std | 56.9 | 76.0 | 86.7 | 0.63 | 0.80 | 75.3 | 76.7 | 8 ms | 0.98 |
+| `mbfa-latin-noEnglish` | std | 55.2 | 74.1 | 85.2 | 0.62 | 0.78 | 73.4 | 74.7 | 8 ms | 0.98 |
 | MFA `english_us_arpa` | ARPAbet | 55.2 | **80.9** | **90.4** | 0.62 | **0.83** | **77.0** | **85.1** | 8 ms | 0.90 |
 | MFA `english_mfa` | IPA | 56.5 | 78.6 | 89.1 | 0.63 | 0.81 | 73.8 | 84.0 | 8 ms | 0.88 |
 
@@ -117,12 +125,12 @@ Both are in the CSVs at 10, 25 and 50 ms (`f1_*`, `r_value_*`).
 
 | method | phoneme set | F1 @10 | F1 @25 | F1 @50 | R @10 | R @25 | recall @25 | precision @25 | median error | predicted / labelled |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `CUPE-3-en` | ph66 | 51.0 | 74.2 | 86.6 | 0.56 | 0.76 | 78.7 | 70.3 | 9 ms | 1.12 |
-| `CUPE-3-en-base` | ph66 | 50.2 | 73.7 | 86.3 | 0.55 | 0.76 | 78.1 | 69.8 | 9 ms | 1.12 |
-| `CUPE-3-mls7` | ph66 | 45.8 | 67.5 | 81.3 | 0.51 | 0.70 | 71.5 | 63.9 | 10 ms | 1.12 |
-| `mbfa-latin` | std | 47.1 | 68.4 | 80.6 | 0.50 | 0.68 | 75.4 | 62.6 | 9 ms | 1.20 |
-| `mbfa-latin-benchmark` | std | 47.9 | 69.4 | 81.3 | 0.50 | 0.69 | 76.5 | 63.5 | 9 ms | 1.20 |
-| `mbfa-latin-noEnglish` | std | 46.9 | 68.1 | 80.4 | 0.49 | 0.68 | 75.1 | 62.3 | 9 ms | 1.20 |
+| `CUPE-3-en` | ph66 | 53.9 | 77.2 | 89.2 | 0.59 | 0.79 | 81.0 | 73.7 | 9 ms | 1.10 |
+| `CUPE-3-en-base` | ph66 | 53.5 | 77.0 | 89.1 | 0.59 | 0.79 | 80.8 | 73.6 | 9 ms | 1.10 |
+| `CUPE-3-mls7` | ph66 | 48.8 | 70.8 | 84.4 | 0.54 | 0.74 | 74.3 | 67.7 | 10 ms | 1.10 |
+| `mbfa-latin` | std | 50.2 | 71.5 | 83.3 | 0.53 | 0.71 | 78.2 | 65.9 | 9 ms | 1.19 |
+| `mbfa-latin-benchmark` | std | 50.9 | 72.4 | 83.9 | 0.54 | 0.72 | 79.1 | 66.7 | 9 ms | 1.19 |
+| `mbfa-latin-noEnglish` | std | 49.9 | 71.2 | 83.1 | 0.53 | 0.71 | 77.8 | 65.6 | 9 ms | 1.19 |
 | MFA `english_us_arpa` | ARPAbet | 60.6 | 84.3 | 92.1 | 0.65 | 0.86 | **87.3** | 81.5 | 8 ms | 1.07 |
 | MFA `english_mfa` | IPA | **63.6** | **85.3** | **93.2** | **0.69** | **0.87** | 85.9 | **84.7** | **7 ms** | 1.01 |
 
@@ -133,8 +141,27 @@ The columns:
   ones. Above 1 means the method placed boundaries the transcribers did not mark.
 
 R-value ranks the methods as F1 does, with one difference. It penalises the extra onsets of
-the std models on Buckeye (1.20 predicted per labelled onset) a little harder than F1 does.
-R @25 there is 0.68-0.69, against 0.70-0.76 for the ph66 models.
+the std models on Buckeye (1.19 predicted per labelled onset) a little harder than F1 does.
+R @25 there is 0.71-0.72, against 0.74-0.79 for the ph66 models.
+
+### What changed since 2.0
+
+F1 @25 at the defaults of each version, for the same published models:
+
+| | TIMIT, 2.0 | TIMIT, 2.3 | Buckeye, 2.0 | Buckeye, 2.3 |
+|---|---:|---:|---:|---:|
+| `CUPE-3-en` | 76.8 | 79.1 | 74.2 | 77.2 |
+| `CUPE-3-en-base` | 77.2 | 79.5 | 73.7 | 77.0 |
+| `CUPE-3-mls7` | 71.9 | 73.8 | 67.5 | 70.8 |
+| `mbfa-latin` | 72.6 | 74.4 | 68.4 | 71.5 |
+| `mbfa-latin-benchmark` | 74.2 | 76.0 | 69.4 | 72.4 |
+| `mbfa-latin-noEnglish` | 72.1 | 74.1 | 68.1 | 71.2 |
+
+- **Every model gained**, by 1.8-2.4 points on TIMIT and 2.9-3.3 on Buckeye. Most of it came with the
+  decoder of 2.1 and 2.2: BFA 2.2.1 already has over 85% of `mbfa-latin`'s gain.
+- **The G2P of 2.3 adds a little.** `mbfa-latin` in 2.2.1, with the same decoder and the old G2P,
+  scores 74.2 and 71.2 (now 74.4 and 71.5). The new G2P writes slightly fewer phones, and precision rises (by
+  0.5 and 0.7 points) while recall stays level on TIMIT and falls by 0.4 on Buckeye.
 
 ### How close is the nearest onset?
 
@@ -146,18 +173,22 @@ whether or not that onset is also the nearest one to another boundary.
 ![Share of hand-labelled boundaries with a predicted onset within t ms, per method](../evaluation/plots/summary_distance.png)
 
 **TIMIT:**
-- Up to 20 ms, all five BFA models are ahead of both MFA models. For example, `CUPE-3-en` has
-  a predicted onset within 10 ms of 62.1% of hand-labelled boundaries; the two MFA models have
+- Up to 15 ms, all six BFA models are ahead of both MFA models. For example, `CUPE-3-en` has
+  a predicted onset within 10 ms of 63.3% of hand-labelled boundaries; the two MFA models have
   55.0% and 55.4%.
-- At 25 ms they are level with `english_us_arpa`.
-- After that they stay within about a point of it.
+- At 25 ms all but `CUPE-3-mls7` are still ahead (84.6-86.0% against 84.3% and 81.6%).
+- After that those five stay ahead of `english_us_arpa` or within a point of it.
 
-**Buckeye:** MFA is ahead by 5-8 points between 10 and 30 ms.
+**Buckeye:** MFA is ahead of those five by 2-6 points between 10 and 30 ms, and of `CUPE-3-mls7` by
+6-9.
 
 Read with the tables, this means BFA places its onsets on read speech at least as well as MFA.
 Where it loses F1 is in how many onsets it places compared with how many were labelled.
 
 ## Robustness to transcript errors
+
+*Measured with BFA 2.0 and not repeated since, so the BFA scores here, the clean ones included, are
+lower than in the tables above.*
 
 A forced aligner is only as good as its transcript, and real transcripts are wrong in places:
 ASR output, a dictionary or G2P pronunciation of reduced speech, a transcriber's typo. Forced
@@ -247,14 +278,14 @@ Neither corpus above has non-English boundary labels, so the scores here are all
 Two results still speak to the other languages.
 
 - **`mbfa-latin-noEnglish`** is the `mbfa-latin` recipe trained on the same languages minus
-  English. It aligns English, a language it has never heard, within 0.5 points F1 @25 of
-  `mbfa-latin` on TIMIT and 0.3 on Buckeye. Under transcript errors it loses less than
+  English. It aligns English, a language it has never heard, within 0.4 points F1 @25 of
+  `mbfa-latin` on TIMIT and on Buckeye. Under transcript errors it loses less than
   `mbfa-latin` (see above). English is only 7 h of `mbfa-latin`'s 273 h of training audio. A
   language's share of the training data matters little once the model covers its writing
   system and its sounds.
 - **`CUPE-3-mls7`** was trained from random weights on seven European languages from MLS, with
-  no English. It reaches F1 @25 71.9 on TIMIT and 67.5 on Buckeye, level with
-  `mbfa-latin-noEnglish` (72.1 and 68.1). `CUPE-3-en` is the same network continued on
+  no English. It reaches F1 @25 73.8 on TIMIT and 70.8 on Buckeye, level with
+  `mbfa-latin-noEnglish` (74.1 and 71.2). `CUPE-3-en` is the same network continued on
   LibriSpeech.
 
 Both point the same way: one model per writing system aligns a new language with no dictionary
@@ -339,9 +370,9 @@ first clip (~4 s). MFA spends 59-100 s on start-up and setup in every call.
 
 ### Read speech: BFA is more precise, MFA has fewer large misses
 
-On TIMIT, BFA's errors are smaller when it is right (F1 @10 58.7 vs 55.2-56.5, median 7 vs 8 ms).
-MFA pulls ahead from 25 ms on, because BFA's tail is heavier: its mean absolute error is
-14.1 ms (`CUPE-3-en`) against MFA's 12.6-12.7 ms.
+On TIMIT, BFA's errors are smaller when it is right (F1 @10 60.7 vs 55.2-56.5, median 7 vs 8 ms).
+`english_us_arpa` pulls ahead from 25 ms on, because BFA's tail is heavier: its mean absolute error is
+13.0 ms (`CUPE-3-en`) against MFA's 12.6-12.7 ms.
 
 TIMIT also labels most stops as two intervals, a closure and a release (`tcl t`). Both
 aligners place one onset per stop from the text, so one TIMIT boundary in ten (22,624 of
@@ -373,15 +404,15 @@ That gives MFA three advantages on this corpus that have nothing to do with the 
    dictionary, and MFA's dictionaries list variants too. BFA writes one pronunciation per word,
    with a G2P (std) or espeak-ng (ph66), so its phone sequences agree with the reference less
    often. This shows in two places:
-   - the predicted / labelled ratio: 1.01-1.07 for MFA, 1.12-1.20 for BFA;
-   - BFA's precision, 11-14 points lower.
+   - the predicted / labelled ratio: 1.01-1.07 for MFA, 1.10-1.19 for BFA;
+   - the precision of `CUPE-3-en`, 8-11 points lower.
 3. **The benchmark it is developed against.** MFA's own
    [English benchmarks](https://mfa-models.readthedocs.io/en/latest/benchmarks/english_alignments.html)
    are Buckeye and TIMIT.
 
 Our own numbers are consistent with this:
 - Buckeye's audio is far harder than TIMIT's (conversational interview recordings). Every BFA
-  model scores 2.6-5.4 points lower on it than on TIMIT.
+  model scores 1.9-3.6 points lower on it than on TIMIT.
 - Both MFA models score *higher* on Buckeye, by 3.4 and 6.7 points.
 - MFA also gains most at the tightest tolerance (F1 @10 +5.4 and +7.1). That is what
   reproducing the reference's own placement looks like.
@@ -396,34 +427,34 @@ Two further things hold BFA back on Buckeye, and both can be changed:
   extra onset squeezed between real ones. This is the same kind of transcript error as
   [above](#robustness-to-transcript-errors). A phonemizer that wrote reduced pronunciations
   would close part of the gap. A better acoustic model would not.
-- **The onset bonus.** On the full corpus, turning the bonus off (`boundary_bonus_weight=0`)
+- **The onset bonus** (measured with BFA 2.0). On the full corpus, turning the bonus off (`boundary_bonus_weight=0`)
   raises the two English CUPE-3 models' Buckeye F1 @25 by 2.2-3.2 points over their default
   of 15 (`CUPE-3-en`: 76.4 against 74.2). The cost is 2.0-2.4 points on TIMIT, and more under
   transcript errors. `CUPE-3-mls7` does not gain from it (66.8 against 67.5). On Buckeye the std models move by under 1 point either way
   (`mbfa-latin-benchmark`: 70.0 without the bonus, 69.4 at its default of 15).
 
 `coverage_analysis["bad_alignment"]` flags the worst segments. It flags under 1% of Buckeye
-segments for the two English CUPE-3 models, and 4-8% for `CUPE-3-mls7` and the mbfa models.
+segments for the two English CUPE-3 models, and 3-7% for `CUPE-3-mls7` and the mbfa models.
 
 ### Why the std models score lower
 
-The std models are multilingual (36 trained languages for `mbfa-latin`). They score 4.2-5.8
-points below the English-only CUPE-3 models. Two separate things are in that gap:
+The std models are multilingual (36 trained languages for `mbfa-latin`). `mbfa-latin` scores
+4.7-5.6 points below the English-only CUPE-3 models. Two separate things are in that gap:
 
 1. **Diphthongs and affricates are two tokens in std.** The std phoneme set writes /aɪ/ as
    `a ɪ` and /tʃ/ as `t ʃ`, so the std models place an onset inside every diphthong and
    affricate. ph66 has one token for each, as the corpora do.
    - These extra onsets are the difference between std's predicted / labelled ratio and
-     ph66's: 0.99 vs 0.93 on TIMIT, and 1.20 vs 1.12 on Buckeye.
-   - The scorer can merge them (`merge_two_token_phones: true` in `evaluate.yaml`), but that
-     barely moves F1: TIMIT 72.6 → 72.5, Buckeye 68.4 → 68.1 for `mbfa-latin`. TIMIT itself
-     splits stops and affricates, and the second token often lands on the release.
+     ph66's: 0.98 vs 0.93 on TIMIT, and 1.19 vs 1.10 on Buckeye.
+   - The scorer can merge them (`merge_two_token_phones: true` in `evaluate.yaml`), which
+     raises `mbfa-latin`'s F1 @25 from 74.4 to 75.6 on TIMIT and from 71.5 to 71.7 on Buckeye. So
+     they explain about a quarter of the gap on TIMIT and very little of it on Buckeye.
    - These tables leave the merge off, so every method is scored on the onsets it actually emits.
 2. **Training data and noise.** `CUPE-3-en` heard 500 h of English. `mbfa-latin` heard 273 h
    across 36 languages, of which English is a small share, and was trained with more added
    noise (for robustness on real recordings).
-   - `mbfa-latin-benchmark`, trained with less noise, is 1.0-1.6 points ahead on the two corpora.
-   - `mbfa-latin-noEnglish`, trained with no English at all, is only 0.3-0.5 points behind
+   - `mbfa-latin-benchmark`, trained with less noise, is 0.8-1.6 points ahead on the two corpora.
+   - `mbfa-latin-noEnglish`, trained with no English at all, is only 0.4 points behind
      `mbfa-latin`. English data are therefore a small part of the gap.
 
 For English alone, use the ph66 set (`BFA(preset="en-us", phoneme_set="ph66")`). For anything
@@ -436,36 +467,36 @@ for every method (`mn_*` in the CSVs).
 
 | | vowels | voiceless stops | voiced stops | voiceless fricatives | voiced fricatives | nasals | laterals | rhotics | glides |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **TIMIT** `CUPE-3-en` | 12.9 | 11.8 | 17.1 | 11.5 | 15.0 | 14.1 | 20.6 | 17.7 | 21.0 |
-| TIMIT `mbfa-latin` | 16.6 | 12.7 | 15.9 | 12.9 | 16.6 | 14.2 | 19.5 | 19.3 | 17.4 |
+| **TIMIT** `CUPE-3-en` | 12.1 | 11.3 | 15.4 | 10.2 | 12.5 | 12.2 | 20.6 | 17.6 | 16.6 |
+| TIMIT `mbfa-latin` | 16.8 | 14.0 | 15.5 | 11.1 | 13.5 | 12.9 | 19.8 | 18.6 | 13.8 |
 | TIMIT MFA `english_us_arpa` | 11.3 | 11.1 | 14.6 | 13.4 | 12.7 | 10.8 | 17.6 | 18.7 | 16.7 |
-| **Buckeye** `CUPE-3-en` | 15.5 | 15.3 | 12.9 | 12.5 | 14.0 | 13.5 | 22.2 | 22.2 | 17.8 |
-| Buckeye `mbfa-latin` | 16.5 | 17.4 | 15.1 | 14.6 | 15.1 | 14.7 | 19.7 | 22.5 | 17.0 |
+| **Buckeye** `CUPE-3-en` | 14.5 | 14.2 | 12.8 | 12.4 | 14.1 | 13.0 | 21.7 | 21.1 | 17.2 |
+| Buckeye `mbfa-latin` | 15.5 | 15.7 | 15.0 | 13.7 | 14.9 | 13.9 | 18.8 | 20.8 | 16.0 |
 | Buckeye MFA `english_us_arpa` | 10.6 | 11.2 | 11.9 | 11.4 | 10.8 | 10.6 | 16.7 | 16.6 | 14.3 |
 
-The hardest boundaries are the same for everyone: laterals, rhotics and glides, whose onsets
+The hardest boundaries are the same for everyone: laterals and rhotics, whose onsets
 are gradual transitions with no acoustic edge.
 
 On TIMIT, `CUPE-3-en`:
-- beats MFA on voiceless fricatives and rhotics;
-- is within a millisecond of it on voiceless stops;
-- has its largest deficits on nasals, voiced stops and voiced fricatives (2-3 ms each).
+- beats `english_us_arpa` on voiceless fricatives (by 3 ms) and rhotics (by 1 ms);
+- is within a millisecond of it on vowels, stops, voiced fricatives and glides;
+- has its largest deficits on laterals (3 ms) and nasals (1.5 ms).
 
 ### Confidence
 
 Mean per-phone confidence over each corpus (the model's peak posterior inside each phone's
 segment):
 
-| | `CUPE-3-en` | `CUPE-3-en-base` | `CUPE-3-mls7` | `mbfa-latin` | `mbfa-latin-benchmark` |
-|---|---:|---:|---:|---:|---:|
-| TIMIT | 0.54 | 0.40 | 0.28 | 0.25 | 0.17 |
-| Buckeye | 0.43 | 0.32 | 0.23 | 0.20 | 0.16 |
+| | `CUPE-3-en` | `CUPE-3-en-base` | `CUPE-3-mls7` | `mbfa-latin` | `mbfa-latin-benchmark` | `mbfa-latin-noEnglish` |
+|---|---:|---:|---:|---:|---:|---:|
+| TIMIT | 0.54 | 0.41 | 0.29 | 0.29 | 0.21 | 0.22 |
+| Buckeye | 0.45 | 0.34 | 0.25 | 0.22 | 0.17 | 0.17 |
 
 The models are trained towards a target with deliberate entropy, so these numbers are far below
 1.0 even where the alignment is right. Each model also has its own scale, so compare
 confidences within one model, never across models.
 
-As a per-phone error detector, confidence is weak. Call a predicted onset bad when it is
+As a per-phone error detector, confidence is weak (measured with BFA 2.0). Call a predicted onset bad when it is
 unmatched or more than 50 ms off. Low confidence then picks out bad onsets at AUROC 0.56-0.63,
 and the 10% of onsets with the lowest confidence are bad 1.3-2.2× as often as the rest. It is
 more useful at the level of a whole clip, as a flag for a wrong transcript (see
@@ -478,26 +509,26 @@ Distance from each hand-labelled boundary to the nearest predicted onset (0-100 
 per run. These are written by `compute_metrics.py`.
 
 <details>
-<summary>TIMIT (7 plots)</summary>
+<summary>TIMIT (8 plots)</summary>
 
 | | |
 |---|---|
-| ![](../evaluation/plots/timit__CUPE-3-en__b15_d6_s10_grid_cf33.png) | ![](../evaluation/plots/timit__CUPE-3-en-base__b15_d6_s10_grid_cf33.png) |
-| ![](../evaluation/plots/timit__CUPE-3-mls7__b15_d6_s10_grid_cf33.png) | ![](../evaluation/plots/timit__mbfa-latin__b15_d6_s10_grid_cf33.png) |
-| ![](../evaluation/plots/timit__mbfa-latin-benchmark__b15_d6_s10_grid_cf33.png) | ![](../evaluation/plots/timit__mfa-english_us_arpa-spk.png) |
-| ![](../evaluation/plots/timit__mfa-english_mfa-spk.png) |  |
+| ![](../evaluation/plots/timit__CUPE-3-en__b15_d6_s10_grid_cf33_v23.png) | ![](../evaluation/plots/timit__CUPE-3-en-base__b15_d6_s10_grid_cf33_v23.png) |
+| ![](../evaluation/plots/timit__CUPE-3-mls7__b15_d6_s10_grid_cf33_v23.png) | ![](../evaluation/plots/timit__mbfa-latin__b15_d6_s10_grid_cf33_v23.png) |
+| ![](../evaluation/plots/timit__mbfa-latin-benchmark__b15_d6_s10_grid_cf33_v23.png) | ![](../evaluation/plots/timit__mbfa-latin-noEnglish__b15_d6_s10_grid_cf33_v23.png) |
+| ![](../evaluation/plots/timit__mfa-english_us_arpa-spk.png) | ![](../evaluation/plots/timit__mfa-english_mfa-spk.png) |
 
 </details>
 
 <details>
-<summary>Buckeye (7 plots)</summary>
+<summary>Buckeye (8 plots)</summary>
 
 | | |
 |---|---|
-| ![](../evaluation/plots/buckeye__CUPE-3-en__b15_d6_s10_grid_cf33.png) | ![](../evaluation/plots/buckeye__CUPE-3-en-base__b15_d6_s10_grid_cf33.png) |
-| ![](../evaluation/plots/buckeye__CUPE-3-mls7__b15_d6_s10_grid_cf33.png) | ![](../evaluation/plots/buckeye__mbfa-latin__b15_d6_s10_grid_cf33.png) |
-| ![](../evaluation/plots/buckeye__mbfa-latin-benchmark__b15_d6_s10_grid_cf33.png) | ![](../evaluation/plots/buckeye__mfa-english_us_arpa-spk.png) |
-| ![](../evaluation/plots/buckeye__mfa-english_mfa-spk.png) |  |
+| ![](../evaluation/plots/buckeye__CUPE-3-en__b15_d6_s10_grid_cf33_v23.png) | ![](../evaluation/plots/buckeye__CUPE-3-en-base__b15_d6_s10_grid_cf33_v23.png) |
+| ![](../evaluation/plots/buckeye__CUPE-3-mls7__b15_d6_s10_grid_cf33_v23.png) | ![](../evaluation/plots/buckeye__mbfa-latin__b15_d6_s10_grid_cf33_v23.png) |
+| ![](../evaluation/plots/buckeye__mbfa-latin-benchmark__b15_d6_s10_grid_cf33_v23.png) | ![](../evaluation/plots/buckeye__mbfa-latin-noEnglish__b15_d6_s10_grid_cf33_v23.png) |
+| ![](../evaluation/plots/buckeye__mfa-english_us_arpa-spk.png) | ![](../evaluation/plots/buckeye__mfa-english_mfa-spk.png) |
 
 </details>
 

@@ -15,9 +15,9 @@ paths:
   # these directories. The datasets are: timit | buckeye | l2arctic | l2arctic_suitcase
   audio_roots:
     # expects TRAIN/ and TEST/, each DR1 .. DR8 / <speaker> / *.WAV, *.PHN, *.WRD
-    timit: /my_datasets/speech_data/timit/raw/TIMIT
+    timit: /project/datasets/speech_data/timit/raw/TIMIT
     # expects s01 .. s40 / sXXXXa|b / *.wav, *.phones, *.words
-    buckeye: /my_datasets/speech_data/buckeye_corpus
+    buckeye: /project/datasets/speech_data/buckeye_corpus
     # L2-ARCTIC v5.0, both datasets: expects <SPK>/{wav,transcript,annotation,textgrid}/ and
     # suitcase_corpus/. Non-native English; only the hand-annotated clips are used.
     l2arctic: /my_datasets/speech_data/l2arctic_release_v5.0
@@ -25,20 +25,20 @@ paths:
     # The Common Voice selection (multilingual, hand-reviewed word edges): one dataset per
     # reviewed language, all under the same root (<root>/<lang>/<clip>.wav). SRTs and paths lists
     # from evaluation/dataset/cv_selection_parser.py, which also imports the set's MFA runs.
-    cv_en: /my_datasets/speech_data/common_voice_selection
-    cv_es: /my_datasets/speech_data/common_voice_selection
-    cv_fr: /my_datasets/speech_data/common_voice_selection
-    cv_ru: /my_datasets/speech_data/common_voice_selection
-    cv_el: /my_datasets/speech_data/common_voice_selection
-    cv_ko: /my_datasets/speech_data/common_voice_selection
-    cv_vi: /my_datasets/speech_data/common_voice_selection
-    cv_th: /my_datasets/speech_data/common_voice_selection
-    cv_ta: /my_datasets/speech_data/common_voice_selection
-    cv_ar: /my_datasets/speech_data/common_voice_selection
-    cv_ur: /my_datasets/speech_data/common_voice_selection
-    cv_ja: /my_datasets/speech_data/common_voice_selection
-    cv_yue: /my_datasets/speech_data/common_voice_selection
-    cv_zh: /my_datasets/speech_data/common_voice_selection
+    cv_en: /project/datasets/speech_data/common_voice_selection
+    cv_es: /project/datasets/speech_data/common_voice_selection
+    cv_fr: /project/datasets/speech_data/common_voice_selection
+    cv_ru: /project/datasets/speech_data/common_voice_selection
+    cv_el: /project/datasets/speech_data/common_voice_selection
+    cv_ko: /project/datasets/speech_data/common_voice_selection
+    cv_vi: /project/datasets/speech_data/common_voice_selection
+    cv_th: /project/datasets/speech_data/common_voice_selection
+    cv_ta: /project/datasets/speech_data/common_voice_selection
+    cv_ar: /project/datasets/speech_data/common_voice_selection
+    cv_ur: /project/datasets/speech_data/common_voice_selection
+    cv_ja: /project/datasets/speech_data/common_voice_selection
+    cv_yue: /project/datasets/speech_data/common_voice_selection
+    cv_zh: /project/datasets/speech_data/common_voice_selection
 
   # Where `export_hf.py release` builds a release before it is pushed. `{releases_dir}` in a
   # model's ckpt_path below is replaced by this.

@@ -17,9 +17,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from bournemouth_aligner.standard_g2p import lang_group_inventory as LGI  # noqa: E402
-from bournemouth_aligner.standard_g2p import phoneme_features as PF  # noqa: E402
-from bournemouth_aligner.standard_g2p import phoneme_inventory_gold as PI  # noqa: E402
+from bournemouth_aligner.g2p import lang_group_inventory as LGI  # noqa: E402
+from bournemouth_aligner.g2p import phoneme_features as PF  # noqa: E402
+from bournemouth_aligner.g2p import phoneme_inventory_gold as PI  # noqa: E402
 
 import build_annotation_guides as guides  # noqa: E402
 

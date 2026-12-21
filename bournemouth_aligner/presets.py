@@ -3,7 +3,7 @@ Phoneme set + language -> model.
 
 BFA runs one of two stacks, chosen by `phoneme_set`:
 
-    "std"   (default)  standard_g2p phonemes  ->  a p4mbfa model, ONE PER LANGUAGE GROUP
+    "std"   (default)  ZerZabar phonemes      ->  a p4mbfa model, ONE PER LANGUAGE GROUP
     "ph66"             espeak-ng + ph66       ->  a p3cupe model: English, or English + 7
 
 The pairing is fixed: a p4mbfa head emits one language group's token list and a p3cupe head
@@ -18,7 +18,7 @@ run each one is and why it was chosen.
 
 ### std / p4mbfa
 
-A language belongs to exactly one language group (by script; `standard_g2p.lang_codes`), and a
+A language belongs to exactly one language group (by script; `zerzabar.lang_codes`), and a
 group with no entry in `P4MBFA_MODELS` cannot be aligned with the std set yet -
 `get_std_preset` raises and names `phoneme_set="ph66"` as the way through.
 
@@ -60,7 +60,8 @@ within noise of each other on TIMIT (75.6 and 76.0 f1@25 on the held-out half).
 `CUPE-3-en` is the preset; the other is selectable by name, like `mbfa-latin-benchmark`.
 """
 
-from .standard_g2p import lang_codes as _lc
+from .g2p import RARE
+from .g2p import lang_codes as _lc
 
 PHONEME_SETS = ("std", "ph66")
 DEFAULT_PHONEME_SET = "std"
@@ -81,7 +82,7 @@ P4MBFA_MODELS = {
     "abjad": "mbfa-abjad",
     "brahmic": "mbfa-brahmic",
     "other_alphabetic": "mbfa-other-alphabetic",
-    # `burmese` cannot be trained until standard_g2p gives it an inventory (it holds only the
+    # `burmese` cannot be trained until ZerZabar gives it an inventory (it holds only the
     # four special tokens).
 }
 # The latin model that scores best on TIMIT. Not a preset - pass it as `model_name`.
@@ -218,7 +219,7 @@ SUPPORTED_LANGS = ENGLISH_LANGS | {
 # The languages `P3CUPE_MLS7` was trained on besides English (base language of the code).
 MLS7_LANGS = {"de", "es", "fr", "it", "nl", "pl", "pt"}
 
-# espeak-ng and locale spellings that are not BCP 47 codes standard_g2p knows, so one `lang`
+# espeak-ng and locale spellings that are not BCP 47 codes ZerZabar knows, so one `lang`
 # works in both phoneme sets. Everything else is resolved by `lang_codes.bcp47_to_tag`, which
 # is case-insensitive, so 'en-us', 'pt-br' and 'en-gb' need no entry here.
 _STD_LANG_ALIASES = {
@@ -228,6 +229,13 @@ _STD_LANG_ALIASES = {
     "hyw": "hy-west", "an": "arg", "zh-cn": "zh", "zh-tw": "zh-Hant", "sv-se": "sv",
     "ga-ie": "ga",
 }
+
+
+# Any language BFA has no code for, under one name (`g2p.RARE`). The G2P's fallback model reads
+# it from the spelling, or the transcript is in IPA; the aligner model is the one of `RARE_GROUP`
+# unless the caller names a closer one (`model_name='mbfa-abjad'`).
+_RARE_SPELLINGS = {RARE, "unknown", "und"}
+RARE_GROUP = "latin"
 
 
 class UnsupportedLanguageError(ValueError):
@@ -261,12 +269,15 @@ def normalize_std_lang(lang):
 
     Accepts BCP 47 in any case ('en-us', 'pt-br', 'zh-Hant'), ISO 639-3 ('cmn', 'deu'), and
     the espeak-ng spellings the ph66 set takes ('fr-be', 'hyw'). `note` is None, or a
-    sentence saying a regional variant was replaced by the nearest one the G2P has.
+    sentence saying a regional variant was replaced by the nearest one the G2P has. 'rare'
+    (or 'unknown', 'und') is any language without a code here, and stays 'rare'.
 
     Raises:
         UnsupportedLanguageError: the G2P was not trained on this language.
     """
     asked = (lang or "").strip()
+    if asked.lower() in _RARE_SPELLINGS:
+        return RARE, None
     code, note = _STD_LANG_ALIASES.get(asked.lower(), asked), None
     try:
         tag = _lc.bcp47_to_tag(code)
@@ -278,9 +289,9 @@ def normalize_std_lang(lang):
             tag = None
         if tag is None:
             raise UnsupportedLanguageError(
-                f"'{asked}' is not covered by the 'std' phoneme set: the G2P model was not "
-                f"trained on it. Use phoneme_set='ph66' (espeak-ng + p3cupe) for this "
-                f"language.") from None
+                f"'{asked}' is not covered by the 'std' phoneme set. Use lang='{RARE}' to align "
+                f"it as a rare language (best with a transcript in IPA), or phoneme_set='ph66' "
+                f"(espeak-ng + p3cupe).") from None
         note = (f"'{asked}' has no variant of its own in the std phoneme set; using "
                 f"'{_lc.tag_to_bcp47(tag)}'")
     return _lc.tag_to_bcp47(tag), note
@@ -288,7 +299,7 @@ def normalize_std_lang(lang):
 
 def std_lang_group(lang):
     """Canonical std language code -> its language group ('latin', 'cjk', ...)."""
-    return _lc.lang_group(lang)
+    return RARE_GROUP if lang == RARE else _lc.lang_group(lang)
 
 
 def get_std_preset(lang):
@@ -296,16 +307,20 @@ def get_std_preset(lang):
     Resolve a language to `(model_name, canonical_lang, lang_group, note)` for the std set.
 
     Raises:
-        UnsupportedLanguageError: the language is outside standard_g2p, is on its exclusion
+        UnsupportedLanguageError: the language is outside ZerZabar's groups, is on its exclusion
             list, or its language group has no p4mbfa model yet.
     """
     code, note = normalize_std_lang(lang)
     group = std_lang_group(code)
+    if code == RARE:
+        return P4MBFA_MODELS[group], code, group, (
+            f"aligning a rare language with {P4MBFA_MODELS[group]}; if another language "
+            f"group's sounds are closer, name its model, e.g. model_name='mbfa-abjad'")
     if _lc.is_excluded(code):
         raise UnsupportedLanguageError(
             f"'{lang}' is excluded from the 'std' phoneme set for now "
-            f"({_lc.EXCLUDED_ISO[_lc.normalize_iso(code)]}). Use phoneme_set='ph66' if "
-            f"espeak-ng covers it.")
+            f"({_lc.EXCLUDED_ISO[_lc.normalize_iso(code)]}). Use lang='{RARE}' to align "
+            f"it as a rare language, or phoneme_set='ph66' if espeak-ng covers it.")
     model_name = P4MBFA_MODELS.get(group)
     if model_name is None:
         raise UnsupportedLanguageError(

@@ -24,10 +24,30 @@ Codes are accepted in any case and in several spellings: BCP 47 (`pt-BR`), ISO 6
 regional variant the G2P does not have falls back to its base language with a warning.
 `aligner.lang` holds the canonical code.
 
-A language outside the nine groups below raises `UnsupportedLanguageError`, and the message names
-`phoneme_set="ph66"` as the alternative. BFA never falls back to the other phoneme set silently.
+A language outside the nine groups below raises `UnsupportedLanguageError`. Align it as a
+[rare language](#rare-languages), or with `phoneme_set="ph66"`. BFA never does either silently.
 
 `balign --list-presets` prints the live list.
+
+## Rare languages
+
+`lang="rare"` (or `"unknown"`) stands for every language BFA has no code for. Two things are then up
+to you: the model, and where the phonemes come from.
+
+- **The model** is `mbfa-latin` unless you name a closer one. Choose by sounds, not by script: the
+  [gold inventory](phoneme-guides/gold-inventory.md) shows which group's model has which phoneme.
+- **The phonemes** are best given [in IPA](#already-phonemized-input); no G2P is then used or
+  downloaded. With ordinary text, ZerZabar's fallback model guesses the pronunciation from the
+  spelling. Check its guess with `aligner.phonemize_sentence(text)`.
+
+```bash
+balign recording.wav "ˈmamə | ˈmɨla ˈramu" --lang=rare --ipa
+balign recording.wav recording.TextGrid --lang=rare --model=mbfa-abjad --ipa --tier=ipa
+```
+
+```python
+aligner = BFA(lang="rare", model_name="mbfa-abjad")
+```
 
 ## Supported: 82 languages in 9 language groups
 
@@ -53,7 +73,7 @@ same languages and are selected by name: `mbfa-latin-benchmark` (best on clean s
 | `cy` | Welsh (North); `cy-sw` South | 6.8 |
 | `da` | Danish | 7.3 |
 | `de` | German | 8.8 |
-| `en` | English (US); `en-GB` British | 7.1 |
+| `en` | English (US); `en-GB` is read with US pronunciations | 7.1 |
 | `es` | Spanish (Castilian); `es-419` Latin American, `es-MX` Mexican | 8.5 (`es-419`) |
 | `et` | Estonian | 7.0 |
 | `fi` | Finnish | 8.2 |
@@ -124,7 +144,7 @@ Han script. These languages need word segmentation, and they carry lexical tone.
 
 | code | language | trained (h) | segmenter |
 |---|---|---:|---|
-| `zh` | Mandarin, simplified script (`cmn`, `zh-cn` resolve here) | 9.0 | built in (longest match on the bundled dictionary keys) |
+| `zh` | Mandarin, simplified script (`cmn`, `zh-cn` resolve here) | 9.0 | built in (longest match on the G2P's dictionary) |
 | `zh-Hant` | Mandarin, traditional script (`zh-tw`) | (as `zh`) | built in |
 | `yue` | Cantonese | 5.9 | `pycantonese`: `pip install "bournemouth-forced-aligner[yue]"` |
 
@@ -199,22 +219,112 @@ FLEURS validation loss; no boundary labels exist for them, so they have no bound
 
 | language group | languages | why not yet |
 |---|---|---|
-| excluded | `km` Khmer, `my` Burmese, `nan` Min Nan, `tts` Isan | the G2P output is not usable yet (see below) |
+| excluded | `km` Khmer, `my` Burmese, `nan` Min Nan, `tts` Isan | no usable labels for training yet (see below) |
 
 The excluded languages have these problems: Khmer folds 20% of its tokens to `<unk>`. Burmese writes tone as vowel
 diacritics, and its group has no phoneme tokens at all. Min Nan has no maintained segmenter, and most of its
 dictionary carries tone sandhi. Isan's dictionary is a romanisation, not IPA.
 
-For any of these, `phoneme_set="ph66"` runs if espeak-ng knows the language, with the caveats
+Any of these can be aligned from IPA as a [rare language](#rare-languages). `phoneme_set="ph66"` runs if espeak-ng knows the language, with the caveats
 [below](#the-ph66-set).
 
 ## Nuances
 
-### No text normalisation
+### How a word is read
 
-The G2P reads one dictionary word at a time. **Digits, symbols and abbreviations are not
-expanded**: write "twenty five", not "25", and "doctor", not "Dr.". espeak-ng (the ph66 set) does
-expand them.
+The pronunciations come from [ZerZabar](https://github.com/tabahi/zerzabar). Each word is read by the
+first of these that knows it, and the output's `ipa_source` says which, one entry per word:
+
+| `ipa_source` | what |
+|---|---|
+| `pin` | your own [pin](#pins) |
+| `spelled` | an all-caps acronym, letter by letter: NHS, IBM (English) |
+| `lexicon` | the language's pronunciation dictionary |
+| `possessive`, `compound` | built from the dictionary's words: James's, two-year |
+| `number` | digits, read out: 1984, 3.5, 50%, 21st |
+| `model` | the neural model: names, rare and new words |
+| `context` | a one-letter Slavic preposition, voiced or devoiced by the next word: Russian *к дому* `ɡ`. A pause stops it. |
+| `marker`, `inline` | your [markup](#markup-in-the-text): `record^2`, `[[ˈɹɛd]]` |
+| `ipa`, `gold` | the segment came with its phonemes |
+
+`use_dictionary=False` (`--no-dictionary`) leaves everything to the neural model, and
+`g2p_rules=False` (`--no-g2p-rules`) turns off the acronym, possessive, compound and context rules.
+
+Case matters: *US* is spelled out, *us* is a word. A number stays one word in the output
+("1984", with the phonemes of "nineteen eighty-four"). Currency signs, other symbols and abbreviations
+such as "Dr." are not expanded: write them out.
+
+Romanian, Kurdish and rare languages are read by ZerZabar's fallback model, one model for
+over 160 languages, so expect more mistakes than in a language whose group's model covers it.
+
+### Heteronyms
+
+Some words have more than one reading: *the record* / *to record*, *live* (aɪ / ɪ), *read*. Where
+ZerZabar lists several readings of a word, in any language, BFA aligns the segment with each and keeps
+the one the audio fits best. The text around the word is not used to choose. The segment's `heteronyms` says what
+happened, one entry per such word:
+
+```python
+{"word_num": 6, "word": "live", "readings": ["ɫˈaɪv", "ɫˈɪv"], "reading": 2, "by": "audio"}
+```
+
+`by` is `audio` (chosen by the audio), `first` (the G2P's first reading: the choice is off, or the
+segment is longer than `duration_max`), `marker` (the text fixed it, as in `record^2`), or `context` (ZerZabar
+read it from the words around it, as the s or z of *we use* / *the use of*; the audio does not override it). Readings
+with the same phonemes, which differ only in stress or tone (Mandarin 得 `dɤ˧` / `dɤ˧˥`), align the same, and the first is kept.
+
+ZerZabar 0.1.3 lists heteronyms in English, French, Russian, Mandarin and Urdu. Other languages give
+one reading per word; a second dictionary reading can still be picked with `word^2`.
+
+On TIMIT's 252 heteronyms whose readings differ in phonemes (ZerZabar 0.1.4), BFA's reading matched the
+hand-labelled phones 85% of the time with mbfa-latin (90% with mbfa-latin-benchmark), ZerZabar's own
+reading 84% and the first listed reading 66%. ZerZabar read 139 of them from the words around them, 92%
+right. The audio chose the other 113: 77% right with mbfa-latin and 88% with mbfa-latin-benchmark, where
+ZerZabar's default was right 75%. The audio is reliable where the readings differ in a full vowel (*present*,
+*wound*, *lives*) and close to a guess where they differ only in an unstressed vowel (*increases*). TIMIT
+repeats its sentences: the 252 come from 99 sentences. `evaluation/heteronym_choice.py` measures it.
+
+A segment with a heteronym runs the acoustic model once more, plus one extra Viterbi decode for each
+alternative reading. `choose_readings=False` (`--first-reading`) takes the first reading.
+
+### Markup in the text
+
+With a std model, the transcript may say how to read one word. The marks are read by ZerZabar and
+left out of the output's word labels:
+
+| write | what | output word |
+|---|---|---|
+| `record^2` | the word's second reading (`^1` the first) | record |
+| `[[ˈtɒmɑːtəʊ]]` | exactly this IPA | `[[ˈtɒmɑːtəʊ]]` |
+| `b!ook` | stress on that letter's sound | book |
+| `sea~` | that letter's sound is long | sea |
+| `ma=214` | the tone of that syllable, in a language with tones | ma |
+
+`!` and `~` work in English, French, Spanish, German, Russian, Arabic and Urdu. A word with one reading
+ignores `^N`, and `x^2` is "x" and "2". The ph66 set reads the marks as plain text, so use them with a std model only.
+For a word used many times, a [pin](#pins) is simpler.
+
+### Pins
+
+A pin fixes the pronunciation of a word:
+
+```python
+aligner = BFA(preset="en-us", pins={"Islington": "ˈɪzlɪŋtən"})
+aligner = BFA(preset="en-us", pins="my_pins.tsv")
+aligner.pin("Nvidia", "ɛnˈvɪdiə")           # later on; aligner.unpin("Nvidia") undoes it
+```
+
+A pin file (`--pins my_pins.tsv`) is tab-separated and can hold several languages:
+
+```
+# lang  word        ipa
+en      nvidia      ɛnˈvɪdiə
+en      GIF         ˈɡɪf          # with capitals: matches "GIF" only
+de      Chemie      keˈmiː
+```
+
+A pin can only use sounds the language's G2P has; another raises `PinError` when the language is first
+used.
 
 ### Silence and punctuation
 
@@ -264,8 +374,9 @@ The token lists are small, so a phoneme that is not in its group's list backs of
 nearest neighbour (`phoneme_label` then differs from `ipa_label`), to **two** tokens, or as a last resort to
 `<unk>`. Affricates and diphthongs are the usual two-token cases: Mandarin `ʈ͡ʂʰ` → `ʈ ʂʰ`, English
 /aɪ/ → `a ɪ`, /tʃ/ → `t ʃ`. Both tokens get their own timestamp, and both carry the phoneme's
-tone, stress, length and word. If you need one interval per phoneme, merge them by
-`target_seq_idx` and word. (This is also why the std models place more onsets than a corpus
+tone, stress, length and word. `ipa_label` has the phoneme on the first and `-` on the second
+(`ɔ͡ɪ` → `ɔ͡ɪ`, `-`). The TextGrid's phonemes tier joins the two into one interval; in the JSON, for
+one interval per phoneme, extend each entry over the `-` that follows it. (This is also why the std models place more onsets than a corpus
 labelled phone by phone: see [Evaluation](evaluation.md#why-the-std-models-score-lower).)
 
 `phonemize_sentence(text)["n_folded"]` counts the tokens that fell back to `<unk>`.
@@ -277,7 +388,7 @@ words must be segmented first. BFA does this automatically:
 
 | language | segmenter | install |
 |---|---|---|
-| Mandarin (`zh`, `zh-Hant`) | longest match on the bundled dictionary keys | nothing |
+| Mandarin (`zh`, `zh-Hant`) | longest match on the G2P's dictionary | nothing |
 | Cantonese (`yue`) | pycantonese (HKCanCor) | `[yue]` |
 | Japanese (`ja`) | fugashi with UniDic morphemes, fed to the G2P as katakana | `[ja]` |
 | Thai (`th`) | pythainlp `newmm` | `[th]` |
@@ -291,8 +402,8 @@ line.
 If your transcription is already in IPA (for example fieldwork data, or a language BFA has no
 G2P for), BFA can align it as written. The G2P is not used, so the language only picks the
 model. That works in both phoneme sets; ph66 is covered [below](#ipa-in-the-ph66-set). In the
-std set, for a language BFA has no model for, pass the closest one it has, a language whose
-group's token list covers most of your phonemes. The
+std set, for a language BFA has no code for, pass [`lang="rare"`](#rare-languages) and the model
+whose token list covers most of your phonemes. The
 [gold inventory](phoneme-guides/gold-inventory.md) page lists every token BFA knows and
 which group's model has it.
 
@@ -345,7 +456,7 @@ warning. Which set to use: std keeps more phonemes apart (266 against 66) and re
 ph66's `CUPE-3-en` is the most accurate English model and `CUPE-3-mls7` was trained on seven
 European languages; for a language far from all of them, try both.
 
-A segment that carries `gold_ph` (a standard_g2p `.gs.json` segment) is aligned from those
+A segment that carries `gold_ph` (a ZerZabar `.gs.json` segment) is aligned from those
 phonemes and is not phonemized again, so the G2P model is never loaded for it:
 
 ```python

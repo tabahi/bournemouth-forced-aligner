@@ -17,6 +17,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -45,13 +46,16 @@ METHODS = [
 TOLERANCES = (10, 25, 50)
 # The decoder each family is drawn at: BFA's defaults (presets.DECODER_DEFAULTS), named as
 # process_alignments names them. Runs made before those defaults (β 30, W 17 for every model)
-# end in "__b30_d6_s10_grid".
+# end in "__b30_d6_s10_grid". From BFA 2.1 on a version tag follows ("_v23"): the newest
+# version of each model is the one drawn.
 DEFAULT_DECODER = {"ph66": "__b15_d6_s10_grid_cf33", "std": "__b15_d6_s10_grid_cf33"}
 
 
-def default_suffix(row):
-    """The run-name ending of this row's model at BFA's defaults."""
-    return DEFAULT_DECODER.get((row.get("phoneme_set") or "").split("/")[0], "\0")
+def default_version(row):
+    """The BFA version (23 for 2.3, 0 before 2.1) of a run at BFA's defaults; None for any other."""
+    suffix = DEFAULT_DECODER.get((row.get("phoneme_set") or "").split("/")[0], "\0")
+    m = re.search(re.escape(suffix) + r"(?:_v(\d+))?$", row["experiment"])
+    return int(m.group(1) or 0) if m else None
 
 INK, MUTED, GRID, SURFACE = "#1f1f1e", "#6b6a64", "#e4e3de", "#ffffff"
 
@@ -68,9 +72,10 @@ def load_rows(results_dir):
                     and r.get("cfg_split", "") in ("all", "")]
         # BFA: only the released decoder; other full-corpus sweeps (β 0/15/45) share the model
         # name and would otherwise overwrite it, last row winning
-        rows = [r for r in rows if r.get("method") in ("MFA", "MAPS")
-                or r["experiment"].endswith(default_suffix(r))]
-        out[ds] = {r["cfg_model"]: r for r in rows}
+        baselines = [r for r in rows if r.get("method") in ("MFA", "MAPS")]
+        bfa = [r for r in rows if r.get("method") not in ("MFA", "MAPS")
+               and default_version(r) is not None]
+        out[ds] = {r["cfg_model"]: r for r in baselines + sorted(bfa, key=default_version)}
     return out
 
 

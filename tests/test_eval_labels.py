@@ -3,7 +3,7 @@
 Tests for the evaluation parsers' label conversion (`evaluation/dataset/`): TIMIT's and
 Buckeye's hand-written phone labels into the std phoneme set's latin tokens.
 
-Needs neither corpus: the tables are checked against the vendored standard_g2p, and the file
+Needs neither corpus: the tables are checked against ZerZabar's, and the file
 readers against a few lines written to a temp directory.
 
     python -m pytest tests/test_eval_labels.py
@@ -16,7 +16,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
-from bournemouth_aligner.standard_g2p import lang_group_inventory as LGI
+from bournemouth_aligner.g2p import lang_group_inventory as LGI
 from evaluation.dataset import buckeye_parser, timit_parser
 from evaluation.dataset.std_labels import (BUCKEYE_TO_STD, TIMIT_TO_STD, UNK, StdLabels,
                                            clean_buckeye_label)

@@ -307,6 +307,20 @@ def dict_to_textgrid(data, output_file=None, include_confidence=False, xmax=None
     if not segments:
         raise ValueError("No segments found in data")
 
+    def joined(items):
+        """`phoneme_ts` with each "-" entry (the second token of one phoneme) joined to the
+        entry it continues, if nothing lies between them. Confidence: the mean of the two."""
+        out = []
+        for it in items:
+            prev = out[-1] if out else None
+            if (it.get('ipa_label') == '-' and prev is not None and not prev.get('inserted')
+                    and abs(it['start_ms'] - prev['end_ms']) < 1.0):
+                conf = ((prev.get('confidence') or 0.0) + (it.get('confidence') or 0.0)) / 2
+                out[-1] = dict(prev, end_ms=it['end_ms'], confidence=conf)
+            else:
+                out.append(it)
+        return out
+
     def label_of(item, key):
         label = item.get(key)
         if label is None and key == 'ipa_label':
@@ -317,7 +331,9 @@ def dict_to_textgrid(data, output_file=None, include_confidence=False, xmax=None
 
     def collect(ts_key, label_key):
         return [(it['start_ms'] / 1000.0, it['end_ms'] / 1000.0, label_of(it, label_key))
-                for seg in segments for it in (seg.get(ts_key) or [])]
+                for seg in segments
+                for it in (joined(seg.get(ts_key) or []) if ts_key == 'phoneme_ts'
+                           else seg.get(ts_key) or [])]
 
     tiers = [("phonemes", collect('phoneme_ts', 'ipa_label')),
              ("words", collect('words_ts', 'word')),

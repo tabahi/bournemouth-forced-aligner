@@ -15,7 +15,7 @@ the model code: [`p3cupe/model.py`](../bournemouth_aligner/p3cupe/model.py),
 | | **p4mbfa** (`mbfa-*`) | **p3cupe** (`CUPE-3-*`) |
 |---|---|---|
 | phoneme set in BFA | `std` (default) | `ph66` |
-| phonemizer | [standard_g2p](https://github.com/tabahi/CharsiuG2P), a ByT5 G2P for 100 languages | espeak-ng, reduced to 66 phonemes |
+| phonemizer | [ZerZabar](https://github.com/tabahi/zerzabar): dictionaries and one small G2P model per language group | espeak-ng, reduced to 66 phonemes |
 | phoneme head | one **language group's** tokens (208 for `latin`, 127 `cyrillic`, 54 `cjk`, 28 `japanese`) | 66 phonemes + 1 reserved slot, the same for every language |
 | group head | 15 phoneme groups, shared by every language | 16 groups + 1 reserved slot |
 | tone head | 22 tone contours (0 = no tone) | — |
@@ -233,8 +233,8 @@ read a short phone, which is nearly all ramp, as less confident than a long one 
 quality.
 
 Confidences are **not on a common scale across models**. Mean confidence on the full TIMIT / Buckeye
-runs at the defaults: `CUPE-3-en` 0.54 / 0.43, `CUPE-3-en-base` 0.40 / 0.32, `CUPE-3-mls7`
-0.28 / 0.23, `mbfa-latin` 0.25 / 0.20, `mbfa-latin-benchmark` 0.17 / 0.16. `low_confidence_level` therefore
+runs at the defaults: `CUPE-3-en` 0.54 / 0.45, `CUPE-3-en-base` 0.41 / 0.34, `CUPE-3-mls7`
+0.29 / 0.25, `mbfa-latin` 0.29 / 0.22, `mbfa-latin-benchmark` 0.21 / 0.17. `low_confidence_level` therefore
 defaults to each family's own level: 0.2 for CUPE-3 and 0.1 for mbfa. A segment of more than 60
 phones is flagged `bad_alignment` when more than `bad_confidence_threshold` (60%) of its phones fall below that level.
 
@@ -299,7 +299,7 @@ model.safetensors   the weights
 [`segmental/extractor.py`](../bournemouth_aligner/segmental/extractor.py) loads either a release
 directory or a training checkpoint, and reads the family from `model_config`. A p4mbfa
 release carries its token list and the gold-inventory fingerprint, and
-`MbfaExtractor.check_inventory` refuses to load the model if this installation's standard_g2p tables differ. A
+`MbfaExtractor.check_inventory` refuses to load the model if this installation's ZerZabar tables differ. A
 regenerated token list of the same length would otherwise relabel every phoneme silently. A p3cupe release is
 checked against the ph66 phoneme list in the same way.
 

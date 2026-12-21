@@ -7,7 +7,7 @@ own is here: three heads instead of two, and a model that belongs to ONE languag
 ## The inventory check
 
 `ph_head` emits indices into a language group's token list, and that list lives in
-standard_g2p, not in the weights. If the list is regenerated - a different coverage target,
+ZerZabar, not in the weights. If the list is regenerated - a different coverage target,
 a language moved in or out - every index can change meaning while `n_tokens` stays the same,
 and nothing would raise: the aligner would simply align the wrong phonemes.
 
@@ -71,7 +71,7 @@ class MbfaExtractor(BaseExtractor):
             changed = sum(a != b for a, b in zip(self.stamp['tokens'], inventory.tokens))
             raise ValueError(
                 f"{self.ckpt_path} was trained on a different '{self.lang_group}' token list "
-                f"than this installation's standard_g2p tables "
+                f"than this installation's ZerZabar tables "
                 f"(gold fingerprint {self.stamp.get('gold_fingerprint')} vs "
                 f"{inventory.fingerprint}; {changed} of {inventory.n_classes} positions "
                 f"differ). Its phoneme indices would be decoded as the wrong phonemes. "

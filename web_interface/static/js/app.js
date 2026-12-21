@@ -1110,6 +1110,7 @@ function initConfig() {
     for (const code of codes) og.append(new Option(code, code));
     ls.append(og);
   }
+  ls.append(new Option("rare / other language", info.rare_lang));
   if (![...ls.options].some((o) => o.value === settings.lang)) {
     ls.add(new Option(settings.lang, settings.lang), 0);
   }

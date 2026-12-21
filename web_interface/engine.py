@@ -117,8 +117,8 @@ class Models:
         model_name, code, _group = self.resolve(lang)
         bfa = self._aligners.pop(model_name, None)
         if bfa is None:
-            report(f"Loading aligner {model_name} (the first run downloads the model and "
-                   f"the ~1.2 GB G2P model)")
+            report(f"Loading aligner {model_name} (the first run downloads the model "
+                   f"and the language's G2P model)")
             while len(self._aligners) >= self.max_aligners:
                 old = self._aligners.pop(next(iter(self._aligners)))
                 old.close()
@@ -275,7 +275,7 @@ def run_align_word(models, audio, params, report):
     a short window of the audio. The G2P is not used: the labels go in as `gold_ph`, which every
     std token is. Returns the phones' times; the browser puts them in place.
     """
-    from bournemouth_aligner.standard_g2p import phoneme_inventory_gold as PI
+    from bournemouth_aligner.g2p import phoneme_inventory_gold as PI
     wav = read_audio_bytes(audio)
     duration = wav.shape[1] / SAMPLE_RATE
     labels = list(params.get("labels") or [])

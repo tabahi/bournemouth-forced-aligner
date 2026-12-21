@@ -26,7 +26,7 @@ This is the format `p4mbfa/timit_probe_prep.py` writes, with two additions: `dat
 
 The ground truth - text and hand-labelled boundaries - is what `timit_parser.py` and
 `buckeye_parser.py` already wrote into this repository's SRT trees for the evaluation
-pipeline, and the phonemizer is the standard_g2p vendored here, the one the released
+pipeline, and the phonemizer is ZerZabar, as pinned here, the one the released
 checkpoints are checked against. One builder over both gives the training-time probe and the
 offline evaluation the same clips, the same boundaries and the same phonemes.
 
@@ -66,8 +66,8 @@ DEFAULT_N = 400
 # The corpus roots the parsers replaced with `~` in the paths lists. A probe cache is read by
 # another repository, so it stores real, absolute audio paths.
 DATASET_AUDIO_ROOTS = {
-    "timit": "/my_datasets/speech_data_small/timit/raw/TIMIT",
-    "buckeye": "/my_datasets/speech_data_small/buckeye_corpus",
+    "timit": "/project/datasets/speech_data/timit/raw/TIMIT",
+    "buckeye": "/project/datasets/speech_data/buckeye_corpus",
 }
 
 # Buckeye segment filters. The duration ceiling is p4mbfa's `duration_max` (the probe pads to

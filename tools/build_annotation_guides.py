@@ -131,7 +131,8 @@ def top_words(table):
 
 def collect(fleurs_dir, device):
     from bournemouth_aligner.phonemizers.std import StdPhonemizer
-    from bournemouth_aligner.standard_g2p.gold_g2p import TONE_VOCAB
+    from bournemouth_aligner.g2p import ipa as _ipa
+    TONE_VOCAB = _ipa.TONE_VOCAB
 
     groups = {}
     tones, tone_words = {}, {}           # lang -> {tone: count}, {tone: {word: [count, pairs]}}
@@ -162,7 +163,9 @@ def collect(fleurs_dir, device):
                         continue
                     G["lang_tokens"][lang] += 1
                     G["tokens"].setdefault(tok, collections.Counter())[lang] += 1
-                    G["eipa"].setdefault(tok, collections.Counter())[d["eipa"][i]] += 1
+                    # "-": the second token of the phoneme written on the token before
+                    written = d["eipa"][i - 1] if d["eipa"][i] == "-" else d["eipa"][i]
+                    G["eipa"].setdefault(tok, collections.Counter())[written] += 1
                     w = G["words"].setdefault(tok, {}).setdefault(lang, {})
                     w.setdefault(word, [0, seq])[0] += 1
                 if lang in TONAL:
@@ -713,7 +716,8 @@ def letters(t):
 
 
 def render_tones(stats):
-    from bournemouth_aligner.standard_g2p.gold_g2p import TONE_VOCAB
+    from bournemouth_aligner.g2p import ipa as _ipa
+    TONE_VOCAB = _ipa.TONE_VOCAB
     contours = {}
     for t in TONE_VOCAB[1:]:
         explain = ("one pitch level" if len(t) == 1 else
