@@ -313,7 +313,7 @@ def _validate_experiment(exp):
     if group is not None:
         from bournemouth_aligner import presets
         corpus_group = presets.get_std_preset(exp["lang"])[2]
-        if group != corpus_group:
+        if group not in (corpus_group, "fallback"):        # the fallback model takes any
             raise ValueError(
                 f"model {exp['model']!r} is a '{group}' model, but lang is {exp['lang']} "
                 f"('{corpus_group}'): it cannot align it. Take it out of that experiment.")
@@ -1025,10 +1025,31 @@ def experiment_state(exp):
     return ("done" if manifest and manifest.get("status") == "done" else "partial"), files
 
 
+def assert_same_checkpoint(exp):
+    """
+    Refuse cached alignments made by another checkpoint of the same model name.
+
+    A run is named by its model, so when a published model is replaced under its old name the
+    old alignments would otherwise be reported (or resumed) as the new model's.
+    """
+    manifest = load_manifest(exp["id"])
+    if exp["method"] != "BFA" or manifest is None:
+        return
+    cached = manifest.get("source_checkpoint")
+    current = checkpoint_identity(exp["model"]).get("source_checkpoint")
+    if cached != current:
+        raise ValueError(
+            f"{exp['id']}: the cached alignments are from checkpoint {cached!r}, but "
+            f"{exp['model']!r} is now {current!r}. Move {experiment_dir(exp['id'])} and its row "
+            f"in the results CSV aside, then run again.")
+
+
 def run_experiment(exp, e, n_total, paths_list_cache):
     """Align one experiment. Returns `skipped` or `done`."""
     run_dir = experiment_dir(exp["id"])
     state, files_present = experiment_state(exp)
+    if CFG["run"]["existing"] == "skip":
+        assert_same_checkpoint(exp)
     if CFG["run"]["existing"] == "skip" and state == "done":
         print(f"[{e}/{n_total}] {exp['id']}: already aligned ({files_present} files), skipping.")
         return "skipped"

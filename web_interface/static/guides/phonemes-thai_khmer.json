@@ -1,7 +1,7 @@
 {
 "group": "thai_khmer",
 "model": "mbfa-thai",
-"source": "FLEURS dev transcripts, through bournemouth_aligner's std G2P",
+"source": "FLEURS dev transcripts, through ZerZabar",
 "note": "Tone is a separate layer, not part of these tokens: see the tone guide. Final stops are unreleased (p̚ t̚ k̚): the token ends with the silent closure. A short vowel at the end of a syllable is closed by ʔ (และ = l ɛ ʔ).",
 "lang_names": {
 "th": "Thai"
@@ -48,11 +48,11 @@
 "langs": [
 [
 "th",
-17.43
+17.58
 ]
 ],
 "also": [],
-"count": 8358
+"count": 8355
 },
 "s": {
 "name": "voiceless alveolar fricative",
@@ -68,11 +68,11 @@
 "langs": [
 [
 "th",
-2.96
+2.91
 ]
 ],
 "also": [],
-"count": 1419
+"count": 1384
 },
 "i": {
 "name": "close front unrounded vowel",
@@ -88,11 +88,11 @@
 "langs": [
 [
 "th",
-5.24
+5.19
 ]
 ],
 "also": [],
-"count": 2510
+"count": 2467
 },
 "e": {
 "name": "close-mid front unrounded vowel",
@@ -112,7 +112,7 @@
 ]
 ],
 "also": [],
-"count": 780
+"count": 774
 },
 "n": {
 "name": "alveolar nasal",
@@ -128,11 +128,11 @@
 "langs": [
 [
 "th",
-8.21
+8.24
 ]
 ],
 "also": [],
-"count": 3935
+"count": 3919
 },
 "t": {
 "name": "voiceless alveolar stop",
@@ -148,11 +148,11 @@
 "langs": [
 [
 "th",
-1.69
+1.67
 ]
 ],
 "also": [],
-"count": 811
+"count": 793
 },
 "l": {
 "name": "alveolar lateral approximant",
@@ -168,11 +168,11 @@
 "langs": [
 [
 "th",
-2.58
+2.55
 ]
 ],
 "also": [],
-"count": 1237
+"count": 1213
 },
 "k": {
 "name": "voiceless velar stop",
@@ -188,11 +188,11 @@
 "langs": [
 [
 "th",
-2.96
+2.91
 ]
 ],
 "also": [],
-"count": 1417
+"count": 1384
 },
 "o": {
 "name": "close-mid back rounded vowel",
@@ -208,11 +208,11 @@
 "langs": [
 [
 "th",
-2.43
+2.44
 ]
 ],
 "also": [],
-"count": 1165
+"count": 1162
 },
 "r": {
 "name": "alveolar trill",
@@ -228,11 +228,11 @@
 "langs": [
 [
 "th",
-3.52
+3.46
 ]
 ],
 "also": [],
-"count": 1687
+"count": 1644
 },
 "m": {
 "name": "bilabial nasal",
@@ -248,11 +248,11 @@
 "langs": [
 [
 "th",
-4.62
+4.61
 ]
 ],
 "also": [],
-"count": 2213
+"count": 2190
 },
 "d": {
 "name": "voiced alveolar stop",
@@ -268,11 +268,11 @@
 "langs": [
 [
 "th",
-1.47
+1.48
 ]
 ],
 "also": [],
-"count": 705
+"count": 702
 },
 "u": {
 "name": "close back rounded vowel",
@@ -288,11 +288,11 @@
 "langs": [
 [
 "th",
-2.68
+2.65
 ]
 ],
 "also": [],
-"count": 1287
+"count": 1261
 },
 "f": {
 "name": "voiceless labiodental fricative",
@@ -308,11 +308,11 @@
 "langs": [
 [
 "th",
-0.19
+0.17
 ]
 ],
 "also": [],
-"count": 91
+"count": 79
 },
 "j": {
 "name": "palatal approximant",
@@ -328,11 +328,11 @@
 "langs": [
 [
 "th",
-5.16
+5.2
 ]
 ],
 "also": [],
-"count": 2476
+"count": 2470
 },
 "b": {
 "name": "voiced bilabial stop",
@@ -348,11 +348,11 @@
 "langs": [
 [
 "th",
-0.93
+0.92
 ]
 ],
 "also": [],
-"count": 448
+"count": 436
 },
 "p": {
 "name": "voiceless bilabial stop",
@@ -368,11 +368,11 @@
 "langs": [
 [
 "th",
-1.78
+1.74
 ]
 ],
 "also": [],
-"count": 852
+"count": 827
 },
 "ɛ": {
 "name": "open-mid front unrounded vowel",
@@ -388,11 +388,11 @@
 "langs": [
 [
 "th",
-1.98
+1.86
 ]
 ],
 "also": [],
-"count": 951
+"count": 883
 },
 "w": {
 "name": "labial-velar approximant",
@@ -412,7 +412,7 @@
 ]
 ],
 "also": [],
-"count": 1227
+"count": 1216
 },
 "ʔ": {
 "name": "glottal stop",
@@ -428,11 +428,11 @@
 "langs": [
 [
 "th",
-2.3
+2.32
 ]
 ],
 "also": [],
-"count": 1103
+"count": 1102
 },
 "ɔ": {
 "name": "open-mid back rounded vowel",
@@ -448,11 +448,11 @@
 "langs": [
 [
 "th",
-2.44
+2.37
 ]
 ],
 "also": [],
-"count": 1171
+"count": 1126
 },
 "ŋ": {
 "name": "velar nasal",
@@ -468,11 +468,11 @@
 "langs": [
 [
 "th",
-4.26
+4.28
 ]
 ],
 "also": [],
-"count": 2041
+"count": 2034
 },
 "ɯ": {
 "name": "close back unrounded vowel",
@@ -488,11 +488,11 @@
 "langs": [
 [
 "th",
-1.64
+1.66
 ]
 ],
 "also": [],
-"count": 787
+"count": 790
 },
 "h": {
 "name": "voiceless glottal fricative",
@@ -512,7 +512,7 @@
 ]
 ],
 "also": [],
-"count": 431
+"count": 426
 },
 "tʰ": {
 "name": "voiceless alveolar stop, aspirated",
@@ -528,11 +528,11 @@
 "langs": [
 [
 "th",
-3.07
+3.13
 ]
 ],
 "also": [],
-"count": 1470
+"count": 1487
 },
 "t͡ɕ": {
 "name": "voiceless alveolo-palatal affricate",
@@ -548,11 +548,11 @@
 "langs": [
 [
 "th",
-1.05
+1.06
 ]
 ],
 "also": [],
-"count": 505
+"count": 502
 },
 "kʰ": {
 "name": "voiceless velar stop, aspirated",
@@ -568,11 +568,11 @@
 "langs": [
 [
 "th",
-3.03
+3.05
 ]
 ],
 "also": [],
-"count": 1453
+"count": 1450
 },
 "ɤ": {
 "name": "close-mid back unrounded vowel",
@@ -588,11 +588,11 @@
 "langs": [
 [
 "th",
-0.53
+0.54
 ]
 ],
 "also": [],
-"count": 253
+"count": 255
 },
 "pʰ": {
 "name": "voiceless bilabial stop, aspirated",
@@ -608,11 +608,11 @@
 "langs": [
 [
 "th",
-1.6
+1.62
 ]
 ],
 "also": [],
-"count": 766
+"count": 769
 },
 "k̚": {
 "name": "voiceless velar stop, unreleased",
@@ -628,11 +628,11 @@
 "langs": [
 [
 "th",
-1.97
+1.99
 ]
 ],
 "also": [],
-"count": 944
+"count": 947
 },
 "t͡ɕʰ": {
 "name": "voiceless alveolo-palatal affricate, aspirated",
@@ -648,7 +648,7 @@
 "langs": [
 [
 "th",
-1.17
+1.18
 ]
 ],
 "also": [],
@@ -668,11 +668,11 @@
 "langs": [
 [
 "th",
-2.55
+2.64
 ]
 ],
 "also": [],
-"count": 1224
+"count": 1253
 },
 "p̚": {
 "name": "voiceless bilabial stop, unreleased",
@@ -688,11 +688,11 @@
 "langs": [
 [
 "th",
-1.43
+1.45
 ]
 ],
 "also": [],
-"count": 685
+"count": 691
 },
 "a̯": {
 "name": "open front unrounded vowel, non-syllabic",
@@ -708,11 +708,11 @@
 "langs": [
 [
 "th",
-2.05
+2.08
 ]
 ],
 "also": [],
-"count": 982
+"count": 987
 }
 }
 }

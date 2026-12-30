@@ -15,30 +15,30 @@ paths:
   # these directories. The datasets are: timit | buckeye | l2arctic | l2arctic_suitcase
   audio_roots:
     # expects TRAIN/ and TEST/, each DR1 .. DR8 / <speaker> / *.WAV, *.PHN, *.WRD
-    timit: /my_datasets/speech_data/timit/raw/TIMIT
+    timit: /project/datasets/speech_data/timit/raw/TIMIT
     # expects s01 .. s40 / sXXXXa|b / *.wav, *.phones, *.words
-    buckeye: /my_datasets/speech_data/buckeye_corpus
+    buckeye: /project/datasets/speech_data/buckeye_corpus
     # L2-ARCTIC v5.0, both datasets: expects <SPK>/{wav,transcript,annotation,textgrid}/ and
     # suitcase_corpus/. Non-native English; only the hand-annotated clips are used.
     l2arctic: /my_datasets/speech_data/l2arctic_release_v5.0
     l2arctic_suitcase: /my_datasets/speech_data/l2arctic_release_v5.0
-    # The Common Voice selection (multilingual, hand-reviewed word edges): one dataset per
-    # reviewed language, all under the same root (<root>/<lang>/<clip>.wav). SRTs and paths lists
-    # from evaluation/dataset/cv_selection_parser.py, which also imports the set's MFA runs.
-    cv_en: /my_datasets/speech_data/common_voice_selection
-    cv_es: /my_datasets/speech_data/common_voice_selection
-    cv_fr: /my_datasets/speech_data/common_voice_selection
-    cv_ru: /my_datasets/speech_data/common_voice_selection
-    cv_el: /my_datasets/speech_data/common_voice_selection
-    cv_ko: /my_datasets/speech_data/common_voice_selection
-    cv_vi: /my_datasets/speech_data/common_voice_selection
-    cv_th: /my_datasets/speech_data/common_voice_selection
-    cv_ta: /my_datasets/speech_data/common_voice_selection
-    cv_ar: /my_datasets/speech_data/common_voice_selection
-    cv_ur: /my_datasets/speech_data/common_voice_selection
-    cv_ja: /my_datasets/speech_data/common_voice_selection
-    cv_yue: /my_datasets/speech_data/common_voice_selection
-    cv_zh: /my_datasets/speech_data/common_voice_selection
+    # WildPhonemes v1.0.0 (https://doi.org/10.5281/zenodo.24484757), one dataset per language:
+    # <root>/raw/<lang>/<clip>.wav. Scored by evaluation/wildphonemes.py against the released
+    # labels. The SRTs and paths lists are from evaluation/dataset/cv_selection_parser.py.
+    cv_en: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_es: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_fr: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_ru: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_el: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_ko: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_vi: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_th: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_ta: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_ar: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_ur: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_ja: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_yue: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
+    cv_zh: /project/datasets/speech_data/common_voice_selection/release/WildPhonemes_v1.0.0
 
   # Where `export_hf.py release` builds a release before it is pushed. `{releases_dir}` in a
   # model's ckpt_path below is replaced by this.
@@ -89,7 +89,8 @@ models:
   CUPE-3-en-base:       {model_name: CUPE-3-en-base}        # English, the root of the lineage
   CUPE-3-mls7:          {model_name: CUPE-3-mls7}           # 7 MLS languages, no English, from random weights
   # ---- p4mbfa (std phoneme set), one per language group
-  mbfa-latin:           {model_name: mbfa-latin}            # the std default
+  mbfa-latin:           {model_name: mbfa-latin}            # 36 languages: the default of all but English
+  mbfa-english:         {model_name: mbfa-english}          # English only, LibriTTS 9.1 h: the default of English
   mbfa-latin-benchmark: {model_name: mbfa-latin-benchmark}  # best latin model on TIMIT
   mbfa-latin-noEnglish: {model_name: mbfa-latin-noEnglish}  # the mbfa-latin recipe without English
   # TIMIT and Buckeye are English, so the next three cannot be scored on them: a model whose
@@ -102,6 +103,11 @@ models:
   mbfa-vietnamese:      {model_name: mbfa-vietnamese}
   mbfa-thai:            {model_name: mbfa-thai}
   mbfa-brahmic:         {model_name: mbfa-brahmic}          # ta
+  mbfa-urdu:            {model_name: mbfa-urdu}             # mbfa-abjad fine-tuned on ur
+  mbfa-fallback:        {model_name: mbfa-fallback}         # no language group: takes any language
+  # The mbfa-latin of BFA 2.0-2.2 (run ma04a), replaced on the Hub under the same name in 2.3
+  mbfa-latin-2.2:
+    ckpt_path: /work/bfa_models/tmp/training/selected_models_old/mbfa-latin_ma04a
 
   # ---- the same releases from the local build, for checking one BEFORE it is pushed.
   # Identical weights once pushed, so run one source or the other, not both.
@@ -288,8 +294,9 @@ experiments:
   - name: released models and MFA, full corpora (the tables in docs/evaluation.md)
     dataset: [timit, buckeye]
     subset: -1
-    model: [CUPE-3-en, CUPE-3-en-base, CUPE-3-mls7, mbfa-latin, mbfa-latin-benchmark,
-            mbfa-latin-noEnglish, mfa-english_us_arpa-spk, mfa-english_mfa-spk]
+    model: [CUPE-3-en, CUPE-3-en-base, CUPE-3-mls7, mbfa-english, mbfa-latin, mbfa-latin-benchmark,
+            mbfa-latin-noEnglish, mbfa-fallback, mfa-english_us_arpa-spk, mfa-english_mfa-spk]
+    device: cuda
 
   - name: every aligner on the clips MAPS was not trained on
     enabled: false
@@ -341,107 +348,93 @@ experiments:
     decoder: {boundary_bonus_cap: null, word_sil: false, sil_bonus: true, energy_weight: 0,
               filler_penalty: null, voicing_weight: 0}
 
-  # The Common Voice selection (cv_selection_parser.py), all 14 languages. Run them with
-  # `python evaluation/cv_eval.py`, which rebuilds the reference, aligns (cached runs are
-  # skipped), imports MFA (cv_<x>__mfa-cv) and appends dated rows to the dataset's _results/.
-  # BFA's own defaults for this text: punctuation SIL on (as the reference's seeds were made).
-  # device `cuda`: cv_eval.py picks the GPU per shell with CUDA_VISIBLE_DEVICES.
-  - name: Common Voice selection, English
+  # WildPhonemes, all 14 languages: the language's default model, and the fallback on all of them.
+  #   python evaluation/process_alignments.py --only "cv_*"
+  #   python evaluation/wildphonemes.py             # word starts, with intervals
+  # The MFA runs (cv_<x>__mfa-cv) were imported by cv_selection_parser.py.
+  # BFA's own default for this text: punctuation SIL on.
+  - name: WildPhonemes, English
     dataset: cv_en
-    model: [mbfa-latin, CUPE-3-en]
+    model: [mbfa-english, mbfa-latin, mbfa-latin-2.2, mbfa-fallback, CUPE-3-en]
     lang: en-us
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Spanish
+  - name: WildPhonemes, Spanish
     dataset: cv_es
-    model: [mbfa-latin]
+    model: [mbfa-latin, mbfa-latin-2.2, mbfa-fallback]
     lang: es
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, French
+  - name: WildPhonemes, French
     dataset: cv_fr
-    model: [mbfa-latin]
+    model: [mbfa-latin, mbfa-latin-2.2, mbfa-fallback]
     lang: fr
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Russian
+  - name: WildPhonemes, Russian
     dataset: cv_ru
-    model: [mbfa-cyrillic]
+    model: [mbfa-cyrillic, mbfa-fallback]
     lang: ru
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Greek
+  - name: WildPhonemes, Greek
     dataset: cv_el
-    model: [mbfa-other-alphabetic]
+    model: [mbfa-other-alphabetic, mbfa-fallback]
     lang: el
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Korean
+  - name: WildPhonemes, Korean
     dataset: cv_ko
-    model: [mbfa-other-alphabetic]
+    model: [mbfa-other-alphabetic, mbfa-fallback]
     lang: ko
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Vietnamese
+  - name: WildPhonemes, Vietnamese
     dataset: cv_vi
-    model: [mbfa-vietnamese]
+    model: [mbfa-vietnamese, mbfa-fallback]
     lang: vi
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Thai
+  - name: WildPhonemes, Thai
     dataset: cv_th
-    model: [mbfa-thai]
+    model: [mbfa-thai, mbfa-fallback]
     lang: th
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Tamil
+  - name: WildPhonemes, Tamil
     dataset: cv_ta
-    model: [mbfa-brahmic]
+    model: [mbfa-brahmic, mbfa-fallback]
     lang: ta
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Arabic
+  - name: WildPhonemes, Arabic
     dataset: cv_ar
-    model: [mbfa-abjad]
+    model: [mbfa-abjad, mbfa-fallback]
     lang: ar
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Urdu
+  - name: WildPhonemes, Urdu
     dataset: cv_ur
-    model: [mbfa-abjad]
+    model: [mbfa-abjad, mbfa-urdu, mbfa-fallback]
     lang: ur
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Japanese
+  - name: WildPhonemes, Japanese
     dataset: cv_ja
-    model: [mbfa-japanese]
+    model: [mbfa-japanese, mbfa-fallback]
     lang: ja
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Cantonese
+  - name: WildPhonemes, Cantonese
     dataset: cv_yue
-    model: [mbfa-cjk]
+    model: [mbfa-cjk, mbfa-fallback]
     lang: yue
-    device: cuda
     punctuation_sil: true
 
-  - name: Common Voice selection, Mandarin
+  - name: WildPhonemes, Mandarin
     dataset: cv_zh
-    model: [mbfa-cjk]
+    model: [mbfa-cjk, mbfa-fallback]
     lang: zh
-    device: cuda
     punctuation_sil: true
 
   - name: quick check
@@ -465,4 +458,4 @@ scoring:
   measure_group_errors: true        # true | false: mean error per phoneme group and manner class
   merge_two_token_phones: false     # true scores a std diphthong/affricate as the one phone the corpus labels
   limit_clips: -1                   # -1 = every clip | N = the first N of the paths list
-  plots: true                       # true | false: an error histogram per experiment in tmp/plots/
+  plots: false                      # true | false: an error histogram per experiment in tmp/plots/

@@ -15,7 +15,7 @@ tooltip.install();
 
 // ---------------------------------------------------------------------------------------------
 // Guides: what each phoneme token and each tone means (static/guides, built by
-// tools/build_annotation_guides.py). Optional: without them the page shows bare symbols.
+// ZerZabar's scripts/build_phoneme_guides.py). Optional: without them the page shows bare symbols.
 // ---------------------------------------------------------------------------------------------
 
 const guideCache = new Map();
@@ -1110,6 +1110,7 @@ function initConfig() {
     for (const code of codes) og.append(new Option(code, code));
     ls.append(og);
   }
+  ls.append(new Option("rare / other language", info.rare_lang));
   if (![...ls.options].some((o) => o.value === settings.lang)) {
     ls.add(new Option(settings.lang, settings.lang), 0);
   }

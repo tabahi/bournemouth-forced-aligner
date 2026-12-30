@@ -289,7 +289,7 @@ if __name__ == "__main__":
                     "boundaries then come from each clip's .PHN when the SRT has none)")
     ap.add_argument("--clip", default=None, help="path prefix, e.g. tmp/buckeye_samples/s0103a")
     ap.add_argument("--phoneme-set", choices=["std", "ph66"], default="std",
-                    help="std = standard_g2p + the latin p4mbfa checkpoint, ph66 = espeak-ng + "
+                    help="std = ZerZabar + the latin p4mbfa checkpoint, ph66 = espeak-ng + "
                          "p3cupe. Both are scored against the same boundaries.")
     ap.add_argument("--cfg", default="{}", help="JSON kwargs for BFA")
     ap.add_argument("--corrupt", choices=["extra_ends", "missing"], default=None,

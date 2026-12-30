@@ -31,15 +31,15 @@ bournemouth_aligner/
   p4mbfa/              std model family:  model.py (MbfaCNN, 3 heads), extractor.py (+ inventory check)
   phonemizers/         one per phoneme set, behind one interface
     base.py              Inventory: a head's label space (ids, groups, SIL, pad, output keys)
-    std.py               standard_g2p: text -> words -> IPA -> gold -> language-group tokens
+    std.py               ZerZabar: text -> words -> IPA -> gold -> language-group tokens
     ph66.py              espeak-ng + the ph66 mapper (imported lazily)
   ipamappers/          the ph66 mapper and espeak-ng phonemizer
-  standard_g2p/        VENDORED runtime of tabahi/CharsiuG2P's standard_g2p. Never edit by hand
+  g2p.py               the one module that imports ZerZabar (the G2P library): pins, languages, models
   helpers/mel_spec.py  vocoder-compatible mel spectrogram
   cpp_onnx/            v1 ONNX/C++ port, not updated for v2 (see the end of this page)
 evaluation/            the TIMIT/Buckeye benchmark harness (see docs/evaluation-methods.md)
 tests/                 pytest suite + tests/test_buckeye.py (a quick experiment script)
-tools/sync_standard_g2p.py   the only writer of bournemouth_aligner/standard_g2p/
+tools/upgrade_zerzabar.py    moves BFA to another ZerZabar release, if the tests pass
 examples/              runnable scripts, one per entry point
 docs/                  this documentation: the site at speech-industry.github.io/bournemouth-forced-aligner (mkdocs.yml)
 ```
@@ -107,9 +107,10 @@ they are listed here.
    without contacting the Hub. `warn_level=0` prints nothing at all, downloads included.
 8. **No compatibility shims.** v2 is a clean release. When renaming or removing something,
    delete the old spelling outright and update the tests and docs. Do not keep aliases.
-9. **The vendored `standard_g2p/` is a snapshot.** It is changed only by
-   `tools/sync_standard_g2p.py`. Changing the token tables invalidates every released mbfa model
-   (`check_inventory` will refuse them).
+9. **ZerZabar is pinned, twice.** The library in `pyproject.toml` and its models' commit in `g2p.py`
+   are only changed by `tools/upgrade_zerzabar.py`. Only `g2p.py` imports `zerzabar`, so a change
+   in its API is dealt with there. The token tables come from it, and a changed table invalidates
+   every released mbfa model (`check_inventory` refuses them, `tests/test_zerzabar.py` fails first).
 
 ## API reference
 
@@ -122,9 +123,13 @@ BFA(
     model_name=None,              # a published model by name, or any HF repo id in the same layout
     ckpt_path=None,               # a model on disk: release directory or training checkpoint
     lang="en-us",                 # language code; overrides the preset's language
-    g2p_model_dir=None,           # std: existing copy of the G2P model (default $BFA_G2P_DIR / HF cache)
+    g2p_model_dir=None,           # std: a local folder of ZerZabar models (default $ZERZABAR_MODELS / the Hub)
     g2p_device=None,              # std: device for the G2P (default: `device`)
-    g2p_cache_size=None,          # std: word -> IPA entries remembered (default 500k; 0 = unbounded)
+    g2p_cache_size=None,          # std: word readings remembered (default 500k; 0 = unbounded)
+    g2p_revision=None,            # std: branch/tag/commit of the G2P models (default: the newest)
+    pins=None,                    # std: your own pronunciations: {word: ipa}, a pin file, ...
+    use_dictionary=True,          # std: dictionary before the neural model (False: the model alone)
+    g2p_rules=True,               # std: acronyms, possessives and hyphenated words by rule
     punctuation_sil=True,         # std: write a SIL at pause punctuation
     decoder=None,                 # dict of decoder settings over the defaults (see below)
     fill_nonspeech=True,          # label uncovered stretches as inserted SIL / noise
@@ -153,13 +158,14 @@ BFA(
 | parameter | notes |
 |---|---|
 | `preset`, `lang` | `lang` is overridden by `preset` only while it is still the default. std takes BCP 47 / ISO 639-3 / espeak spellings ([language support](language-support.md)). ph66 takes espeak-ng codes. |
-| `model_name` | `mbfa-latin`, `mbfa-latin-benchmark`, `mbfa-latin-noEnglish`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic`, `CUPE-3-en`, `CUPE-3-en-base`, `CUPE-3-mls7`, or a repo id. |
-| `ckpt_path` | A p4mbfa model also fixes the language group, so `lang` must belong to that group. |
+| `model_name` | `mbfa-latin`, `mbfa-latin-benchmark`, `mbfa-latin-noEnglish`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic`, `mbfa-english`, `mbfa-urdu`, `mbfa-fallback`, `CUPE-3-en`, `CUPE-3-en-base`, `CUPE-3-mls7`, or a repo id. |
+| `ckpt_path` | A p4mbfa model also fixes the language group, so `lang` must belong to that group, or be `rare`. `mbfa-fallback` takes any language. |
+| `pins`, `use_dictionary`, `g2p_rules` | [How a word is read](language-support.md#how-a-word-is-read). An aligner with pins keeps a G2P instance of its own; the others share one. |
 | `duration_max` | Memory against batch size. Short segments are padded to this width, which dominates CPU time on short clips (100 TIMIT clips on a CPU in one call: 40 s at 30, 15 s at 10, identical onsets). It never truncates. |
 | `boundary_bonus_weight` | Helps boundary F1 on read speech, and hurts per-phone onset accuracy and spontaneous speech with ph66 models. See [the onset bonus](about-models.md#the-onset-bonus). |
 | `min_phone_frames` | If a segment cannot fit its text at this floor, it gets a shorter floor automatically. |
 | `low_confidence_level` | Confidence scales differ per model ([confidence](about-models.md#confidence)). |
-| `n_jobs` | Above 1, `process_segments` (and `process_sentences_batch`, `process_srt_file`) hands each batch's Viterbi to a pool of worker processes while the model runs on the next batch. Workers load no model, and the output is identical to `n_jobs=1`. It helps only when one call holds more than `batch_size` segments, or segments longer than `duration_max`, and mostly with the network on a GPU: 10 Buckeye interviews take 25 s instead of 61 s at `n_jobs=4`. On a CPU the network is the cost, and it changes little. 4 is enough except at `duration_max=10`, where 8 is a little faster. Workers are started with "spawn", so a script that sets it needs `if __name__ == "__main__":`. `close()` stops the pool. |
+| `n_jobs` | Above 1, `process_segments` (and `process_sentences_batch`, `process_srt_file`) hands each batch's Viterbi to a pool of worker processes while the model runs on the next batch. Workers load no model, and the output is identical to `n_jobs=1`. It helps only when one call holds more than `batch_size` segments, or segments longer than `duration_max`, and mostly with the network on a GPU: 10 Buckeye interviews take 32 s instead of 64 s at `n_jobs=4`. On a CPU the network is the cost, and it changes little. 4 is enough. Workers are started with "spawn", so a script that sets it needs `if __name__ == "__main__":`. `close()` stops the pool. |
 
 ### Methods
 
@@ -174,9 +180,10 @@ BFA(
 | `textgrid_segments(textgrid_path, tier=None, ipa=False)` | (static) The tier's labelled intervals as segments, and the tier: `(segments, tier)`. |
 | `phonemize_sentence(text)` | The phonemizer's output. See below. |
 | `phonemize_ipa(ipa)` | The same dict for an IPA transcription, without the G2P or espeak-ng, in either set. Warns about phonemes that cannot be aligned as written. See [language support](language-support.md#already-phonemized-input). |
+| `pin(word, ipa)` / `unpin(word)` | (std) Fix the pronunciation of a word in the current language, or undo it. |
 | `extract_timestamps_from_segment_batch(wavs, wav_lens, phoneme_sequences, ...)` | The low-level call: padded waveforms + id sequences → 7-tuples `(id, start_frame, end_frame, target_idx, confidence, start_ms, end_ms)`. |
 | `load_model(preset=..., model_name=None, ckpt_path=None)` | Switch model, and the language if none was given explicitly. |
-| `phonemizer.set_backend(language=...)` | Switch language within the current language group (std) or espeak voice (ph66). |
+| `phonemizer.set_backend(language=...)` | Switch language within the current language group (std) or espeak voice (ph66). The model stays: from English (`mbfa-english`) use `load_model(preset=...)`. |
 | `detect_speech_segments(wav)` | The energy VAD: `[(start_s, end_s), ...]`. |
 | `convert_to_textgrid(result, output_file=None, include_confidence=False, xmax=None, extra_tiers=None)` | Praat TextGrid with phoneme, word and group tiers over every segment, gaps as empty intervals. Returns the string when `output_file` is None. |
 | `plot_mel_alignment(result, wav, save_path, ...)` | Mel spectrogram with the alignment drawn on it. |
@@ -218,7 +225,7 @@ r["pg16"]      # [7, 2, 14, 2, 8, 13, 5]
     "tone": [...], "stress": [...], "length": [...],
     "phoneme_ts": [
       {"phoneme_id": 22, "phoneme_label": "b", "ipa_label": "b",
-       "start_ms": 0.0, "end_ms": 52.5, "confidence": 0.89,
+       "start_ms": 0.0, "end_ms": 57.5, "confidence": 0.23,
        "target_seq_idx": 0, "index": 0, "tone": 0, "stress": 0, "length": 0}
     ],
     "group_ts": [{"group_id": 5, "group_label": "stop_voiced", "start_ms": 0.0, "end_ms": 52.5, "confidence": 0.46, "target_seq_idx": 0, "index": 0}],
@@ -251,8 +258,9 @@ r["pg16"]      # [7, 2, 14, 2, 8, 13, 5]
 - `coverage_analysis["bad_alignment"]` is set when more than `bad_confidence_threshold` of a
   segment's phones (over 60 phones) fall below `low_confidence_level`, or when confidence is
   healthy at the start of a segment and collapses at the end (an alignment that ran away from its audio).
-- `phoneme_label` is the model's token, and `ipa_label` is what the phonemizer wrote. ph66 splits a
-  compound phoneme into two entries, and the second has `ipa_label: "-"`.
+- `phoneme_label` is the model's token, and `ipa_label` is what the phonemizer wrote. A
+  phoneme split into two entries (ph66: `ɑːɹ`; std: `ɔ͡ɪ`) has `ipa_label: "-"` on the second. The
+  TextGrid joins the two into one interval.
 
 
 ## Pauses and non-speech (2.1)
@@ -435,15 +443,17 @@ it lost the alignment on long recordings (see the [CHANGELOG](../CHANGELOG.md)).
 3. the huggingface_hub cache (`~/.cache/huggingface`, moved with `$HF_HOME`), with no network call
 4. `huggingface.co/Tabahi/<name>`, downloading those two files only (~55 MB)
 
-The G2P model `charsiu/g2p_multilingual_byT5_small_100` (~1.2 GB) plus the `google/byt5-small`
-tokenizer are fetched on the first call that phonemizes std text. `$BFA_G2P_DIR` /
-`g2p_model_dir=` point at an existing copy. One G2P instance is shared per (directory, device).
-Each `process_segments` call runs all of its segments' new words through the G2P together,
-shortest first, in batches of up to 128 words and 2,048 padded input bytes (~0.25 GB on top of
-the weights, so the G2P fits a 2 GB GPU). Words already in the cache never reach the model.
+The G2P models are [Tabahi/ZerZabar](https://huggingface.co/Tabahi/ZerZabar)'s. ZerZabar downloads
+each one (3-100 MB, its dictionary included) the first time std text in one of its languages is
+phonemized, into the same cache. They are not pinned: ZerZabar loads the newest (`main`), and
+when the Hub is reachable a model updated there replaces the cached one. `g2p_model_dir=` /
+`$ZERZABAR_MODELS` use a local folder of models, `g2p_revision=` / `$ZERZABAR_REVISION` another
+release. One G2P instance is shared per (release, device, cache size). Each `process_segments` call
+reads all of its segments' new words together first, in batches.
 
 A repository updated on the Hub is **not** picked up by a machine that already has it cached.
-Delete it from the cache to refresh.
+Delete it from the cache to refresh. The exception is a cached `mbfa-latin` or `mbfa-abjad` of
+BFA 2.2 (`hub.REPLACED`): 2.3 downloads those two again, once, and offline uses the old copy with a warning.
 
 ## Testing
 
@@ -458,6 +468,7 @@ python tests/test_buckeye.py --n 40 --cfg '{"boundary_bonus_weight": 0}'
 |---|---|---|
 | `test_core.py` | end-to-end alignment, output structure, TextGrid, embeddings | released models (downloads on first run) |
 | `test_std.py` | std phonemizer, inventory check, release/checkpoint loading, full pipeline | nothing: builds a random-weight p4mbfa model |
+| `test_zerzabar.py` | the frozen token tables, and the real G2P models: words, pins, every language | the G2P models; skips those not cached, downloads all with `BFA_TEST_G2P=all` |
 | `test_vad.py` | the energy VAD | nothing |
 | `test_cli.py` | `balign` flags, preset resolution, end-to-end CLI | released models |
 | `test_eval_labels.py` | TIMIT/Buckeye label → std token tables | nothing |
@@ -485,29 +496,45 @@ are in [evaluation.md](evaluation.md).
 ### A new model for an existing language group
 
 1. Train and export it in [bfa_models](https://github.com/tabahi/bfa_models)
-   (`p4mbfa/export_hf.py export`). The release must carry the token list of the vendored
-   standard_g2p (fingerprint in `standard_g2p/VENDORED.md`).
+   (`p4mbfa/export_hf.py export`). The release must carry the token list of the pinned
+   ZerZabar (`g2p.lang_group_inventory`, fingerprint `9438371ed6dd`).
 2. Test it with `BFA(ckpt_path="<release dir>", lang="...")` and score it with `evaluation/`: add it
    to `models:` in `evaluate.yaml` as a `ckpt_path` entry.
 3. To make it a preset, publish it under `Tabahi/` and change the name in `presets.py`.
 
 ### A new language group
 
-The token list and the language membership already exist in standard_g2p. Train a model with
+The token list and the language membership already exist in ZerZabar. Train a model with
 the group's yaml in `bfa_models/p4mbfa/`, add `"<group>": "<the published repo name>"` to
 `presets.P4MBFA_MODELS`, and add the group to [language-support.md](language-support.md).
-Nothing in `core.py` changes. If the group needs a word segmenter, it is already handled in
-`standard_g2p/word_segmentation.py`. Add the package as an extra in `pyproject.toml` and `setup.py`.
+Nothing in `core.py` changes. If the group needs a word segmenter, it belongs in
+ZerZabar's `word_segmentation.py`. Add the package as an extra in `pyproject.toml`.
 
-### Updating standard_g2p
+### Upgrading ZerZabar
 
 ```bash
-python tools/sync_standard_g2p.py /path/to/CharsiuG2P
+python tools/upgrade_zerzabar.py                       # the newest release on PyPI
+python tools/upgrade_zerzabar.py --source ../ZerZabar  # try a checkout before it is released
 ```
 
-This copies the runtime modules verbatim and writes `VENDORED.md`. If the gold inventory
-fingerprint changes, every released mbfa model stops loading (on purpose), and has to be retrained
-or re-exported against the new tables.
+It installs the release, moves the pin (`pyproject.toml` / `requirements.txt`), downloads every G2P
+model and runs all tests. If any fail, the pin and the old library are put back. Otherwise review
+`git diff` and commit it.
+
+The models are not pinned: every install loads the newest on the Hub's `main`, so a model updated
+there reaches users without a BFA release, and without a test run. Run `pytest tests/test_zerzabar.py`
+after uploading models. Models a released library cannot load must not go to `main`.
+
+`tests/test_zerzabar.py` is what a release has to pass. Its token tables are frozen: if they fail, fix
+ZerZabar, not the test. Every released mbfa model decodes exactly those lists. The tests check what
+the G2P says, not how well it aligns, so after a larger G2P change also run `evaluation/`.
+
+If `tests/test_guides.py` fails after an upgrade, a token list changed: refresh the web interface's phoneme guides from a
+ZerZabar checkout.
+
+```bash
+python scripts/build_phoneme_guides.py --fleurs tmp/fleurs --download --json <BFA>/web_interface/static/guides
+```
 
 ### A decoder change
 

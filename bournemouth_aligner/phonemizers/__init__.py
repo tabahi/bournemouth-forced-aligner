@@ -1,11 +1,11 @@
 """
 Phonemizers: text -> the id sequence a model head was trained on.
 
-    std   standard_g2p (ByT5 G2P, 100 languages) -> one token list per language group
+    std   ZerZabar (dictionaries + a neural G2P per language group) -> one token list per language group
     ph66  espeak-ng -> 66 phonemes shared by every language
 
 `make_phonemizer` is the one entry point; each backend is imported only when asked for, so the
-std set does not need espeak-ng and ph66 does not need transformers.
+std set does not need espeak-ng.
 """
 
 from .base import Inventory
@@ -20,8 +20,7 @@ def make_phonemizer(phoneme_set, language, **std_options):
     Args:
         phoneme_set: 'std' or 'ph66'.
         language: canonical BCP 47 code for std, espeak-ng code for ph66.
-        **std_options: `device`, `model_dir`, `cache_size`, `punctuation_sil`, `verbose` -
-            see `std.StdPhonemizer`. ph66 takes only `verbose`.
+        **std_options: `std.StdPhonemizer`'s arguments. ph66 takes only `verbose`.
     """
     if phoneme_set == "ph66":
         from .ph66 import make_ph66_phonemizer

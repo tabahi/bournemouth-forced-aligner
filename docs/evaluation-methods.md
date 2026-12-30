@@ -204,23 +204,33 @@ to ask on (a batch job), rows are only replaced with `--yes`.
 
 For each experiment scored it also prints the full breakdown and writes
 `tmp/plots/<experiment>.json` (the detail, including `all_distances`: for every hand-labelled
-boundary, the distance to the nearest predicted onset) and `.png` (the histogram of those
-distances).
+boundary, the distance to the nearest predicted onset). With `scoring.plots: true` it also draws their
+histogram, a `.png` beside it.
 
-## Step 3: the figures for the docs
-
-The [evaluation](evaluation.md) page shows the runs in `evaluation/results/` and the plots in
-`evaluation/plots/`: published copies, refreshed by hand. After a new full-corpus run, copy
-`local/results/results_<dataset>.csv` into `evaluation/results/`, copy that run's
-`tmp/plots/<experiment>.png` and `.json` into `evaluation/plots/`, then redraw the two
-comparison figures:
+## WildPhonemes: word edges in 14 languages
 
 ```bash
-python evaluation/plot_summary.py      # evaluation/plots/summary_f1.png, summary_distance.png
+python evaluation/process_alignments.py --only "cv_*_v23"    # align
+python evaluation/wildphonemes.py                            # score
 ```
 
-It draws one bar group or line per method from the full-corpus rows (`cfg_subset` -1) of each CSV.
-Only the `.png` files in `evaluation/plots/` are committed. The JSONs are ~3 MB each and stay local.
+The datasets `cv_<lang>` are the clips of [WildPhonemes](https://doi.org/10.5281/zenodo.24484757) v1.0.0. `wildphonemes.py`
+scores word edges against the released labels and writes `scores.csv` and `differences.csv` to
+`local/results/wildphonemes/`. Every clip is scored for every
+system. The `selected_on` column marks the rows where part of the clips chose the model's checkpoint (`TUNED_ON` in the script: add a new
+model there), and `half` has the other half of the speakers beside all clips, to check that this makes no difference. The
+published copies are `evaluation/results/wildphonemes_*.csv`.
+
+A run is named by its model. If a published model was replaced under the same name, `process_alignments.py` refuses the
+old cached run (it compares the `source_checkpoint`): move the run and its CSV row aside.
+
+## Publishing the scores
+
+The [evaluation](evaluation.md) page shows the full-corpus runs. After a new one, copy
+`local/results/results_<dataset>.csv` into `evaluation/results/`, which holds the published copies.
+
+`python evaluation/plot_summary.py` draws two comparison figures from the CSVs and the JSONs in `tmp/plots/`. The page
+does not use them.
 
 ### Reading the CSV
 
@@ -258,10 +268,10 @@ All in `evaluation/`.
 | `align_with_ctc_wav2vec.py` | the phoneme CTC baseline (wav2vec2 + torchaudio `forced_align`) of step 1; not run directly |
 | `align_with_charsiu.py` | Charsiu W2V2-FS of step 1; not run directly |
 | `compute_metrics.py` | step 2 |
-| `plot_summary.py` | step 3: the comparison figures on the evaluation page |
+| `wildphonemes.py` | scores the word edges of WildPhonemes, with intervals |
+| `plot_summary.py` | comparison figures of the full-corpus runs, for when you want them |
 | `config.py` | reads and checks the yaml |
 | `layout.py` | where files go |
 | `dataset/` | the corpus parsers (`timit_parser.py`, `buckeye_parser.py`, `l2arctic_parser.py`), the label tables (`std_labels.py`), and the training probe cache (`probe_cache.py`) |
 | `LABEL_MAPPING.md` | how each corpus's labels become reference boundaries |
 | `results/results_<dataset>.csv` | the scores |
-| `plots/` | the histograms and figures that the evaluation page shows |

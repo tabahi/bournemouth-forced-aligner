@@ -4,7 +4,7 @@ Transcriptions that are already IPA: how both phoneme sets read them.
     "ˈmamə | ˈmɨla ˈramu"  ->  ["ˈmamə", None, "ˈmɨla", "ˈramu"]     (None: a pause)
 
 Words are separated by whitespace, and the phonemes inside a word need no separator: the
-standard_g2p IPA segmenter splits them (`gold_g2p.segment_ipa` / `decompose_ipa`), so a tie bar
+ZerZabar IPA segmenter splits them (`zerzabar.ipa.segment_ipa` / `decompose_ipa`), so a tie bar
 keeps an affricate whole (`t͡ʃ`) and `tʃ` is two phonemes. `|` and `‖` (the IPA minor and major
 group marks) and an explicit `<SIL>` are pauses; `, ; ? … — –` are pauses too when punctuation
 silences are on, and are dropped when they are off. `.` is a syllable break, not a pause, and

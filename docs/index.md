@@ -9,11 +9,11 @@ hide:
 
 # Bournemouth Forced Aligner
 
-**Find where every phoneme and word starts and ends in a recording, in 82 languages.**
+**Find where every phoneme and word starts and ends in a recording, in 83 languages.**
 
 BFA is a multilingual forced aligner. Given speech audio and its transcript, it returns start and
 end times for every phoneme and word, exported as Praat TextGrids or JSON. Pronunciations come
-from a neural grapheme-to-phoneme model, so no pronunciation dictionary and no training on your
+from built-in dictionaries and a neural grapheme-to-phoneme model, so no dictionary to find and no training on your
 data are needed.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
@@ -52,8 +52,8 @@ spectrogram, its boundaries draggable, and the model's alternatives ranked by pr
 
     ---
 
-    The 82 languages, the model each one uses, and what to know about tone, stress and word
-    segmentation.
+    The 83 languages, the model each one uses, and what to know about tone, stress and word
+    segmentation. Also: aligning IPA you wrote yourself.
 
     [:octicons-arrow-right-24: Language support](language-support.md)
 
@@ -71,7 +71,7 @@ spectrogram, its boundaries draggable, and the model's alternatives ranked by pr
 
     Every phoneme token of each language group, with example words and where its boundaries go.
 
-    [:octicons-arrow-right-24: Phoneme guides](phoneme-guides/index.md)
+    [:octicons-arrow-right-24: Phoneme guides](https://github.com/tabahi/zerzabar/blob/main/docs/phoneme-guides/README.md)
 
 -   :material-brain:{ .lg .middle } **About the models**
 
@@ -111,23 +111,32 @@ spectrogram, its boundaries draggable, and the model's alternatives ranked by pr
 
 | | |
 |---|---|
-| Speed | 6-20× faster than real time on a CPU, 100-500× with a GPU |
+| Speed | 7-29× faster than real time on a CPU, 85-290× with a GPU |
 | Resolution | 5 ms frames, with each boundary placed between frames |
-| Languages | 82 with the default phoneme set, including Mandarin, Cantonese, Japanese, Korean, Vietnamese, Thai, Arabic, Persian, Hindi and Greek; 80+ through espeak-ng (`ph66`) |
+| Languages | 83 with the default phoneme set, including Mandarin, Cantonese, Japanese, Korean, Vietnamese, Thai, Arabic, Persian, Hindi and Greek; 80+ through espeak-ng (`ph66`) |
 | Output | Praat TextGrid; JSON with phoneme, word and phoneme-group times, plus tone, stress and length; phoneme embeddings |
 | Runs on | Linux, macOS, Windows |
 
 ## Accuracy
 
 Phoneme-boundary F1 on two hand-labelled English corpora (TIMIT, 6,300 read sentences; Buckeye,
-255 conversational recordings), against the Montreal Forced Aligner (MFA):
+255 conversational recordings):
 
-| | TIMIT, within 10 ms | TIMIT, within 25 ms | Buckeye, within 25 ms |
-|---|---:|---:|---:|
-| BFA `CUPE-3-en` (ph66, English) | **58.7** | 76.8 | 74.2 |
-| BFA `mbfa-latin` (default, 36 languages) | 53.7 | 72.6 | 68.4 |
-| MFA `english_us_arpa` (English model + dictionary) | 55.2 | **80.9** | **84.3** |
+| | trained on | TIMIT, within 10 ms | TIMIT, within 25 ms | Buckeye, within 25 ms |
+|---|---|---:|---:|---:|
+| `CUPE-3-en` (ph66) | English | **60.7** | **79.1** | **77.2** |
+| `mbfa-english` (std, the default for English) | English | 59.0 | 78.0 | 75.4 |
+| `mbfa-latin` (std) | 36 languages | 56.5 | 75.8 | 72.2 |
+| `mbfa-fallback` (std) | 63 languages, no English | 55.3 | 74.2 | 71.5 |
+| *for reference: MFA `english_us_arpa`* | English, with a dictionary | 55.2 | 80.9 | 84.3 |
 
-BFA's boundaries are more precise (better within 10 ms, lower median error), MFA has fewer large
-misses, and one BFA model covers 36 languages with no dictionary. Speed, robustness to transcript
-errors and the full analysis are on the [evaluation](evaluation.md) page.
+*Bold: the best BFA model. The Montreal Forced Aligner (MFA) uses one acoustic model and one dictionary per language.*
+
+- **One model, many languages.** `mbfa-latin` aligns 36 languages with nothing to set up, and within 10 ms on TIMIT it scores
+  higher than this English-only MFA model. `mbfa-fallback`, which never heard English, is level with it.
+- **Across 13 languages** of volunteer recordings, BFA's default models place 76.7% of word starts within 25 ms on average, and MFA, with a
+  separate model for each language, 78.3% ([table](evaluation.md#word-starts-in-14-languages)).
+- **Buckeye** scores favour MFA: its labels started from an aligner of the same kind.
+
+The [FA-Bench leaderboard](https://www.olewave.com/en/leaderboard/fa-bench#fa-phone) compares phone-level aligners on the same two corpora.
+Speed and the full analysis are on the [evaluation](evaluation.md) page.

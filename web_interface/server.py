@@ -27,7 +27,8 @@ def create_app(device="auto"):
 
     from bournemouth_aligner import __version__, presets
     from bournemouth_aligner.phonemizers.std import std_inventory
-    from bournemouth_aligner.standard_g2p.gold_g2p import TONE_VOCAB
+    from bournemouth_aligner.g2p import ipa as _ipa
+    TONE_VOCAB = _ipa.TONE_VOCAB
     from bournemouth_aligner.utils import detect_device_automatically
 
     app = Flask(__name__, static_folder=None)
@@ -52,6 +53,7 @@ def create_app(device="auto"):
             "version": __version__,
             "device": detect_device_automatically() if device == "auto" else device,
             "languages": presets.std_languages(),
+            "rare_lang": presets.RARE,
             "default_lang": "en-us",
             "whisper_models": [{"id": i, "label": l} for i, l in engine.WHISPER_MODELS],
             "default_whisper": engine.DEFAULT_WHISPER,

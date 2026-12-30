@@ -29,7 +29,8 @@ The rules (all times in ms, energy in dB over 10 ms windows at a 1 ms hop):
 
 import numpy as np
 
-STOP_CHARS = set("pbtdkgɡqcɟʔʈɖɓɗ")
+# Every stop letter of the IPA, not only those of today's token lists.
+STOP_CHARS = set("pbtdkgɡqɢcɟʔʡʈɖɓɗʄɠʛ")
 
 DEFAULTS = dict(
     floor_pct=10.0, noise_db=12.0, smooth_ms=30, min_noise_ms=40, click_db=20.0,

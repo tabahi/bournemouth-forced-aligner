@@ -1,6 +1,7 @@
 # Runs the tests and checks the package that would be released. Publishes nothing.
-# Real-model tests run on CUPE-3-en-base (ph66, ~54 MB). HF_HUB_OFFLINE stops anything else from
-# downloading, so tests that need the 1.2 GB G2P model or a std checkpoint skip.
+# Real-model tests run on CUPE-3-en-base (ph66, ~54 MB) and the English G2P model (~100 MB).
+# HF_HUB_OFFLINE stops anything else from downloading, so tests that need another G2P model or a
+# std checkpoint skip. tools/upgrade_zerzabar.py runs the G2P tests on every model.
 name: ci
 
 on:
@@ -46,11 +47,13 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface/hub
-          key: hf-${{ env.BFA_TEST_PH66_MODEL }}-v1
-      - name: Download the test model
+          key: hf-${{ env.BFA_TEST_PH66_MODEL }}-${{ hashFiles('bournemouth_aligner/g2p.py') }}
+      - name: Download the test models
         env:
           HF_HUB_OFFLINE: "0"
-        run: python -c "from bournemouth_aligner import hub; print(hub.resolve_model('$BFA_TEST_PH66_MODEL'))"
+        run: |
+          python -c "from bournemouth_aligner import hub; print(hub.resolve_model('$BFA_TEST_PH66_MODEL'))"
+          python -c "from bournemouth_aligner.phonemizers.std import StdPhonemizer; print(StdPhonemizer('en').g2p)"
       - name: Test
         run: python -m pytest
 

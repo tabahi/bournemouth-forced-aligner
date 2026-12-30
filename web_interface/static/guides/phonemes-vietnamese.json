@@ -1,7 +1,7 @@
 {
 "group": "vietnamese",
 "model": "mbfa-vietnamese",
-"source": "FLEURS dev transcripts, through bournemouth_aligner's std G2P",
+"source": "FLEURS dev transcripts, through ZerZabar",
 "note": "Tone is a separate layer, not part of these tokens: see the tone guide. k͡p and ŋ͡m are the finals -c and -ng after rounded vowels: the lips close as well. A ʔ at the end of a syllable (bị = b i ʔ) is the glottal closure of the nặng tone.",
 "lang_names": {
 "vi": "Vietnamese"
@@ -48,11 +48,11 @@
 "langs": [
 [
 "vi",
-7.43
+7.37
 ]
 ],
 "also": [],
-"count": 2345
+"count": 2300
 },
 "s": {
 "name": "voiceless alveolar fricative",
@@ -68,11 +68,11 @@
 "langs": [
 [
 "vi",
-2.0
+1.93
 ]
 ],
 "also": [],
-"count": 632
+"count": 602
 },
 "i": {
 "name": "close front unrounded vowel",
@@ -88,11 +88,11 @@
 "langs": [
 [
 "vi",
-5.36
+5.33
 ]
 ],
 "also": [],
-"count": 1693
+"count": 1665
 },
 "e": {
 "name": "close-mid front unrounded vowel",
@@ -108,11 +108,11 @@
 "langs": [
 [
 "vi",
-1.99
+1.96
 ]
 ],
 "also": [],
-"count": 629
+"count": 612
 },
 "n": {
 "name": "alveolar nasal",
@@ -128,11 +128,11 @@
 "langs": [
 [
 "vi",
-5.4
+5.39
 ]
 ],
 "also": [],
-"count": 1705
+"count": 1683
 },
 "t": {
 "name": "voiceless alveolar stop",
@@ -148,11 +148,11 @@
 "langs": [
 [
 "vi",
-4.05
+3.99
 ]
 ],
 "also": [],
-"count": 1277
+"count": 1247
 },
 "l": {
 "name": "alveolar lateral approximant",
@@ -168,11 +168,11 @@
 "langs": [
 [
 "vi",
-1.81
+1.77
 ]
 ],
 "also": [],
-"count": 571
+"count": 553
 },
 "k": {
 "name": "voiceless velar stop",
@@ -188,11 +188,11 @@
 "langs": [
 [
 "vi",
-6.74
+6.75
 ]
 ],
 "also": [],
-"count": 2127
+"count": 2109
 },
 "o": {
 "name": "close-mid back rounded vowel",
@@ -208,7 +208,7 @@
 "langs": [
 [
 "vi",
-3.23
+3.26
 ]
 ],
 "also": [],
@@ -217,22 +217,11 @@
 "r": {
 "name": "alveolar trill",
 "class": "rhotic",
-"plain": "a rolled r",
-"examples": [
-[
-"vi",
-"super-g",
-"s u p ɛ r ɣ"
-]
-],
-"langs": [
-[
-"vi",
-0.28
-]
-],
+"plain": "a rolled r. Rare: not in the test sentences of any trained language",
+"examples": [],
+"langs": [],
 "also": [],
-"count": 87
+"count": 0
 },
 "m": {
 "name": "bilabial nasal",
@@ -248,7 +237,7 @@
 "langs": [
 [
 "vi",
-2.69
+2.72
 ]
 ],
 "also": [],
@@ -268,11 +257,11 @@
 "langs": [
 [
 "vi",
-3.08
+3.09
 ]
 ],
 "also": [],
-"count": 972
+"count": 965
 },
 "u": {
 "name": "close back rounded vowel",
@@ -288,11 +277,11 @@
 "langs": [
 [
 "vi",
-2.4
+2.42
 ]
 ],
 "also": [],
-"count": 759
+"count": 757
 },
 "f": {
 "name": "voiceless labiodental fricative",
@@ -308,11 +297,11 @@
 "langs": [
 [
 "vi",
-0.83
+0.77
 ]
 ],
 "also": [],
-"count": 263
+"count": 241
 },
 "j": {
 "name": "palatal approximant",
@@ -328,11 +317,11 @@
 "langs": [
 [
 "vi",
-3.61
+3.69
 ]
 ],
 "also": [],
-"count": 1141
+"count": 1153
 },
 "ə": {
 "name": "mid central vowel (schwa)",
@@ -348,11 +337,11 @@
 "langs": [
 [
 "vi",
-4.94
+5.09
 ]
 ],
 "also": [],
-"count": 1560
+"count": 1589
 },
 "b": {
 "name": "voiced bilabial stop",
@@ -368,11 +357,11 @@
 "langs": [
 [
 "vi",
-1.83
+1.84
 ]
 ],
 "also": [],
-"count": 579
+"count": 575
 },
 "p": {
 "name": "voiceless bilabial stop",
@@ -388,11 +377,11 @@
 "langs": [
 [
 "vi",
-0.67
+0.66
 ]
 ],
 "also": [],
-"count": 212
+"count": 205
 },
 "ɛ": {
 "name": "open-mid front unrounded vowel",
@@ -408,11 +397,11 @@
 "langs": [
 [
 "vi",
-1.8
+1.84
 ]
 ],
 "also": [],
-"count": 569
+"count": 573
 },
 "w": {
 "name": "labial-velar approximant",
@@ -428,11 +417,11 @@
 "langs": [
 [
 "vi",
-3.71
+3.73
 ]
 ],
 "also": [],
-"count": 1170
+"count": 1164
 },
 "v": {
 "name": "voiced labiodental fricative",
@@ -448,11 +437,11 @@
 "langs": [
 [
 "vi",
-2.11
+2.12
 ]
 ],
 "also": [],
-"count": 665
+"count": 662
 },
 "z": {
 "name": "voiced alveolar fricative",
@@ -468,11 +457,11 @@
 "langs": [
 [
 "vi",
-2.34
+2.3
 ]
 ],
 "also": [],
-"count": 738
+"count": 718
 },
 "ʔ": {
 "name": "glottal stop",
@@ -488,7 +477,7 @@
 "langs": [
 [
 "vi",
-3.24
+3.28
 ]
 ],
 "also": [],
@@ -508,11 +497,11 @@
 "langs": [
 [
 "vi",
-2.58
+2.54
 ]
 ],
 "also": [],
-"count": 813
+"count": 794
 },
 "ŋ": {
 "name": "velar nasal",
@@ -528,31 +517,20 @@
 "langs": [
 [
 "vi",
-4.5
+4.58
 ]
 ],
 "also": [],
-"count": 1421
+"count": 1429
 },
 "ʃ": {
 "name": "voiceless postalveolar fricative",
 "class": "fricative",
-"plain": "sh as in “ship”",
-"examples": [
-[
-"vi",
-"bush",
-"b u ʃ"
-]
-],
-"langs": [
-[
-"vi",
-0.06
-]
-],
+"plain": "sh as in “ship”. Rare: not in the test sentences of any trained language",
+"examples": [],
+"langs": [],
 "also": [],
-"count": 19
+"count": 0
 },
 "ɯ": {
 "name": "close back unrounded vowel",
@@ -568,7 +546,7 @@
 "langs": [
 [
 "vi",
-3.54
+3.58
 ]
 ],
 "also": [],
@@ -588,11 +566,11 @@
 "langs": [
 [
 "vi",
-1.69
+1.71
 ]
 ],
 "also": [],
-"count": 535
+"count": 534
 },
 "x": {
 "name": "voiceless velar fricative",
@@ -612,7 +590,7 @@
 ]
 ],
 "also": [],
-"count": 346
+"count": 345
 },
 "ʂ": {
 "name": "voiceless retroflex fricative",
@@ -637,11 +615,11 @@
 "langs": [
 [
 "vi",
-0.39
+0.36
 ]
 ],
 "also": [],
-"count": 123
+"count": 113
 },
 "ɲ": {
 "name": "palatal nasal",
@@ -657,11 +635,11 @@
 "langs": [
 [
 "vi",
-1.24
+1.25
 ]
 ],
 "also": [],
-"count": 393
+"count": 390
 },
 "ʈ": {
 "name": "voiceless retroflex stop",
@@ -686,11 +664,11 @@
 "langs": [
 [
 "vi",
-1.99
+2.02
 ]
 ],
 "also": [],
-"count": 629
+"count": 632
 },
 "c": {
 "name": "voiceless palatal stop",
@@ -706,11 +684,11 @@
 "langs": [
 [
 "vi",
-2.79
+2.85
 ]
 ],
 "also": [],
-"count": 881
+"count": 890
 },
 "ɤ̆": {
 "name": "close-mid back unrounded vowel, extra-short",
@@ -726,7 +704,7 @@
 "langs": [
 [
 "vi",
-2.41
+2.44
 ]
 ],
 "also": [],
@@ -755,11 +733,11 @@
 "langs": [
 [
 "vi",
-2.04
+2.05
 ]
 ],
 "also": [],
-"count": 643
+"count": 640
 },
 "ɤ": {
 "name": "close-mid back unrounded vowel",
@@ -775,7 +753,7 @@
 "langs": [
 [
 "vi",
-1.45
+1.47
 ]
 ],
 "also": [],
@@ -795,11 +773,11 @@
 "langs": [
 [
 "vi",
-2.28
+2.35
 ]
 ],
 "also": [],
-"count": 721
+"count": 733
 },
 "k͡p": {
 "name": "labial-velar stop",
@@ -815,7 +793,7 @@
 "langs": [
 [
 "vi",
-0.38
+0.39
 ]
 ],
 "also": [],

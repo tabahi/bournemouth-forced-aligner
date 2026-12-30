@@ -233,10 +233,8 @@ ts_visualize.py
 plan-for-improvements.md
 *.code-workspace
 
-# Published with the docs: the evaluation scores and figures (docs/evaluation.md).
-# The scoring JSONs beside the figures are ~3 MB each and stay local.
+# Published with the docs: the evaluation scores (docs/evaluation.md).
 !evaluation/results/*.csv
-evaluation/plots/*.json
 
 # Research notes, experiment scripts
 bfa_research/

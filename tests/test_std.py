@@ -2,7 +2,7 @@
 """
 Tests for the std phoneme set and the p4mbfa model family.
 
-Nothing here downloads anything. The G2P model (~1.2 GB) and the released models are
+Nothing here downloads anything. The G2P models and the released models are
 replaced by what the code path under test actually needs:
 
   - a p4mbfa model with RANDOM weights, written to a temp directory in the released layout
@@ -20,6 +20,7 @@ audio, labelled in the right inventory.
 
 import json
 import os
+import re
 import sys
 
 import pytest
@@ -32,9 +33,10 @@ from bournemouth_aligner.extractors import load_extractor
 from bournemouth_aligner.p4mbfa import MbfaCNN
 from bournemouth_aligner.phonemizers.std import StdPhonemizer, std_inventory
 from bournemouth_aligner.segmental import checkpoint_family
-from bournemouth_aligner.standard_g2p import lang_codes as lc
-from bournemouth_aligner.standard_g2p import lang_group_inventory as LGI
-from bournemouth_aligner.standard_g2p import phoneme_inventory_gold as PI
+from bournemouth_aligner.g2p import lang_codes as lc
+from bournemouth_aligner.g2p import lang_group_inventory as LGI
+from bournemouth_aligner.g2p import phoneme_inventory_gold as PI
+from bournemouth_aligner import g2p as G
 
 # What a p4mbfa run's yaml puts in `hyper_parameters`, as far as the decoder reads it.
 DECODER_HP = dict(min_phone_frames=6, soft_phone_frames=10, soft_frame_cost=1.0,
@@ -50,7 +52,7 @@ GEOMETRY_KEYS = ('sample_rate', 'window_size_ms', 'window_stride_ms')
 def _random_model(lang_group):
     torch.manual_seed(0)
     return MbfaCNN(input_wav_length=1920, n_phg=15, lang_group=lang_group,
-                   n_tokens=LGI.n_tokens(lang_group), n_tones=22)
+                   n_tokens=len(G.tokens_of(lang_group)), n_tones=22)
 
 
 def make_checkpoint(path, lang_group='latin'):
@@ -59,7 +61,7 @@ def make_checkpoint(path, lang_group='latin'):
     torch.save({
         'model_config': model.save_config_state_dict(),
         'hyper_parameters': dict(DECODER_HP, lang_group=lang_group,
-                                 n_tokens=LGI.n_tokens(lang_group)),
+                                 n_tokens=len(G.tokens_of(lang_group))),
         'state_dict': {f'model.{k}': v for k, v in model.state_dict().items()},
     }, path)
     return path
@@ -81,7 +83,7 @@ def make_release(directory, lang_group='latin', tokens=None, **config_overrides)
         'geometry': {k: DECODER_HP[k] for k in GEOMETRY_KEYS},
         'decoder': {k: v for k, v in DECODER_HP.items() if k not in GEOMETRY_KEYS},
         'labels': {'lang_group': lang_group,
-                   'tokens': list(tokens if tokens is not None else LGI.tokens(lang_group)),
+                   'tokens': list(tokens if tokens is not None else G.tokens_of(lang_group)),
                    'gold_fingerprint': LGI.gold_fingerprint()},
         'training': {'experiment': 'test'},
     }
@@ -128,7 +130,7 @@ class TestStdPresets:
     @pytest.mark.parametrize("asked, code", [
         ("en-us", "en"), ("en", "en"), ("EN-US", "en"), ("en-gb", "en-GB"),
         ("pt-br", "pt-BR"), ("cmn", "zh"), ("zh-tw", "zh-Hant"), ("deu", "de"),
-        ("fr-be", "fr"), ("en-gb-x-rp", "en-GB"),
+        ("fr-be", "fr"), ("en-gb-x-rp", "en-GB"), ("ps", "ps"), ("PUS", "ps"),
     ])
     def test_spellings_normalise(self, asked, code):
         assert presets.normalize_std_lang(asked)[0] == code
@@ -146,15 +148,35 @@ class TestStdPresets:
         assert note and "de-at" in note
 
     def test_language_decides_the_checkpoint(self):
-        for lang, group in (("en-us", "latin"), ("de", "latin"), ("ru", "cyrillic"),
+        for lang, group in (("ang", "latin"), ("de", "latin"), ("ru", "cyrillic"),
                             ("zh", "cjk"), ("yue", "cjk"), ("ja", "japanese")):
             model_name, _code, got, _note = presets.get_std_preset(lang)
             assert got == group
             assert model_name == presets.P4MBFA_MODELS[group]
 
+    def test_english_has_a_model_of_its_own(self):
+        for lang in ("en-us", "en", "en-GB", "en-gb-scotland", "eng"):
+            model_name, _code, group, _note = presets.get_std_preset(lang)
+            assert (model_name, group) == ("mbfa-english", "latin"), lang
+
+    def test_pashto_has_no_charsiu_tag_but_is_covered(self):
+        assert presets.get_std_preset("pus") == ("mbfa-abjad", "ps", "abjad", None)
+        code, note = presets.normalize_std_lang("ps-AF")
+        assert code == "ps" and "ps-AF" in note
+        assert "ps" in presets.std_languages()["abjad"]
+        assert StdPhonemizer("ps").lang_group == "abjad"
+
     def test_uncovered_language_names_the_way_out(self):
         with pytest.raises(presets.UnsupportedLanguageError, match="ph66"):
-            presets.get_std_preset("bn")          # the G2P was never trained on Bengali
+            presets.get_std_preset("bn")          # no language group has Bengali
+
+    def test_rare_is_any_other_language(self):
+        for asked in ("rare", "unknown", "und", "RARE"):
+            model, code, group, note = presets.get_std_preset(asked)
+            assert (model, code, group) == ("mbfa-fallback", "rare", "fallback")
+            assert "model_name" in note                # how to pick a closer model
+        with pytest.raises(presets.UnsupportedLanguageError, match="rare"):
+            presets.get_std_preset("lv")               # never silently
 
     def test_excluded_language_raises(self):
         with pytest.raises(presets.UnsupportedLanguageError, match="excluded"):
@@ -198,6 +220,19 @@ class TestStdInventory:
             assert inv.n_groups == 15
             assert inv.name == f"std/{group}"
 
+    def test_the_fallback_model_takes_the_gold_tokens_of_any_language(self):
+        inv = std_inventory(G.FALLBACK_GROUP)
+        assert inv.tokens == list(PI.TOKENS) and (inv.pad_id, inv.sil_id) == (0, 1)
+        for lang in ("en", "ur", "rare"):
+            p = StdPhonemizer(lang, lang_group=G.FALLBACK_GROUP)
+            d = p.phonemize_gold(gold_segment(HELLO_WORLD))
+            assert d["local_ph"] == d["gold_ph"] and d["n_folded"] == 0
+            assert d["lang_group"] == G.FALLBACK_GROUP
+        p.set_backend("de")                          # another language, the same model
+        assert p.lang_group == G.FALLBACK_GROUP
+        p.set_backend("de", "latin")                 # a latin model was loaded instead
+        assert p.lang_group == "latin"
+
     def test_every_token_has_a_group(self):
         inv = std_inventory("latin")
         assert set(inv.phoneme_id_to_group_id) == set(range(inv.n_classes))
@@ -205,13 +240,20 @@ class TestStdInventory:
 
     def test_no_silence_at_punctuation_when_off(self):
         p = StdPhonemizer("en", punctuation_sil=False)
-        assert p._split("Hello, world. Now!") == ["hello", "world", "now"]
+        assert p._split("Hello, world. Now!") == ["Hello", "world", "Now"]
 
     def test_punctuation_sil(self):
         p = StdPhonemizer("en")                       # on by default
-        assert p._split("Hello, world. Now!") == ["hello", None, "world", None, "now"]
+        assert p._split("Hello, world. Now!") == ["Hello", None, "world", None, "Now"]
         # a mark inside a token is not a pause, and neither is an apostrophe
-        assert p._split("it's 3.5 o'clock") == ["it's", "3", "5", "o'clock"]
+        assert p._split("it's 3.5 o'clock") == ["it's", "3.5", "o'clock"]
+        assert p._split("'don't' ' no") == ["don't", "no"]      # quote marks are not words
+
+    def test_the_dot_of_an_ordinal_is_not_a_pause(self):
+        p = StdPhonemizer("de")
+        assert p._split("am 9. Mai 1984. Dann") == ["am", "9.", "Mai", "1984", None, "Dann"]
+        assert p._split("am 9.") == ["am", "9"]
+        assert StdPhonemizer("en")._split("on 9. Then") == ["on", "9", None, "Then"]
 
     def test_punctuation_sil_arabic_script(self):
         p = StdPhonemizer("ur")
@@ -242,13 +284,6 @@ class TestStdInventory:
         # none at the edges or doubled: the aligner pads its own optional silence there
         assert p._split("<SIL> hello <SIL> <SIL> world <SIL>") == ["hello", None, "world"]
 
-    def test_mandarin_is_segmented_from_the_shipped_dictionary_keys(self):
-        """The longest-match segmenter reads `standard_g2p/dicts/`, inside the package."""
-        p = StdPhonemizer("zh")
-        words = p._split("狂妄的人")
-        assert "".join(words) == "狂妄的人"
-        assert "狂妄" in words                      # a dictionary word, not four characters
-
     def test_gold_segment_needs_no_g2p(self):
         p = StdPhonemizer("en")
         d = p.phonemize_gold(gold_segment(HELLO_WORLD))
@@ -260,62 +295,60 @@ class TestStdInventory:
                 "word_num")
         assert len({len(d[k]) for k in keys}) == 1
 
-    def test_g2p_batches_fit_the_word_and_byte_caps(self):
-        from bournemouth_aligner.standard_g2p.gold_g2p import goldG2P
-        g = goldG2P.__new__(goldG2P)                # the batching rule needs no model
-        g.batch_size, g.batch_bytes = 4, 40
-        prompts = ["x" * n for n in (5, 30, 3, 9, 9, 9, 9, 100, 7)]
-        batches = list(g._batches(prompts))
-        assert sorted(i for b in batches for i in b) == list(range(len(prompts)))
-        for b in batches:
-            n = [len(prompts[i]) for i in b]
-            assert n == sorted(n)                   # shortest first
-            assert len(b) <= 4
-            assert len(b) == 1 or len(b) * max(n) <= 40
-        assert [7] in batches                       # too long for the cap: a batch of its own
-
     def test_prefetch_sends_each_new_word_once(self):
         class StubG2P:
-            cache, cache_size, calls = {("eng-us", "hello"): "hɛlo"}, 0, []
-            def _tag(self, lang):
-                return "eng-us"
-            def ipa_for(self, words, lang=None):
-                self.calls.append(list(words))
-        p = StdPhonemizer("en")
+            calls = []
+            def prefetch(self, words, lang, **options):
+                self.calls.append((list(words), lang, options))
+        p = StdPhonemizer("en", use_dictionary=False)
         p.prefetch(["", "<SIL>"])
         assert p._g2p is None                       # no words: the model is not loaded
-        p._g2p = StubG2P()
+        p._g2p, p._code = StubG2P(), "en"
         p.prefetch(["Hello world", "world, again", "hello"])
-        assert p._g2p.calls == [["world", "again"]]
+        assert p._g2p.calls == [(["Hello", "world", "again", "hello"], "en",
+                                 {"dictionary": False, "rules": True})]
 
-    @pytest.mark.parametrize("lang, text, expected", [
-        ("ru", "К до", ["ɡ", "d", "o"]),            # voiced obstruent next
-        ("ru", "к со", ["ɡ", "z", "o"]),            # judged by its sound, not its spelling
-        ("ru", "к на", ["k", "n", "a"]),            # sonorant next
-        ("ru", "к, до", ["k", "SIL", "d", "o"]),    # a pause stops the assimilation
-        ("ru", "до к", ["d", "o", "k"]),            # nothing next
-        ("uk", "к до", ["k", "i", "ɫ", "d", "o"]),  # same group, another language keeps it
-        ("en", "к до", ["k", "i", "ɫ", "d", "o"]),  # another group keeps it
-    ])
-    def test_word_phones_apply_by_language(self, lang, text, expected):
+    def test_a_pause_reaches_the_g2p_as_an_empty_word(self):
+        import zerzabar.g2p
+
         class StubG2P:
-            def phonemize_words(self, words, lang=None):
-                phones = {"к": ["k", "i", "ɫ"], "до": ["d", "o"], "со": ["z", "o"],
-                          "на": ["n", "a"]}
-                seq = [(p, wi) for wi, w in enumerate(words) for p in phones[w]]
+            def phonemize_words(self, words, lang, **options):
+                self.words = list(words)
+                seq = [(c, wi) for wi, w in enumerate(words) for c in w]
                 gold = [PI.map_phoneme(p) for p, _ in seq]
-                return {"words": list(words), "ipa": ["".join(phones[w]) for w in words],
-                        "phonemes": [p for p, _ in seq], "word_num": [wi for _, wi in seq],
-                        "tone": [0] * len(seq), "stress": [1] * len(seq),
-                        "length": [0] * len(seq), "gold_ph_count": [len(g) for g in gold],
-                        "gold_ph": [PI.TOKEN_INDEX[m] for g in gold for m in g],
-                        "gold_phg": [0 for g in gold for _ in g], "gold_unmapped": []}
-        p = StdPhonemizer(lang)
-        p._g2p = StubG2P()
-        d = p.phonemize_sentence(text)
-        assert d["eipa"] == expected
-        assert [w for w in d["words"] if w != "<SIL>"] == text.lower().replace(",", "").split()
-        assert len(d["local_ph"]) == len(d["word_num"]) == len(expected)
+                return zerzabar.g2p.Result(
+                    lang=lang, group="", model="", words=list(words), ipa=list(words),
+                    source=["lexicon" if w else "" for w in words],
+                    phonemes=[p for p, _ in seq], word_num=[wi for _, wi in seq],
+                    tone=[0] * len(seq), stress=[0] * len(seq), length=[0] * len(seq),
+                    gold_ph_count=[len(g) for g in gold],
+                    gold_ph=[PI.TOKEN_INDEX[m] for g in gold for m in g],
+                    gold_phg=[0 for g in gold for _ in g])
+        p = StdPhonemizer("en")
+        p._g2p, p._code = StubG2P(), "en"
+        d = p.phonemize_sentence("k, do na <SIL> t")
+        assert p._g2p.words == ["k", "", "do", "na", "", "t"]
+        assert d["words"] == ["k", "<SIL>", "do", "na", "<SIL>", "t"]
+        assert d["eipa"] == ["k", "SIL", "d", "o", "n", "a", "SIL", "t"]
+        assert d["word_num"] == [0, 1, 2, 2, 3, 3, 4, 5]
+        assert d["ipa_source"] == ["lexicon", "", "lexicon", "lexicon", "", "lexicon"]
+
+    def test_pins_are_read_in_every_form(self, tmp_path):
+        path = tmp_path / "pins.tsv"
+        path.write_text("# lang word ipa\nde\tnach\tnax\n", encoding="utf-8")
+        assert G.parse_pins(None, "en") == []
+        assert G.parse_pins({"a": "b"}, "en") == [("en", "a", "b")]
+        assert G.parse_pins({"fr": {"a": "b"}}, "en") == [("fr", "a", "b")]
+        assert G.parse_pins([str(path), {"a": "b"}, ("ru", "c", "d")], "en") == [
+            ("de", "nach", "nax"), ("en", "a", "b"), ("ru", "c", "d")]
+        path.write_text("de nach nax\n", encoding="utf-8")
+        with pytest.raises(G.PinError, match="pins.tsv:1"):
+            StdPhonemizer("de", pins=str(path))
+
+    def test_the_old_g2p_folder_variable_is_refused(self, monkeypatch):
+        monkeypatch.setenv("BFA_G2P_DIR", "/somewhere")
+        with pytest.raises(ValueError, match="ZERZABAR_MODELS"):
+            StdPhonemizer("en").phonemize_sentence("hello")
 
     def test_gold_token_outside_the_group_folds_to_unk(self):
         # A Mandarin retroflex is in gold but not on Japanese's 28-token list.
@@ -440,6 +473,32 @@ class TestStdAligner:
         with pytest.raises(ValueError, match="latin"):
             BFA(ckpt_path=latin_ckpt, lang="ru", device="cpu")
 
+    def test_rare_language_takes_the_models_group(self, latin_ckpt, tmp_path):
+        abjad = make_release(str(tmp_path / "mbfa-abjad-test"), lang_group="abjad")
+        a = BFA(ckpt_path=abjad, lang="rare", device="cpu")
+        assert (a.lang, a.inventory.name) == ("rare", "std/abjad")
+        seg = {"start": 0.0, "end": 2.0, "ipa": "ʕala"}
+        out = a.process_segments([{"segments": [seg]}], [torch.randn(1, 32000)])[0]
+        assert out["lang"] == "rare" and out["segments"][0]["ipa_source"] == ["ipa"]
+        assert a.phonemizer._g2p is None                # IPA: no G2P
+        a.load_model(ckpt_path=latin_ckpt)              # another group's model, same language
+        assert (a.lang, a.inventory.name) == ("rare", "std/latin")
+
+    def test_the_fallback_model_aligns_any_language(self, latin_ckpt, tmp_path, monkeypatch):
+        monkeypatch.setenv("BFA_MODEL_DIR", str(tmp_path))
+        make_release(str(tmp_path / "mbfa-fallback"), lang_group="fallback")
+        a = BFA(lang="rare", device="cpu")               # its default model
+        assert (a.lang, a.inventory.name) == ("rare", "std/fallback")
+        seg = {"start": 0.0, "end": 2.0, "ipa": "ʕala"}
+        out = a.process_segments([{"segments": [seg]}], [torch.randn(1, 32000)])[0]
+        assert out["segments"][0]["ipa_source"] == ["ipa"]
+        a.load_model(ckpt_path=latin_ckpt)               # and back to a group's model
+        assert a.inventory.name == "std/latin"
+        b = BFA(model_name="mbfa-fallback", lang="ru", device="cpu")
+        assert (b.lang, b.inventory.name) == ("ru", "std/fallback")
+        b.phonemizer.set_backend(language="fr")          # same model, so the same tokens
+        assert b.phonemizer.inventory.name == "std/fallback"
+
     def test_old_language_spellings_are_accepted(self, latin_ckpt):
         a = BFA(ckpt_path=latin_ckpt, lang="pt-br", device="cpu")
         assert a.lang == "pt-BR"
@@ -544,6 +603,30 @@ class TestIpaInput:
         p = StdPhonemizer("ru")
         assert p.phonemize_ipa("t͡ɕa")["eipa"] == ["t͡ɕ", "a"]
         assert p.phonemize_ipa("tɕa")["eipa"] == ["t", "ɕ", "a"]
+
+    def test_a_phoneme_of_two_tokens_is_written_once(self):
+        d = StdPhonemizer("de").phonemize_ipa("bɔ͡ɪtə ba͡ɪ ɪɪ")
+        assert d["mipa"] == ["b", "ɔ", "ɪ", "t", "ə", "b", "a͡ɪ", "ɪ", "ɪ"]
+        assert d["eipa"] == ["b", "ɔ͡ɪ", "-", "t", "ə", "b", "a͡ɪ", "ɪ", "ɪ"]
+        assert d["word_num"] == [0, 0, 0, 0, 0, 1, 1, 2, 2]
+
+    def test_textgrid_joins_a_phoneme_of_two_tokens(self):
+        from bournemouth_aligner.utils import dict_to_textgrid
+
+        def ph(label, a, b, conf=0.5, **kw):
+            return dict(ipa_label=label, start_ms=a, end_ms=b, confidence=conf, **kw)
+
+        def labels(phones, **kw):
+            tg = dict_to_textgrid({"segments": [{"end": 0.4, "phoneme_ts": phones}]}, **kw)
+            return re.findall(r'xmin = (\S+)\n\s+xmax = (\S+)\n\s+text = "(.*)"', tg)
+
+        phones = [ph("b", 0, 100), ph("ɔ͡ɪ", 100, 200, 0.2), ph("-", 200, 300, 0.4),
+                  ph("ə", 300, 400)]
+        assert labels(phones) == [("0.0", "0.1", "b"), ("0.1", "0.3", "ɔ͡ɪ"), ("0.3", "0.4", "ə")]
+        assert labels(phones, include_confidence=True)[1][2] == "ɔ͡ɪ (0.30)"
+        assert phones[1]["end_ms"] == 200                     # the caller's data is untouched
+        apart = [ph("ɔ͡ɪ", 0, 100), ph("SIL", 100, 200, inserted=True), ph("-", 200, 400)]
+        assert [x[2] for x in labels(apart)] == ["ɔ͡ɪ", "SIL", "-"]
 
     def test_pauses_and_syllable_breaks(self):
         p = StdPhonemizer("en")
@@ -655,10 +738,11 @@ class TestHub:
         assert set(presets.P4MBFA_MODELS.values()) <= set(presets.MODELS)
         for name in (presets.P3CUPE_EN, presets.P3CUPE_EN_BASE, presets.P3CUPE_MLS7):
             assert presets.MODELS[name] == "ph66"
+        assert presets.MODELS[presets.MBFA_FALLBACK] == "std"
         assert presets.ph66_model("en-gb") == presets.P3CUPE_EN
         assert presets.ph66_model("de") == presets.P3CUPE_MLS7
         assert presets.MODELS[presets.MBFA_LATIN_BENCHMARK] == "std"
-        assert presets.get_std_preset("en-us")[0] == "mbfa-latin"
+        assert set(presets.LANGUAGE_MODELS.values()) <= set(presets.MODELS)
 
     def test_model_is_found_in_the_model_dir(self, tmp_path, monkeypatch):
         monkeypatch.setenv("BFA_MODEL_DIR", str(tmp_path))
@@ -707,26 +791,6 @@ class TestHub:
         make_release(str(tmp_path / "mbfa-latin"))
         aligner = BFA(model_name="mbfa-latin", device="cpu")
         assert (aligner.phoneme_set, aligner.inventory.lang_group) == ("std", "latin")
-
-    def test_g2p_dir_must_already_hold_the_model(self, tmp_path, monkeypatch):
-        monkeypatch.delenv("BFA_G2P_DIR", raising=False)
-        with pytest.raises(FileNotFoundError, match="pytorch_model.bin"):
-            hub.ensure_g2p_model(str(tmp_path))
-
-    def test_g2p_dir_with_its_own_tokenizer_downloads_nothing(self, tmp_path, monkeypatch):
-        for name in hub.G2P_FILES:
-            (tmp_path / name).write_text("x")
-        os.makedirs(tmp_path / "tokenizer")
-        (tmp_path / "tokenizer" / "tokenizer_config.json").write_text("{}")
-        assert hub.ensure_g2p_model(str(tmp_path)) == (str(tmp_path),
-                                                       str(tmp_path / "tokenizer"))
-        monkeypatch.setenv("BFA_G2P_DIR", str(tmp_path))
-        assert hub.ensure_g2p_model()[0] == str(tmp_path)
-
-    def test_g2p_tokenizer_next_to_the_model(self, tmp_path):
-        for name in (*hub.G2P_FILES, "tokenizer_config.json"):
-            (tmp_path / name).write_text("x")
-        assert hub.ensure_g2p_model(str(tmp_path)) == (str(tmp_path), str(tmp_path))
 
 
 if __name__ == "__main__":

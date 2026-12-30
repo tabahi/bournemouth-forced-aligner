@@ -16,7 +16,7 @@ The TRUNK is p3cupe's CupeCNN unchanged. The heads are what changed:
 A checkpoint is therefore specific to a language group: `model_config['lang_group']` names it,
 and `ph_head`'s indices mean nothing against any other group's token list.
 
-## Label spaces (from standard_g2p, checked by the collator against the yaml)
+## Label spaces (from ZerZabar, checked by the collator against the yaml)
 
 Every local token list starts with the same four specials: 0 `<blank>`, 1 `SIL`, 2 `noise`,
 3 `<unk>`. `n_tokens` INCLUDES them, so `ph_head` emits exactly `n_tokens` logits and there is no

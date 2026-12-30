@@ -1,15 +1,14 @@
 """
-The two comparison figures in docs/evaluation.md, one panel per dataset:
+Two comparison figures of the full-corpus runs, one panel per dataset (no page shows them):
 
     summary_f1.png        boundary F1 at each tolerance, per method (from the results CSVs)
     summary_distance.png  share of hand-labelled boundaries with a predicted onset within
                           t ms (from the `all_distances` of each run's scoring JSON)
 
     python evaluation/plot_summary.py
-    python evaluation/plot_summary.py --plots-dir tmp/plots --out evaluation/plots
+    python evaluation/plot_summary.py --out somewhere/else
 
-`compute_metrics.py` writes each run's JSON and histogram to tmp/plots/; the copies the docs
-use live in evaluation/plots/, which is where this reads from by default. Only full-corpus
+The JSONs are the ones `compute_metrics.py` writes to tmp/plots/, and the figures go there too. Only full-corpus
 runs (`cfg_subset` -1) with the published decoder settings are drawn: one row per method.
 """
 
@@ -17,6 +16,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -36,6 +36,7 @@ METHODS = [
     ("CUPE-3-en", "CUPE-3-en (ph66)", "#2a78d6", "-"),
     ("CUPE-3-en-base", "CUPE-3-en-base (ph66)", "#eb6834", "-"),
     ("CUPE-3-mls7", "CUPE-3-mls7 (ph66)", "#1baf7a", "-"),
+    ("mbfa-english", "mbfa-english (std)", "#c0392b", "--"),
     ("mbfa-latin", "mbfa-latin (std)", "#eda100", "--"),
     ("mbfa-latin-benchmark", "mbfa-latin-benchmark (std)", "#e87ba4", "--"),
     ("mbfa-latin-noEnglish", "mbfa-latin-noEnglish (std)", "#7f7f7f", "--"),
@@ -45,13 +46,16 @@ METHODS = [
 TOLERANCES = (10, 25, 50)
 # The decoder each family is drawn at: BFA's defaults (presets.DECODER_DEFAULTS), named as
 # process_alignments names them. Runs made before those defaults (β 30, W 17 for every model)
-# end in "__b30_d6_s10_grid".
+# end in "__b30_d6_s10_grid". From BFA 2.1 on a version tag follows ("_v23"): the newest
+# version of each model is the one drawn.
 DEFAULT_DECODER = {"ph66": "__b15_d6_s10_grid_cf33", "std": "__b15_d6_s10_grid_cf33"}
 
 
-def default_suffix(row):
-    """The run-name ending of this row's model at BFA's defaults."""
-    return DEFAULT_DECODER.get((row.get("phoneme_set") or "").split("/")[0], "\0")
+def default_version(row):
+    """The BFA version (23 for 2.3, 0 before 2.1) of a run at BFA's defaults; None for any other."""
+    suffix = DEFAULT_DECODER.get((row.get("phoneme_set") or "").split("/")[0], "\0")
+    m = re.search(re.escape(suffix) + r"(?:_v(\d+))?$", row["experiment"])
+    return int(m.group(1) or 0) if m else None
 
 INK, MUTED, GRID, SURFACE = "#1f1f1e", "#6b6a64", "#e4e3de", "#ffffff"
 
@@ -68,9 +72,10 @@ def load_rows(results_dir):
                     and r.get("cfg_split", "") in ("all", "")]
         # BFA: only the released decoder; other full-corpus sweeps (β 0/15/45) share the model
         # name and would otherwise overwrite it, last row winning
-        rows = [r for r in rows if r.get("method") in ("MFA", "MAPS")
-                or r["experiment"].endswith(default_suffix(r))]
-        out[ds] = {r["cfg_model"]: r for r in rows}
+        baselines = [r for r in rows if r.get("method") in ("MFA", "MAPS")]
+        bfa = [r for r in rows if r.get("method") not in ("MFA", "MAPS")
+               and default_version(r) is not None]
+        out[ds] = {r["cfg_model"]: r for r in baselines + sorted(bfa, key=default_version)}
     return out
 
 
@@ -149,9 +154,9 @@ def plot_distance(rows, plots_dir, out_path, t_max=60):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--results-dir", default=str(REPO_ROOT / "evaluation" / "results"))
-    ap.add_argument("--plots-dir", default=str(REPO_ROOT / "evaluation" / "plots"),
+    ap.add_argument("--plots-dir", default=str(REPO_ROOT / "tmp" / "plots"),
                     help="where the scoring JSONs are (compute_metrics.py writes tmp/plots/)")
-    ap.add_argument("--out", default=str(REPO_ROOT / "evaluation" / "plots"))
+    ap.add_argument("--out", default=str(REPO_ROOT / "tmp" / "plots"))
     args = ap.parse_args()
 
     rows = load_rows(Path(args.results_dir))

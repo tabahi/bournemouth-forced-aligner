@@ -211,10 +211,10 @@ class TestPresetResolution:
 
     # -- std (the default set) ---------------------------------------------------------------
 
-    def test_std_default_is_the_latin_model(self):
+    def test_std_default_is_the_english_model(self):
         model, lang = self.resolve_std(None, None, None)
-        assert model == self.presets.P4MBFA_MODELS["latin"]
-        assert lang == "en"                       # 'en-us' in standard_g2p's own spelling
+        assert model == self.presets.MBFA_ENGLISH
+        assert lang == "en"                       # 'en-us' in ZerZabar's own spelling
 
     def test_std_language_picks_the_language_group(self):
         for preset, group in (("de", "latin"), ("ru", "cyrillic"), ("zh", "cjk"),
@@ -360,6 +360,31 @@ class TestCLIProcessing:
         assert len(json.load(open(o))["segments"]) == 2
         from bournemouth_aligner.utils import read_textgrid
         assert [t["name"] for t in read_textgrid(tg_out)] == ["phonemes", "words", "ipa"]
+
+    @pytest.mark.parametrize("mode", ["sentence", "srt"])
+    def test_a_terminal_without_ipa_does_not_stop_the_run(self, temp_dir, dummy_audio_path, mode):
+        """As on Windows: cp1252 output, and (srt) files whose default encoding is not UTF-8."""
+        text = "bɔ͡ɪtə ǀa"                         # ǀ has no token: the warning prints it
+        o = out(temp_dir)
+        env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+        transcript = text
+        if mode == "srt":
+            env.update(LC_ALL="C", PYTHONCOERCECLOCALE="0")
+            transcript = os.path.join(temp_dir, "in.json")
+            with open(transcript, "w", encoding="utf-8-sig") as f:      # with a BOM, as Notepad may
+                json.dump({"segments": [{"start": 0.0, "end": 1.0, "text": text}]}, f,
+                          ensure_ascii=False)
+        # This checkout, not an installed `balign`, which may be an older release.
+        r = subprocess.run([sys.executable, "-m", "bournemouth_aligner.cli", dummy_audio_path,
+                            transcript, o, "--preset=de", "--ipa", "--debug"],
+                           capture_output=True, encoding="cp1252", timeout=120, env=env,
+                           cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        assert "codec can't" not in r.stdout + r.stderr
+        _skip_if_failed(r)
+        assert "\\u01c0" in r.stdout and "Done." in r.stdout
+        with open(o, encoding="utf-8") as f:
+            seg = json.load(f)["segments"][0]
+        assert seg["words"] == text.split() and "ɔ͡ɪ" in seg["ipa"]
 
     def test_tier_needs_a_textgrid(self, temp_dir, dummy_audio_path):
         r = _run(dummy_audio_path, "hello", out(temp_dir), "--tier=ipa", timeout=60)

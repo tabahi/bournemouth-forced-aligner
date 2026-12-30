@@ -1,7 +1,7 @@
 {
 "group": "latin",
 "model": "mbfa-latin",
-"source": "FLEURS dev transcripts, through bournemouth_aligner's std G2P",
+"source": "FLEURS dev transcripts, through ZerZabar",
 "note": "Accent marks on vowels (á, à, â, ǎ …) are pitch accents from the dictionaries of Slovenian and Lithuanian. They are separate tokens, but their boundaries are placed like those of the plain vowel.",
 "lang_names": {
 "af": "Afrikaans",
@@ -93,7 +93,7 @@
 "langs": [
 [
 "sw",
-22.66
+22.71
 ],
 [
 "ms",
@@ -101,7 +101,7 @@
 ],
 [
 "mi",
-20.4
+20.38
 ],
 [
 "id",
@@ -117,25 +117,25 @@
 ],
 [
 "mt",
-11.96
+11.61
 ],
 [
 "is",
-11.54
+11.61
 ]
 ],
 "also": [],
-"count": 111213
+"count": 109390
 },
 "s": {
 "name": "voiceless alveolar fricative",
 "class": "fricative",
-"plain": "s. Also used for sˠ, which this model has no token of its own for",
+"plain": "s",
 "examples": [
 [
 "en",
-"is",
-"ɪ s"
+"this",
+"ð ɪ s"
 ],
 [
 "es-419",
@@ -155,37 +155,35 @@
 ],
 [
 "ca",
-9.7
+9.68
 ],
 [
 "pt-BR",
-9.62
+9.6
 ],
 [
 "et",
-8.99
+8.97
 ],
 [
 "gl",
-8.38
+8.25
 ],
 [
 "fi",
-7.55
+7.54
 ],
 [
 "af",
-6.76
+6.75
 ],
 [
 "da",
-6.51
+6.67
 ]
 ],
-"also": [
-"sˠ"
-],
-"count": 67189
+"also": [],
+"count": 66718
 },
 "i": {
 "name": "close front unrounded vowel",
@@ -211,7 +209,7 @@
 "langs": [
 [
 "sw",
-13.19
+13.2
 ],
 [
 "fi",
@@ -219,15 +217,19 @@
 ],
 [
 "mi",
-10.19
+10.27
 ],
 [
 "sk",
-10.05
+10.11
+],
+[
+"pt-BR",
+9.92
 ],
 [
 "az",
-9.76
+9.71
 ],
 [
 "et",
@@ -235,80 +237,74 @@
 ],
 [
 "it",
-9.15
-],
-[
-"pt-BR",
-8.72
+9.17
 ]
 ],
 "also": [],
-"count": 77441
+"count": 77469
 },
 "e": {
 "name": "close-mid front unrounded vowel",
 "class": "vowel",
-"plain": "e as in Spanish or Italian “de”; the start of English “say”. Also used for eˀ, which this model has no token of its own for",
+"plain": "e as in Spanish or Italian “de”; the start of English “say”",
 "examples": [
 [
 "en",
-"a",
-"e ɪ"
+"they",
+"ð e ɪ"
+],
+[
+"mt",
+"l-ewwel",
+"e l l e e u u e l"
 ],
 [
 "ro",
 "de",
 "d e"
-],
-[
-"mi",
-"te",
-"t e"
 ]
 ],
 "langs": [
 [
+"mt",
+11.98
+],
+[
 "ro",
-11.7
+11.5
 ],
 [
 "mi",
 10.72
 ],
 [
-"mt",
-10.59
-],
-[
-"sk",
-10.19
-],
-[
 "et",
 9.53
 ],
 [
+"sv",
+9.53
+],
+[
+"sk",
+9.49
+],
+[
 "it",
-8.59
+9.22
 ],
 [
 "fi",
 8.36
-],
-[
-"gl",
-8.28
 ]
 ],
-"also": [
-"eˀ"
-],
-"count": 59414
+"also": [],
+"count": 60005
 },
 "n": {
 "name": "alveolar nasal",
 "class": "nasal",
-"plain": "n. Also used for n̪ˠ, nˠ, which this model has no token of its own for",
+"plain": "n",
 "examples": [
 [
 "en",
@@ -323,21 +319,21 @@
 [
 "de",
 "und",
-"ʔ ʊ n t"
+"ʊ n t"
 ]
 ],
 "langs": [
 [
 "nl",
-10.12
+10.14
 ],
 [
 "de",
-9.69
+9.54
 ],
 [
 "lb",
-8.14
+8.31
 ],
 [
 "fi",
@@ -345,31 +341,28 @@
 ],
 [
 "cy",
-8.01
+8.02
 ],
 [
 "af",
-7.63
+7.64
 ],
 [
 "az",
-7.48
+7.47
 ],
 [
 "es-419",
 7.47
 ]
 ],
-"also": [
-"n̪ˠ",
-"nˠ"
-],
-"count": 79812
+"also": [],
+"count": 79760
 },
 "t": {
 "name": "voiceless alveolar stop",
 "class": "stop",
-"plain": "t as in “ten”. Also used for t̪ˠ, tˢ, which this model has no token of its own for",
+"plain": "t as in “ten”",
 "examples": [
 [
 "en",
@@ -390,42 +383,39 @@
 "langs": [
 [
 "mi",
-10.07
+10.06
 ],
 [
 "fi",
-9.74
-],
-[
-"ro",
-8.9
+9.72
 ],
 [
 "de",
-7.97
+7.89
 ],
 [
 "mt",
-7.85
+7.77
 ],
 [
 "nl",
-7.65
-],
-[
-"it",
 7.51
 ],
 [
+"it",
+7.5
+],
+[
 "hu",
-7.34
+7.33
+],
+[
+"et",
+7.1
 ]
 ],
-"also": [
-"t̪ˠ",
-"tˢ"
-],
-"count": 74661
+"also": [],
+"count": 73419
 },
 "l": {
 "name": "alveolar lateral approximant",
@@ -451,23 +441,23 @@
 "langs": [
 [
 "mt",
-7.42
+8.07
 ],
 [
 "fr",
-7.42
+7.44
 ],
 [
 "it",
-6.38
-],
-[
-"ca",
-6.14
+6.37
 ],
 [
 "fi",
 6.13
+],
+[
+"ca",
+6.12
 ],
 [
 "hu",
@@ -475,15 +465,15 @@
 ],
 [
 "et",
-5.75
+5.76
 ],
 [
 "es-419",
-5.59
+5.58
 ]
 ],
 "also": [],
-"count": 53341
+"count": 53201
 },
 "k": {
 "name": "voiceless velar stop",
@@ -509,23 +499,23 @@
 "langs": [
 [
 "mi",
-7.16
+7.27
 ],
 [
 "sw",
-6.99
+7.0
 ],
 [
 "hu",
-5.91
+5.88
 ],
 [
 "fi",
-5.09
+5.05
 ],
 [
 "et",
-4.83
+4.81
 ],
 [
 "tr",
@@ -537,11 +527,11 @@
 ],
 [
 "sv",
-4.54
+4.43
 ]
 ],
 "also": [],
-"count": 45833
+"count": 45852
 },
 "o": {
 "name": "close-mid back rounded vowel",
@@ -551,7 +541,7 @@
 [
 "en",
 "most",
-"m o ʊ s t"
+"m o ʊ s"
 ],
 [
 "sk",
@@ -567,27 +557,27 @@
 "langs": [
 [
 "sk",
-9.43
+9.47
 ],
 [
 "bs",
-9.12
+9.11
 ],
 [
 "es-419",
-9.03
-],
-[
-"cs",
-8.08
+9.01
 ],
 [
 "it",
-7.21
+8.18
+],
+[
+"cs",
+8.09
 ],
 [
 "lt",
-5.73
+5.39
 ],
 [
 "hu",
@@ -599,7 +589,7 @@
 ]
 ],
 "also": [],
-"count": 46986
+"count": 46445
 },
 "r": {
 "name": "alveolar trill",
@@ -617,19 +607,23 @@
 "ɛ r"
 ],
 [
-"cy",
-"ar",
-"a r"
+"ro",
+"care",
+"k a r e"
 ]
 ],
 "langs": [
 [
 "is",
-8.25
+8.02
 ],
 [
 "sv",
-6.77
+7.49
+],
+[
+"ro",
+6.83
 ],
 [
 "cy",
@@ -637,15 +631,11 @@
 ],
 [
 "nl",
-6.72
-],
-[
-"ro",
-6.6
+6.74
 ],
 [
 "af",
-6.45
+6.46
 ],
 [
 "it",
@@ -653,21 +643,21 @@
 ],
 [
 "mi",
-5.53
+5.51
 ]
 ],
 "also": [],
-"count": 39960
+"count": 40249
 },
 "m": {
 "name": "bilabial nasal",
 "class": "nasal",
-"plain": "m. Also used for mˠ, which this model has no token of its own for",
+"plain": "m",
 "examples": [
 [
 "en",
 "from",
-"f ɹ ɑ m"
+"f ɹ ə m"
 ],
 [
 "ms",
@@ -691,7 +681,7 @@
 ],
 [
 "tl",
-4.21
+4.26
 ],
 [
 "is",
@@ -699,40 +689,38 @@
 ],
 [
 "sw",
-3.91
-],
-[
-"mt",
-3.87
+3.94
 ],
 [
 "et",
 3.79
 ],
 [
+"mt",
+3.77
+],
+[
 "nb",
-3.6
+3.64
 ]
 ],
-"also": [
-"mˠ"
-],
-"count": 41659
+"also": [],
+"count": 41699
 },
 "d": {
 "name": "voiced alveolar stop",
 "class": "stop",
-"plain": "d as in “dog”. Also used for d̥, d̪ˠ, which this model has no token of its own for",
+"plain": "d as in “dog”",
 "examples": [
 [
 "en",
 "and",
-"æ n d"
+"ə n d"
 ],
 [
 "da",
-"det",
-"d e d"
+"at",
+"a d"
 ],
 [
 "cy",
@@ -743,15 +731,15 @@
 "langs": [
 [
 "da",
-7.64
+7.19
 ],
 [
 "cy",
-5.74
+5.7
 ],
 [
 "az",
-5.13
+5.14
 ],
 [
 "ms",
@@ -759,31 +747,28 @@
 ],
 [
 "nl",
-4.95
+4.93
 ],
 [
 "fr",
-4.88
+4.89
 ],
 [
 "et",
-4.7
+4.71
 ],
 [
 "es-419",
 4.58
 ]
 ],
-"also": [
-"d̥",
-"d̪ˠ"
-],
-"count": 44907
+"also": [],
+"count": 43373
 },
 "u": {
 "name": "close back rounded vowel",
 "class": "vowel",
-"plain": "oo as in “food”. Also used for i͡u, which this model has no token of its own for",
+"plain": "oo as in “food”",
 "examples": [
 [
 "en",
@@ -791,8 +776,8 @@
 "t u"
 ],
 [
-"mt",
-"u",
+"pt-BR",
+"o",
 "u"
 ],
 [
@@ -803,24 +788,24 @@
 ],
 "langs": [
 [
-"mt",
-6.81
+"pt-BR",
+6.83
 ],
 [
 "sw",
-6.71
+6.67
 ],
 [
-"pt-BR",
-5.86
+"mt",
+6.62
 ],
 [
 "mi",
-5.56
+5.58
 ],
 [
 "ro",
-5.21
+5.39
 ],
 [
 "ms",
@@ -828,22 +813,20 @@
 ],
 [
 "id",
-4.93
+4.94
 ],
 [
 "fi",
 4.85
 ]
 ],
-"also": [
-"i͡u"
-],
-"count": 37925
+"also": [],
+"count": 38241
 },
 "ɪ": {
 "name": "near-close front unrounded vowel",
 "class": "vowel",
-"plain": "i as in “sit”. Also used for ɜ͡ɪ, which this model has no token of its own for",
+"plain": "i as in “sit”",
 "examples": [
 [
 "en",
@@ -863,20 +846,20 @@
 ],
 "langs": [
 [
-"en",
-10.36
+"mt",
+9.9
 ],
 [
-"mt",
-10.23
+"en",
+9.42
 ],
 [
 "lt",
-7.88
+7.89
 ],
 [
 "is",
-7.06
+7.01
 ],
 [
 "bs",
@@ -884,26 +867,24 @@
 ],
 [
 "cs",
-6.74
-],
-[
-"tr",
-5.57
+6.76
 ],
 [
 "nb",
-4.86
+5.56
+],
+[
+"tr",
+5.53
 ]
 ],
-"also": [
-"ɜ͡ɪ"
-],
-"count": 28758
+"also": [],
+"count": 29405
 },
 "ɾ": {
 "name": "alveolar tap",
 "class": "rhotic",
-"plain": "one quick flap of the tongue, as in Spanish “pero”. Also used for ɾˠ, which this model has no token of its own for",
+"plain": "one quick flap of the tongue, as in Spanish “pero”",
 "examples": [
 [
 "nb",
@@ -924,51 +905,49 @@
 "langs": [
 [
 "nb",
-7.35
+7.42
 ],
 [
 "gl",
-6.08
+6.05
 ],
 [
 "uz",
-6.03
-],
-[
-"ga",
-5.48
+6.01
 ],
 [
 "ca",
-5.04
+4.92
 ],
 [
-"de",
-4.05
+"ga",
+4.7
 ],
 [
 "pt-BR",
-3.98
+3.9
+],
+[
+"de",
+3.19
 ],
 [
 "tr",
-3.12
+3.13
 ]
 ],
-"also": [
-"ɾˠ"
-],
-"count": 19528
+"also": [],
+"count": 18695
 },
 "f": {
 "name": "voiceless labiodental fricative",
 "class": "fricative",
-"plain": "f. Also used for fˠ, which this model has no token of its own for",
+"plain": "f",
 "examples": [
 [
 "en",
-"of",
-"ə f"
+"for",
+"f ɹ ɝ"
 ],
 [
 "af",
@@ -984,41 +963,39 @@
 "langs": [
 [
 "af",
-3.1
+3.11
 ],
 [
 "lb",
-2.96
-],
-[
-"nb",
-2.39
-],
-[
-"da",
-2.33
-],
-[
-"en",
-2.29
+2.88
 ],
 [
 "de",
-2.21
+2.59
+],
+[
+"nb",
+2.43
+],
+[
+"da",
+2.38
 ],
 [
 "mt",
-2.16
+2.18
+],
+[
+"is",
+2.04
 ],
 [
 "sv",
-2.0
+1.97
 ]
 ],
-"also": [
-"fˠ"
-],
-"count": 14599
+"also": [],
+"count": 14620
 },
 "j": {
 "name": "palatal approximant",
@@ -1032,27 +1009,27 @@
 ],
 [
 "lt",
-"kai",
-"k ɐ j"
+"jis",
+"j ɪ s"
 ],
 [
 "sl",
 "je",
-"j é"
+"j è"
 ]
 ],
 "langs": [
 [
 "lt",
-4.96
+4.73
 ],
 [
 "sl",
-4.41
+4.45
 ],
 [
 "bs",
-3.8
+3.81
 ],
 [
 "tr",
@@ -1068,15 +1045,15 @@
 ],
 [
 "pl",
-2.8
+2.83
 ],
 [
-"ro",
-2.74
+"cs",
+2.57
 ]
 ],
 "also": [],
-"count": 22817
+"count": 22203
 },
 "ə": {
 "name": "mid central vowel (schwa)",
@@ -1085,8 +1062,8 @@
 "examples": [
 [
 "en",
-"of",
-"ə f"
+"the",
+"ð ə"
 ],
 [
 "af",
@@ -1095,51 +1072,51 @@
 ],
 [
 "ga",
-"agus",
-"ə ɡ ə s"
+"a",
+"ə"
 ]
 ],
 "langs": [
 [
 "af",
-16.43
+16.56
 ],
 [
 "ga",
-14.34
+15.13
 ],
 [
 "ca",
-12.14
+12.62
 ],
 [
 "nl",
-11.63
+12.36
+],
+[
+"en",
+10.39
 ],
 [
 "nb",
-10.11
+9.96
 ],
 [
 "lb",
-9.69
+9.54
 ],
 [
 "ms",
 9.04
-],
-[
-"en",
-7.23
 ]
 ],
 "also": [],
-"count": 40355
+"count": 41309
 },
 "b": {
 "name": "voiced bilabial stop",
 "class": "stop",
-"plain": "b as in “bed”. Also used for b̥, ɓ, bˠ, which this model has no token of its own for",
+"plain": "b as in “bed”",
 "examples": [
 [
 "en",
@@ -1172,7 +1149,7 @@
 ],
 [
 "da",
-2.5
+2.53
 ],
 [
 "es-419",
@@ -1187,16 +1164,12 @@
 2.17
 ],
 [
-"hu",
-2.01
+"tl",
+2.02
 ]
 ],
-"also": [
-"b̥",
-"ɓ",
-"bˠ"
-],
-"count": 20714
+"also": [],
+"count": 20765
 },
 "p": {
 "name": "voiceless bilabial stop",
@@ -1216,45 +1189,45 @@
 [
 "sl",
 "po",
-"p ɔ́"
+"p ɔ"
 ]
 ],
 "langs": [
 [
 "fr",
-3.97
+3.98
 ],
 [
 "sl",
-3.48
+3.49
 ],
 [
 "tl",
-3.25
+3.3
 ],
 [
 "ms",
 3.24
 ],
 [
-"pl",
-3.13
+"ro",
+3.21
 ],
 [
-"ro",
-3.09
+"pl",
+3.18
+],
+[
+"sk",
+3.11
 ],
 [
 "cs",
 3.09
-],
-[
-"sk",
-3.07
 ]
 ],
 "also": [],
-"count": 28471
+"count": 28519
 },
 "ɛ": {
 "name": "open-mid front unrounded vowel",
@@ -1263,8 +1236,8 @@
 "examples": [
 [
 "en",
-"the",
-"ð ɛ"
+"their",
+"ð ɛ ɹ"
 ],
 [
 "es-419",
@@ -1280,49 +1253,49 @@
 "langs": [
 [
 "es-419",
-13.98
+14.02
 ],
 [
 "hu",
-10.87
+10.89
 ],
 [
 "cs",
-10.81
+10.77
 ],
 [
 "pl",
-9.5
-],
-[
-"bs",
-6.18
+9.29
 ],
 [
 "lt",
-6.13
+6.27
+],
+[
+"bs",
+6.19
 ],
 [
 "is",
-6.0
+5.82
 ],
 [
 "sl",
-5.67
+5.75
 ]
 ],
 "also": [],
-"count": 43089
+"count": 41678
 },
 "w": {
 "name": "labial-velar approximant",
 "class": "glide",
-"plain": "w as in “we”. Also used for wˀ, which this model has no token of its own for",
+"plain": "w as in “we”",
 "examples": [
 [
 "en",
 "were",
-"w ɪ ɹ"
+"w ɝ"
 ],
 [
 "sw",
@@ -1338,15 +1311,15 @@
 "langs": [
 [
 "sw",
-4.42
+4.44
 ],
 [
 "pt-BR",
-1.85
+1.88
 ],
 [
 "pl",
-1.61
+1.66
 ],
 [
 "en",
@@ -1354,35 +1327,33 @@
 ],
 [
 "cy",
-1.6
-],
-[
-"da",
-1.55
+1.59
 ],
 [
 "mi",
-1.15
+1.13
 ],
 [
 "es-419",
 0.92
+],
+[
+"fr",
+0.81
 ]
 ],
-"also": [
-"wˀ"
-],
-"count": 7911
+"also": [],
+"count": 7529
 },
 "ɑ": {
 "name": "open back unrounded vowel",
 "class": "vowel",
-"plain": "a as in “father”. Also used for ɑˀ, ɑ͡ɪ, which this model has no token of its own for",
+"plain": "a as in “father”",
 "examples": [
 [
 "en",
-"on",
-"ɑ n"
+"are",
+"ɑ ɹ"
 ],
 [
 "fi",
@@ -1402,38 +1373,35 @@
 ],
 [
 "nb",
-6.26
+6.22
 ],
 [
 "uz",
-5.46
+5.34
 ],
 [
 "lb",
-4.95
-],
-[
-"ga",
-3.89
+4.97
 ],
 [
 "nl",
-3.43
+3.58
+],
+[
+"ga",
+2.98
 ],
 [
 "da",
-2.77
+2.74
 ],
 [
-"sv",
-2.24
+"af",
+2.16
 ]
 ],
-"also": [
-"ɑˀ",
-"ɑ͡ɪ"
-],
-"count": 17235
+"also": [],
+"count": 16723
 },
 "v": {
 "name": "voiced labiodental fricative",
@@ -1442,28 +1410,28 @@
 "examples": [
 [
 "en",
-"have",
-"h e ɪ v"
+"of",
+"ə v"
+],
+[
+"cs",
+"v",
+"v"
 ],
 [
 "sk",
 "v",
-"v e"
-],
-[
-"cs",
-"ve",
-"v ɛ"
+"v"
 ]
 ],
 "langs": [
 [
-"sk",
-3.91
+"cs",
+4.2
 ],
 [
-"cs",
-3.89
+"sk",
+3.76
 ],
 [
 "bs",
@@ -1471,32 +1439,32 @@
 ],
 [
 "pl",
-3.13
+2.84
 ],
 [
 "is",
 2.77
 ],
 [
+"lb",
+2.64
+],
+[
 "fi",
 2.62
 ],
 [
-"et",
-2.52
-],
-[
-"lb",
-2.51
+"sv",
+2.61
 ]
 ],
 "also": [],
-"count": 17957
+"count": 18113
 },
 "ɡ": {
 "name": "voiced velar stop",
 "class": "stop",
-"plain": "g as in “go”. Also used for ɡ̥, which this model has no token of its own for",
+"plain": "g as in “go”",
 "examples": [
 [
 "en",
@@ -1511,47 +1479,45 @@
 [
 "cy",
 "gan",
-"ɡ a n"
+"ɡ ɪ n"
 ]
 ],
 "langs": [
 [
 "da",
-3.44
+3.46
 ],
 [
 "cy",
-3.28
+3.19
 ],
 [
 "ga",
-2.54
-],
-[
-"tl",
-2.5
+2.43
 ],
 [
 "uz",
-2.33
+2.31
 ],
 [
 "hu",
-2.05
+2.06
 ],
 [
 "lb",
-1.99
+1.91
+],
+[
+"de",
+1.82
 ],
 [
 "et",
-1.82
+1.81
 ]
 ],
-"also": [
-"ɡ̥"
-],
-"count": 16538
+"also": [],
+"count": 15751
 },
 "z": {
 "name": "voiced alveolar fricative",
@@ -1560,8 +1526,8 @@
 "examples": [
 [
 "en",
-"as",
-"æ z"
+"is",
+"ɪ z"
 ],
 [
 "lb",
@@ -1577,39 +1543,39 @@
 "langs": [
 [
 "lb",
-3.41
+3.28
 ],
 [
 "en",
-2.85
+3.16
 ],
 [
 "hu",
-2.36
-],
-[
-"de",
-2.18
-],
-[
-"sl",
-2.14
+2.35
 ],
 [
 "sw",
 2.07
 ],
 [
-"bs",
-1.98
+"cs",
+2.03
 ],
 [
-"cs",
-1.87
+"sl",
+2.03
+],
+[
+"bs",
+2.01
+],
+[
+"de",
+2.0
 ]
 ],
 "also": [],
-"count": 12657
+"count": 12466
 },
 "ʔ": {
 "name": "glottal stop",
@@ -1619,12 +1585,12 @@
 [
 "tl",
 "ng",
-"ʔ ɐ ŋ"
+"ʔ e ŋ"
 ],
 [
 "de",
-"und",
-"ʔ ʊ n t"
+"in",
+"ʔ ɪ n"
 ],
 [
 "ms",
@@ -1635,37 +1601,37 @@
 "langs": [
 [
 "tl",
-8.73
+7.63
 ],
 [
 "de",
-4.14
+3.1
 ],
 [
 "ms",
-1.62
-],
-[
-"sv",
-0.13
+1.63
 ],
 [
 "uz",
-0.08
+0.07
+],
+[
+"nb",
+0.03
 ]
 ],
 "also": [],
-"count": 7375
+"count": 6185
 },
 "ɔ": {
 "name": "open-mid back rounded vowel",
 "class": "vowel",
-"plain": "o as in British “thought”. Also used for ɔˀ, which this model has no token of its own for",
+"plain": "o as in British “thought”",
 "examples": [
 [
 "en",
-"for",
-"f ɔ ɹ"
+"on",
+"ɔ n"
 ],
 [
 "pl",
@@ -1673,49 +1639,47 @@
 "d ɔ"
 ],
 [
-"sl",
-"lahko",
-"l à x k ɔ"
+"mi",
+"o",
+"ɔ"
 ]
 ],
 "langs": [
 [
 "pl",
-9.02
-],
-[
-"sl",
-6.6
+9.11
 ],
 [
 "mi",
-6.53
+6.51
+],
+[
+"sl",
+6.47
 ],
 [
 "cy",
-5.0
-],
-[
-"nb",
-2.98
+5.09
 ],
 [
 "fr",
-2.75
+2.79
+],
+[
+"sv",
+2.76
+],
+[
+"nb",
+2.59
 ],
 [
 "af",
-2.45
-],
-[
-"nl",
-2.45
+2.51
 ]
 ],
-"also": [
-"ɔˀ"
-],
-"count": 19411
+"also": [],
+"count": 18476
 },
 "ŋ": {
 "name": "velar nasal",
@@ -1730,7 +1694,7 @@
 [
 "tl",
 "ng",
-"ʔ ɐ ŋ"
+"ʔ e ŋ"
 ],
 [
 "mi",
@@ -1741,15 +1705,15 @@
 "langs": [
 [
 "tl",
-5.75
+6.78
 ],
 [
 "mi",
-3.49
+3.48
 ],
 [
 "ms",
-2.89
+2.9
 ],
 [
 "id",
@@ -1757,11 +1721,11 @@
 ],
 [
 "gl",
-2.7
+2.72
 ],
 [
 "uz",
-1.1
+1.09
 ],
 [
 "en",
@@ -1769,26 +1733,26 @@
 ],
 [
 "nb",
-1.02
+1.0
 ]
 ],
 "also": [],
-"count": 11157
+"count": 11759
 },
 "ʊ": {
 "name": "near-close back rounded vowel",
 "class": "vowel",
-"plain": "oo as in “book”. Also used for ə͡ʊ, which this model has no token of its own for",
+"plain": "oo as in “book”",
 "examples": [
 [
 "en",
 "most",
-"m o ʊ s t"
+"m o ʊ s"
 ],
 [
 "lt",
-"buvo",
-"b ʊ ʋ o"
+"su",
+"s ʊ"
 ],
 [
 "uz",
@@ -1799,15 +1763,19 @@
 "langs": [
 [
 "lt",
-4.01
+3.78
 ],
 [
 "uz",
-3.26
+3.34
 ],
 [
 "bs",
-2.36
+2.37
+],
+[
+"de",
+2.04
 ],
 [
 "af",
@@ -1815,25 +1783,19 @@
 ],
 [
 "en",
-1.87
-],
-[
-"de",
-1.86
+1.89
 ],
 [
 "tr",
-1.81
+1.78
 ],
 [
 "tl",
-1.63
+1.72
 ]
 ],
-"also": [
-"ə͡ʊ"
-],
-"count": 9330
+"also": [],
+"count": 9892
 },
 "ʃ": {
 "name": "voiceless postalveolar fricative",
@@ -1853,29 +1815,25 @@
 [
 "ga",
 "is",
-"ɪ ʃ"
+"ʃ"
 ]
 ],
 "langs": [
 [
 "hu",
-3.84
+3.85
 ],
 [
 "ga",
-2.41
+2.43
 ],
 [
 "uz",
 2.32
 ],
 [
-"ro",
-2.13
-],
-[
 "lb",
-1.75
+1.73
 ],
 [
 "az",
@@ -1883,15 +1841,19 @@
 ],
 [
 "en",
-1.43
+1.46
 ],
 [
 "sw",
-1.42
+1.39
+],
+[
+"tr",
+1.32
 ]
 ],
 "also": [],
-"count": 11117
+"count": 10627
 },
 "ɯ": {
 "name": "close back unrounded vowel",
@@ -1907,11 +1869,6 @@
 "az",
 "yarışını",
 "j a ɾ ɯ ʃ ɯ n ɯ"
-],
-[
-"nb",
-"km²",
-"k ɛ m t s ɯ"
 ]
 ],
 "langs": [
@@ -1921,11 +1878,11 @@
 ],
 [
 "az",
-3.65
+3.7
 ]
 ],
 "also": [],
-"count": 3294
+"count": 3317
 },
 "h": {
 "name": "voiceless glottal fricative",
@@ -1951,44 +1908,44 @@
 "langs": [
 [
 "mi",
-4.58
+4.6
 ],
 [
 "ms",
-2.43
-],
-[
-"ga",
-2.27
+2.41
 ],
 [
 "id",
-2.2
+2.18
 ],
 [
-"sw",
-1.89
+"ga",
+2.04
 ],
 [
 "is",
-1.87
+1.98
+],
+[
+"sw",
+1.91
 ],
 [
 "fi",
-1.75
+1.73
 ],
 [
-"af",
-1.65
+"tl",
+1.7
 ]
 ],
 "also": [],
-"count": 13599
+"count": 13538
 },
 "ʁ": {
 "name": "voiced uvular fricative",
 "class": "fricative",
-"plain": "the r of French and German. Also used for ʁ̥, which this model has no token of its own for",
+"plain": "the r of French and German",
 "examples": [
 [
 "fr",
@@ -1997,8 +1954,8 @@
 ],
 [
 "pt-BR",
-"ser",
-"s e ʁ"
+"por",
+"p u ʁ"
 ],
 [
 "da",
@@ -2009,42 +1966,36 @@
 "langs": [
 [
 "fr",
-7.93
+7.94
 ],
 [
 "pt-BR",
-2.7
+3.0
 ],
 [
 "da",
-2.56
+2.65
 ],
 [
 "lb",
-2.18
+2.19
 ],
 [
 "de",
-0.95
-],
-[
-"sv",
-0.32
+0.64
 ],
 [
 "uz",
-0.18
+0.19
 ]
 ],
-"also": [
-"ʁ̥"
-],
-"count": 5416
+"also": [],
+"count": 5311
 },
 "ɐ": {
 "name": "near-open central vowel",
 "class": "vowel",
-"plain": "a short, relaxed “uh” (Portuguese “cama”, German “-er” endings). Also used for ɐ̯ˀ, which this model has no token of its own for",
+"plain": "a short, relaxed “uh” (Portuguese “cama”, German “-er” endings)",
 "examples": [
 [
 "tl",
@@ -2058,48 +2009,46 @@
 ],
 [
 "pt-BR",
-"para",
-"p a ɾ ɐ"
+"a",
+"ɐ"
 ]
 ],
 "langs": [
 [
 "tl",
-18.62
+17.16
 ],
 [
 "lt",
-8.96
+9.13
 ],
 [
 "pt-BR",
-4.69
-],
-[
-"da",
-4.65
+6.14
 ],
 [
 "af",
-4.4
+4.33
 ],
 [
-"lb",
-0.99
+"da",
+4.23
 ],
 [
 "de",
-0.49
+1.18
 ],
 [
-"sv",
-0.06
+"lb",
+1.08
+],
+[
+"gl",
+0.36
 ]
 ],
-"also": [
-"ɐ̯ˀ"
-],
-"count": 19377
+"also": [],
+"count": 19340
 },
 "x": {
 "name": "voiceless velar fricative",
@@ -2125,49 +2074,49 @@
 "langs": [
 [
 "af",
-2.87
+2.92
 ],
 [
 "ga",
-2.56
+2.55
 ],
 [
 "tl",
-2.4
+2.43
 ],
 [
 "az",
-1.33
+1.34
 ],
 [
 "sl",
-1.33
+1.34
 ],
 [
 "nl",
-1.23
+1.29
 ],
 [
 "pl",
-1.2
+1.23
 ],
 [
 "sk",
-1.05
+1.06
 ]
 ],
 "also": [],
-"count": 5909
+"count": 5862
 },
 "ð": {
 "name": "voiced dental fricative",
 "class": "fricative",
-"plain": "th as in “this”. Also used for ðˀ, ð̩, which this model has no token of its own for",
+"plain": "th as in “this”",
 "examples": [
 [
 "en",
 "the",
-"ð ɛ"
+"ð ə"
 ],
 [
 "is",
@@ -2177,17 +2126,17 @@
 [
 "da",
 "med",
-"m e ð"
+"m ɛ ð"
 ]
 ],
 "langs": [
 [
 "is",
-3.85
+3.83
 ],
 [
 "da",
-2.95
+2.99
 ],
 [
 "cy",
@@ -2195,32 +2144,25 @@
 ],
 [
 "en",
-2.48
+2.51
 ],
 [
 "gl",
-2.2
-],
-[
-"sw",
-0.01
+2.19
 ]
 ],
-"also": [
-"ðˀ",
-"ð̩"
-],
-"count": 4290
+"also": [],
+"count": 4279
 },
 "æ": {
 "name": "near-open front unrounded vowel",
 "class": "vowel",
-"plain": "a as in “cat”. Also used for æˀ, which this model has no token of its own for",
+"plain": "a as in “cat”",
 "examples": [
 [
 "en",
-"and",
-"æ n d"
+"that",
+"ð æ t"
 ],
 [
 "uz",
@@ -2240,37 +2182,35 @@
 ],
 [
 "az",
-10.22
+10.21
 ],
 [
 "bs",
-5.92
+5.94
 ],
 [
 "fi",
 4.12
 ],
 [
-"en",
-2.78
+"da",
+2.47
 ],
 [
-"da",
-2.1
+"en",
+2.22
 ],
 [
 "lb",
-1.79
+1.94
 ],
 [
 "nb",
-1.57
+1.59
 ]
 ],
-"also": [
-"æˀ"
-],
-"count": 20213
+"also": [],
+"count": 20186
 },
 "β": {
 "name": "voiced bilabial fricative",
@@ -2284,14 +2224,14 @@
 ],
 [
 "sw",
-"bums",
-"β u m s"
+"biblia",
+"β i b l i a"
 ]
 ],
 "langs": [
 [
 "gl",
-1.46
+1.39
 ],
 [
 "sw",
@@ -2299,7 +2239,7 @@
 ]
 ],
 "also": [],
-"count": 640
+"count": 612
 },
 "ɫ": {
 "name": "velarised alveolar lateral",
@@ -2324,12 +2264,12 @@
 ],
 "langs": [
 [
-"tr",
-4.09
+"en",
+4.1
 ],
 [
-"en",
-4.07
+"tr",
+4.08
 ],
 [
 "uz",
@@ -2337,15 +2277,19 @@
 ],
 [
 "az",
-3.2
+3.22
 ],
 [
 "lt",
-0.01
+0.09
+],
+[
+"pt-BR",
+0.02
 ]
 ],
 "also": [],
-"count": 5861
+"count": 5906
 },
 "q": {
 "name": "voiceless uvular stop",
@@ -2366,7 +2310,7 @@
 "langs": [
 [
 "uz",
-2.18
+2.17
 ]
 ],
 "also": [],
@@ -2380,7 +2324,7 @@
 [
 "en",
 "just",
-"d ʒ ə s t"
+"d ʒ ɪ s t"
 ],
 [
 "fr",
@@ -2400,15 +2344,15 @@
 ],
 [
 "cs",
-1.01
+1.0
 ],
 [
 "sk",
-0.96
+0.97
 ],
 [
 "ms",
-0.83
+0.84
 ],
 [
 "en",
@@ -2416,7 +2360,7 @@
 ],
 [
 "pt-BR",
-0.72
+0.73
 ],
 [
 "sl",
@@ -2428,7 +2372,7 @@
 ]
 ],
 "also": [],
-"count": 3100
+"count": 2833
 },
 "ʂ": {
 "name": "voiceless retroflex fricative",
@@ -2454,19 +2398,19 @@
 "langs": [
 [
 "pl",
-1.66
+1.67
 ],
 [
 "nb",
-1.04
+1.02
 ],
 [
 "sv",
-0.36
+0.58
 ]
 ],
 "also": [],
-"count": 836
+"count": 895
 },
 "ɣ": {
 "name": "voiced velar fricative",
@@ -2492,7 +2436,7 @@
 "langs": [
 [
 "nl",
-1.96
+1.92
 ],
 [
 "is",
@@ -2500,27 +2444,19 @@
 ],
 [
 "gl",
-0.6
+0.57
 ],
 [
 "ga",
-0.24
+0.23
 ],
 [
 "az",
 0.04
-],
-[
-"sv",
-0.04
-],
-[
-"sw",
-0.02
 ]
 ],
 "also": [],
-"count": 780
+"count": 740
 },
 "y": {
 "name": "close front rounded vowel",
@@ -2546,11 +2482,11 @@
 "langs": [
 [
 "uz",
-13.12
+13.1
 ],
 [
 "fr",
-2.52
+2.53
 ],
 [
 "az",
@@ -2566,7 +2502,7 @@
 ],
 [
 "af",
-0.94
+0.91
 ],
 [
 "tr",
@@ -2574,16 +2510,16 @@
 ],
 [
 "et",
-0.63
+0.64
 ]
 ],
 "also": [],
-"count": 9488
+"count": 9432
 },
 "ɨ": {
 "name": "close central unrounded vowel",
 "class": "vowel",
-"plain": "between ee and oo, lips spread (Polish “y”, Welsh “u”). Also used for ɨ̯, ɨ̞, which this model has no token of its own for",
+"plain": "between ee and oo, lips spread (Polish “y”, Welsh “u”)",
 "examples": [
 [
 "cy",
@@ -2604,26 +2540,27 @@
 "langs": [
 [
 "cy",
-7.27
+7.62
 ],
 [
 "pl",
-4.52
+4.58
 ],
 [
 "ro",
-1.51
+1.58
 ],
 [
-"sv",
+"ga",
+0.04
+],
+[
+"gl",
 0.02
 ]
 ],
-"also": [
-"ɨ̯",
-"ɨ̞"
-],
-"count": 5385
+"also": [],
+"count": 5552
 },
 "ʕ": {
 "name": "voiced pharyngeal fricative",
@@ -2661,29 +2598,29 @@
 [
 "da",
 "officielle",
-"ɔ f i ɕ ɛ l ə"
+"ʌ f i ɕ ɛ l ə"
 ]
 ],
 "langs": [
 [
 "pl",
-1.34
+1.38
 ],
 [
 "lb",
-0.98
+1.02
 ],
 [
 "da",
-0.45
+0.51
 ],
 [
-"sw",
-0.02
+"lt",
+0.08
 ]
 ],
 "also": [],
-"count": 1017
+"count": 1083
 },
 "ɳ": {
 "name": "retroflex nasal",
@@ -2703,17 +2640,17 @@
 [
 "nb",
 "forskerne",
-"f ɔ ʂ k ə ɳ ə"
+"f ɔ ʂ k æ ɳ ə"
 ]
 ],
 "langs": [
 [
 "lb",
-1.33
+1.32
 ],
 [
 "sv",
-0.42
+0.5
 ],
 [
 "nb",
@@ -2721,7 +2658,7 @@
 ]
 ],
 "also": [],
-"count": 705
+"count": 726
 },
 "ɲ": {
 "name": "palatal nasal",
@@ -2747,15 +2684,15 @@
 "langs": [
 [
 "pl",
-2.33
+2.36
 ],
 [
 "cs",
-2.31
+2.3
 ],
 [
 "sk",
-1.89
+1.87
 ],
 [
 "bs",
@@ -2771,7 +2708,7 @@
 ],
 [
 "sw",
-0.69
+0.72
 ],
 [
 "ms",
@@ -2779,7 +2716,7 @@
 ]
 ],
 "also": [],
-"count": 4176
+"count": 4157
 },
 "ɵ": {
 "name": "close-mid central rounded vowel",
@@ -2793,8 +2730,8 @@
 ],
 [
 "sv",
-"grund",
-"ɡ r u ɵ n d"
+"under",
+"u ɵ n d e r"
 ]
 ],
 "langs": [
@@ -2804,11 +2741,11 @@
 ],
 [
 "sv",
-0.79
+1.02
 ]
 ],
 "also": [],
-"count": 773
+"count": 844
 },
 "t͡s": {
 "name": "voiceless alveolar affricate",
@@ -2834,7 +2771,7 @@
 "langs": [
 [
 "cs",
-1.61
+1.64
 ],
 [
 "lb",
@@ -2842,11 +2779,11 @@
 ],
 [
 "sk",
-1.4
+1.42
 ],
 [
 "pl",
-1.35
+1.4
 ],
 [
 "bs",
@@ -2857,16 +2794,16 @@
 0.89
 ],
 [
-"it",
-0.7
+"ro",
+0.79
 ],
 [
-"hu",
-0.35
+"it",
+0.68
 ]
 ],
 "also": [],
-"count": 3375
+"count": 3866
 },
 "ʏ": {
 "name": "near-close front rounded vowel",
@@ -2876,7 +2813,7 @@
 [
 "is",
 "eru",
-"ɛ r ʏ"
+"e r ʏ"
 ],
 [
 "nl",
@@ -2885,39 +2822,39 @@
 ],
 [
 "nb",
-"byttet",
-"b ʏ t ə t"
+"shyam",
+"ʂ ʏ ɑ m"
 ]
 ],
 "langs": [
 [
 "is",
-4.26
+4.3
 ],
 [
 "nl",
-0.64
+0.63
 ],
 [
 "nb",
-0.44
+0.45
 ],
 [
 "de",
-0.35
+0.38
 ],
 [
 "sv",
-0.29
+0.33
 ]
 ],
 "also": [],
-"count": 585
+"count": 605
 },
 "ø": {
 "name": "close-mid front rounded vowel",
 "class": "vowel",
-"plain": "e said with rounded lips (German “schön”, French “peu”). Also used for øˀ, which this model has no token of its own for",
+"plain": "e said with rounded lips (German “schön”, French “peu”)",
 "examples": [
 [
 "hu",
@@ -2946,15 +2883,15 @@
 ],
 [
 "da",
-0.85
+0.89
 ],
 [
 "sv",
-0.76
+0.78
 ],
 [
 "af",
-0.64
+0.65
 ],
 [
 "fi",
@@ -2962,27 +2899,25 @@
 ],
 [
 "nb",
-0.37
+0.43
 ],
 [
 "de",
-0.35
+0.37
 ]
 ],
-"also": [
-"øˀ"
-],
-"count": 2546
+"also": [],
+"count": 2570
 },
 "œ": {
 "name": "open-mid front rounded vowel",
 "class": "vowel",
-"plain": "e as in “bed” said with rounded lips (French “neuf”, German “können”). Also used for ɶ, which this model has no token of its own for",
+"plain": "e as in “bed” said with rounded lips (French “neuf”, German “können”)",
 "examples": [
 [
 "is",
-"vörur",
-"v œ r ʏ r"
+"þau",
+"θ œ i"
 ],
 [
 "af",
@@ -2998,22 +2933,22 @@
 "langs": [
 [
 "is",
-0.81
+1.03
 ],
 [
 "af",
-0.8
+0.81
 ],
 [
 "az",
 0.75
 ],
 [
-"tr",
+"fr",
 0.65
 ],
 [
-"fr",
+"tr",
 0.65
 ],
 [
@@ -3022,17 +2957,15 @@
 ],
 [
 "nb",
-0.6
+0.56
 ],
 [
 "sv",
-0.53
+0.5
 ]
 ],
-"also": [
-"ɶ"
-],
-"count": 1523
+"also": [],
+"count": 1495
 },
 "ʉ": {
 "name": "close central rounded vowel",
@@ -3053,15 +2986,15 @@
 "langs": [
 [
 "nb",
-1.84
+1.88
 ],
 [
 "sv",
-0.74
+1.14
 ]
 ],
 "also": [],
-"count": 532
+"count": 662
 },
 "tʲ": {
 "name": "voiceless alveolar stop, palatalised",
@@ -3087,15 +3020,15 @@
 "langs": [
 [
 "lt",
-3.37
+3.35
 ],
 [
 "ga",
-2.04
+2.02
 ],
 [
 "sk",
-1.67
+1.72
 ],
 [
 "ro",
@@ -3103,7 +3036,7 @@
 ]
 ],
 "also": [],
-"count": 2688
+"count": 2675
 },
 "lʲ": {
 "name": "alveolar lateral approximant, palatalised",
@@ -3118,7 +3051,7 @@
 [
 "lt",
 "gali",
-"ɡ a lʲ ɪ"
+"ɡ ɐ lʲ ɪ"
 ],
 [
 "pl",
@@ -3129,11 +3062,11 @@
 "langs": [
 [
 "ga",
-2.03
+2.05
 ],
 [
 "lt",
-2.0
+1.98
 ],
 [
 "pl",
@@ -3141,7 +3074,7 @@
 ]
 ],
 "also": [],
-"count": 1725
+"count": 1705
 },
 "sʲ": {
 "name": "voiceless alveolar fricative, palatalised",
@@ -3155,27 +3088,23 @@
 ],
 [
 "ro",
-"puteți",
-"p u t e t sʲ"
+"munți",
+"m u n t sʲ"
 ],
 [
 "ga",
 "sinsir",
-"ʃ ɪ n̠ʲ sʲ ə ɾʲ"
+"ʃ i n̠ʲ sʲ ə ɾʲ"
 ]
 ],
 "langs": [
 [
 "lt",
-2.3
-],
-[
-"ro",
-0.2
+2.26
 ]
 ],
 "also": [],
-"count": 1055
+"count": 950
 },
 "nʲ": {
 "name": "alveolar nasal, palatalised",
@@ -3201,19 +3130,19 @@
 "langs": [
 [
 "lt",
-2.61
+2.65
 ],
 [
 "ga",
-1.64
+1.93
 ],
 [
 "ro",
-0.12
+0.13
 ]
 ],
 "also": [],
-"count": 1682
+"count": 1782
 },
 "ɑ̃": {
 "name": "open back unrounded vowel, nasalised",
@@ -3226,24 +3155,20 @@
 "ɑ̃"
 ],
 [
-"sv",
-"blandade",
-"b l ɑ̃ d a d"
-],
-[
 "af",
 "dans",
 "d ɑ̃ n s"
+],
+[
+"lb",
+"chancen",
+"ʃ ɑ̃ s ə n"
 ]
 ],
 "langs": [
 [
 "fr",
-3.61
-],
-[
-"sv",
-0.06
+3.6
 ],
 [
 "af",
@@ -3251,11 +3176,11 @@
 ],
 [
 "lb",
-0.03
+0.02
 ]
 ],
 "also": [],
-"count": 939
+"count": 909
 },
 "ʎ": {
 "name": "palatal lateral approximant",
@@ -3297,11 +3222,11 @@
 ],
 [
 "sk",
-0.39
+0.4
 ],
 [
 "gl",
-0.3
+0.32
 ],
 [
 "es-419",
@@ -3309,16 +3234,16 @@
 ],
 [
 "pt-BR",
-0.18
+0.19
 ]
 ],
 "also": [],
-"count": 1446
+"count": 1455
 },
 "ɒ": {
 "name": "open back rounded vowel",
 "class": "vowel",
-"plain": "a rounded “ah” (British “lot”, Hungarian “a”). Also used for ɒˀ, which this model has no token of its own for",
+"plain": "a rounded “ah” (British “lot”, Hungarian “a”)",
 "examples": [
 [
 "hu",
@@ -3327,33 +3252,22 @@
 ],
 [
 "da",
-"for",
-"f ɒ"
-],
-[
-"sv",
-"commonwealth",
-"k ɒ m ə n w ɛ l θ"
+"år",
+"ɒ"
 ]
 ],
 "langs": [
 [
 "hu",
-9.86
+9.87
 ],
 [
 "da",
-1.13
-],
-[
-"sv",
-0.01
+0.81
 ]
 ],
-"also": [
-"ɒˀ"
-],
-"count": 4576
+"also": [],
+"count": 4460
 },
 "ʈ": {
 "name": "voiceless retroflex stop",
@@ -3363,7 +3277,7 @@
 [
 "nb",
 "fullførte",
-"f ʉ l f œ ʈ ə"
+"f ʉ l f ø ʈ ə"
 ],
 [
 "sv",
@@ -3374,15 +3288,15 @@
 "langs": [
 [
 "nb",
-0.65
+0.66
 ],
 [
 "sv",
-0.26
+0.39
 ]
 ],
 "also": [],
-"count": 187
+"count": 231
 },
 "ɹ": {
 "name": "alveolar approximant",
@@ -3391,8 +3305,8 @@
 "examples": [
 [
 "en",
-"were",
-"w ɪ ɹ"
+"are",
+"ɑ ɹ"
 ],
 [
 "mt",
@@ -3400,27 +3314,27 @@
 "u a ɹ a"
 ],
 [
-"pt-BR",
-"ter",
-"t e ɹ"
+"mi",
+"raru",
+"ɹ a ɹ u"
 ]
 ],
 "langs": [
 [
 "en",
-4.65
+4.56
 ],
 [
 "mt",
-2.69
+2.62
 ],
 [
-"pt-BR",
-0.03
+"mi",
+0.01
 ]
 ],
 "also": [],
-"count": 2962
+"count": 2912
 },
 "rʲ": {
 "name": "alveolar trill, palatalised",
@@ -3446,19 +3360,23 @@
 "langs": [
 [
 "lt",
-1.46
+1.61
 ],
 [
 "ro",
-0.29
+0.31
 ],
 [
 "pl",
 0.08
+],
+[
+"ga",
+0.02
 ]
 ],
 "also": [],
-"count": 773
+"count": 841
 },
 "t͡ʃ": {
 "name": "voiceless postalveolar affricate",
@@ -3484,7 +3402,7 @@
 "langs": [
 [
 "pt-BR",
-1.72
+1.75
 ],
 [
 "sl",
@@ -3495,28 +3413,28 @@
 1.28
 ],
 [
+"ro",
+1.22
+],
+[
 "bs",
-1.12
+1.11
 ],
 [
 "uz",
-1.06
+1.07
 ],
 [
 "sk",
-0.91
+0.92
 ],
 [
 "az",
 0.87
-],
-[
-"mt",
-0.84
 ]
 ],
 "also": [],
-"count": 4826
+"count": 5310
 },
 "tʰ": {
 "name": "voiceless alveolar stop, aspirated",
@@ -3529,23 +3447,19 @@
 "tʰ ɪ l"
 ],
 [
-"sv",
-"tillbaka",
-"tʰ ɪ l p a k a"
+"de",
+"wörter",
+"v œ ʁ tʰ ɐ"
 ]
 ],
 "langs": [
 [
 "is",
-1.22
-],
-[
-"sv",
-0.06
+1.06
 ]
 ],
 "also": [],
-"count": 64
+"count": 41
 },
 "ɐ̯": {
 "name": "near-open central vowel, non-syllabic",
@@ -3553,37 +3467,28 @@
 "plain": "a short, relaxed “uh” (Portuguese “cama”, German “-er” endings); non-syllabic: the weak, glide-like half of a diphthong; it is not a syllable on its own",
 "examples": [
 [
-"de",
-"für",
-"f y ɐ̯"
-],
-[
 "da",
-"der",
-"d ɛ ɐ̯"
+"er",
+"æ ɐ̯"
 ],
 [
-"sv",
-"använder",
-"ʔ a n v ɛ n d ɐ̯"
+"de",
+"der",
+"d e ɐ̯"
 ]
 ],
 "langs": [
 [
-"de",
-1.58
-],
-[
 "da",
-1.45
+2.19
 ],
 [
-"sv",
-0.12
+"de",
+2.0
 ]
 ],
 "also": [],
-"count": 1219
+"count": 1584
 },
 "t͡ɕ": {
 "name": "voiceless alveolo-palatal affricate",
@@ -3601,23 +3506,27 @@
 "t͡ɕ ɛ"
 ],
 [
-"sv",
-"maciej",
-"m a t͡ɕ ɛ j"
+"lt",
+"čia",
+"t͡ɕ ɛ"
 ]
 ],
 "langs": [
 [
 "pl",
-1.27
+1.29
 ],
 [
 "bs",
 0.47
+],
+[
+"lt",
+0.02
 ]
 ],
 "also": [],
-"count": 622
+"count": 628
 },
 "θ": {
 "name": "voiceless dental fricative",
@@ -3643,11 +3552,11 @@
 "langs": [
 [
 "gl",
-1.62
+1.47
 ],
 [
 "is",
-1.19
+1.2
 ],
 [
 "cy",
@@ -3655,38 +3564,24 @@
 ],
 [
 "en",
-0.61
+0.6
 ],
 [
 "sw",
-0.16
-],
-[
-"tl",
-0.01
-],
-[
-"cs",
-0.01
+0.11
 ]
 ],
 "also": [],
-"count": 1517
+"count": 1415
 },
 "ɔ̯": {
 "name": "open-mid back rounded vowel, non-syllabic",
 "class": "glide",
-"plain": "o as in British “thought”; non-syllabic: the weak, glide-like half of a diphthong; it is not a syllable on its own",
-"examples": [
-[
-"sv",
-"introducerade",
-"ẽ i t ʁ ɑ ɔ̯ d͡z ʏ s ə ʁ a d"
-]
-],
+"plain": "o as in British “thought”; non-syllabic: the weak, glide-like half of a diphthong; it is not a syllable on its own. Rare: not in the test sentences of any trained language",
+"examples": [],
 "langs": [],
 "also": [],
-"count": 2
+"count": 0
 },
 "t̪": {
 "name": "voiceless alveolar stop, dental",
@@ -3695,23 +3590,23 @@
 "examples": [
 [
 "lt",
-"t",
-"t̪"
+"tai",
+"t̪ ɐ ɪ̯"
 ],
 [
 "gl",
-"hábitat",
-"a β i t a̝ t̪"
+"temas",
+"t̪ e m a̝"
 ]
 ],
 "langs": [
 [
 "lt",
-0.18
+0.26
 ]
 ],
 "also": [],
-"count": 79
+"count": 110
 },
 "c": {
 "name": "voiceless palatal stop",
@@ -3731,7 +3626,7 @@
 [
 "ga",
 "minic",
-"mʲ ɪ nʲ ɪ c"
+"mʲ nʲ ɪ c"
 ]
 ],
 "langs": [
@@ -3741,35 +3636,35 @@
 ],
 [
 "is",
-1.17
+1.25
 ],
 [
 "ga",
-0.98
+1.04
 ],
 [
 "cs",
-0.79
+0.78
 ],
 [
 "mt",
-0.53
+0.52
 ],
 [
 "hu",
 0.15
 ],
 [
-"tr",
-0.03
+"sw",
+0.06
 ],
 [
-"sw",
+"sk",
 0.03
 ]
 ],
 "also": [],
-"count": 1521
+"count": 1545
 },
 "ɭ": {
 "name": "retroflex lateral approximant",
@@ -3784,26 +3679,21 @@
 [
 "sv",
 "kärlekens",
-"k ɛ r ɭ e k e n s"
-],
-[
-"da",
-"nødbestemmelse",
-"n ø ð b e s d ɛ m ɭ s ə"
+"s ɛ ɭ e k e n s"
 ]
 ],
 "langs": [
 [
 "nb",
-0.24
+0.25
 ],
 [
 "sv",
-0.04
+0.05
 ]
 ],
 "also": [],
-"count": 55
+"count": 57
 },
 "mʲ": {
 "name": "bilabial nasal, palatalised",
@@ -3813,12 +3703,12 @@
 [
 "lt",
 "metų",
-"mʲ æ t u"
+"mʲ ɛ t u"
 ],
 [
 "ga",
 "minic",
-"mʲ ɪ nʲ ɪ c"
+"mʲ nʲ ɪ c"
 ],
 [
 "pl",
@@ -3829,19 +3719,19 @@
 "langs": [
 [
 "lt",
-1.13
+1.17
 ],
 [
 "ga",
-0.89
+0.86
 ],
 [
 "pl",
-0.64
+0.65
 ]
 ],
 "also": [],
-"count": 982
+"count": 983
 },
 "ɔ̃": {
 "name": "open-mid back rounded vowel, nasalised",
@@ -3857,29 +3747,20 @@
 "pl",
 "są",
 "s ɔ̃"
-],
-[
-"sv",
-"information",
-"ɛ̃ f ɔ ʁ m a s j ɔ̃"
 ]
 ],
 "langs": [
 [
 "fr",
-1.99
+2.0
 ],
 [
 "pl",
-0.81
-],
-[
-"sv",
-0.08
+0.82
 ]
 ],
 "also": [],
-"count": 790
+"count": 766
 },
 "ç": {
 "name": "voiceless palatal fricative",
@@ -3887,14 +3768,14 @@
 "plain": "the ch of German “ich”; like a strong h before ee",
 "examples": [
 [
-"az",
-"ilk",
-"i l ç"
-],
-[
 "de",
 "sich",
 "z ɪ ç"
+],
+[
+"az",
+"ilk",
+"i l ç"
 ],
 [
 "ga",
@@ -3904,32 +3785,28 @@
 ],
 "langs": [
 [
+"de",
+1.18
+],
+[
 "az",
 1.08
 ],
 [
-"de",
-1.08
-],
-[
 "ga",
-0.32
+0.37
 ],
 [
 "nb",
-0.19
+0.21
 ],
 [
 "is",
 0.19
-],
-[
-"sv",
-0.01
 ]
 ],
 "also": [],
-"count": 1089
+"count": 1131
 },
 "õ": {
 "name": "close-mid back rounded vowel, nasalised",
@@ -3938,32 +3815,36 @@
 "examples": [
 [
 "pt-BR",
-"com",
-"k õ"
+"longo",
+"l õ ɡ u"
 ],
 [
-"af",
-"ons",
-"õ n s"
+"ga",
+"comhthoil",
+"k õ lʲ"
 ],
 [
 "de",
 "saison",
-"s a z õ u"
+"z ɛ z õ"
 ]
 ],
 "langs": [
 [
 "pt-BR",
-0.87
+0.7
 ],
 [
-"af",
-0.04
+"ga",
+0.02
+],
+[
+"de",
+0.01
 ]
 ],
 "also": [],
-"count": 357
+"count": 290
 },
 "ʐ": {
 "name": "voiced retroflex fricative",
@@ -3974,21 +3855,16 @@
 "pl",
 "że",
 "ʐ ɛ"
-],
-[
-"sv",
-"ogarzynska",
-"ɔ ɡ a ʐ ɨ n s k a"
 ]
 ],
 "langs": [
 [
 "pl",
-1.08
+1.11
 ]
 ],
 "also": [],
-"count": 364
+"count": 366
 },
 "vʲ": {
 "name": "voiced labiodental fricative, palatalised",
@@ -4014,15 +3890,15 @@
 "langs": [
 [
 "ga",
-0.96
+0.95
 ],
 [
 "pl",
-0.87
+0.88
 ],
 [
 "lt",
-0.16
+0.17
 ],
 [
 "ro",
@@ -4030,7 +3906,7 @@
 ]
 ],
 "also": [],
-"count": 675
+"count": 672
 },
 "d͡ʒ": {
 "name": "voiced postalveolar affricate",
@@ -4039,8 +3915,8 @@
 "examples": [
 [
 "pt-BR",
-"pode",
-"p ɔ d͡ʒ i"
+"de",
+"d͡ʒ i"
 ],
 [
 "tr",
@@ -4056,7 +3932,7 @@
 "langs": [
 [
 "pt-BR",
-0.93
+1.7
 ],
 [
 "tr",
@@ -4068,7 +3944,7 @@
 ],
 [
 "mt",
-0.82
+0.8
 ],
 [
 "az",
@@ -4076,7 +3952,7 @@
 ],
 [
 "it",
-0.72
+0.69
 ],
 [
 "uz",
@@ -4084,11 +3960,11 @@
 ],
 [
 "ca",
-0.27
+0.39
 ]
 ],
 "also": [],
-"count": 2523
+"count": 3016
 },
 "kʰ": {
 "name": "voiceless velar stop, aspirated",
@@ -4102,31 +3978,22 @@
 ],
 [
 "is",
-"nákvæmari",
-"n a u kʰ v a i m a r ɪ"
-],
-[
-"sv",
-"kvinnor",
-"kʰ v ɪ n ɔ r"
+"koma",
+"kʰ ɔ m a"
 ]
 ],
 "langs": [
 [
 "da",
-1.48
+1.51
 ],
 [
 "is",
-0.68
-],
-[
-"sv",
-0.07
+0.54
 ]
 ],
 "also": [],
-"count": 577
+"count": 553
 },
 "ʀ": {
 "name": "uvular trill",
@@ -4140,47 +4007,36 @@
 ],
 [
 "de",
-"breit",
-"b ʀ a ɪ̯ t"
+"andere",
+"ʔ a n d ə ʀ ə"
 ],
 [
-"sv",
-"gränsen",
-"ɡ ʀ æ n z ə n"
+"da",
+"overhovedet",
+"ɔ u ə ʀ h o ð ə d"
 ]
 ],
 "langs": [
 [
 "lb",
-4.6
+4.46
 ],
 [
 "de",
-0.04
+0.29
 ]
 ],
 "also": [],
-"count": 1895
+"count": 1947
 },
 "ă": {
 "name": "open front unrounded vowel, extra-short",
 "class": "vowel",
-"plain": "a as in Spanish “casa”; extra-short: a very short version of the vowel",
-"examples": [
-[
-"ro",
-"sau",
-"s ă w"
-]
-],
-"langs": [
-[
-"ro",
-0.12
-]
-],
+"plain": "a as in Spanish “casa”; extra-short: a very short version of the vowel. Rare: not in the test sentences of any trained language",
+"examples": [],
+"langs": [],
 "also": [],
-"count": 54
+"count": 0
 },
 "dʲ": {
 "name": "voiced alveolar stop, palatalised",
@@ -4206,19 +4062,19 @@
 "langs": [
 [
 "ga",
-1.57
+1.59
 ],
 [
 "lt",
-1.16
+1.18
 ],
 [
 "sk",
-0.65
+0.63
 ]
 ],
 "also": [],
-"count": 1236
+"count": 1228
 },
 "ɤ": {
 "name": "close-mid back unrounded vowel",
@@ -4231,14 +4087,9 @@
 "k ɤ ɾ i"
 ]
 ],
-"langs": [
-[
-"ga",
-0.03
-]
-],
+"langs": [],
 "also": [],
-"count": 9
+"count": 3
 },
 "ɖ": {
 "name": "voiced retroflex stop",
@@ -4247,8 +4098,8 @@
 "examples": [
 [
 "sv",
-"världen",
-"v ɛ ɖ e n"
+"fjäderdräkt",
+"f j ɛ d e ɖ r ɛ k t"
 ],
 [
 "nb",
@@ -4259,7 +4110,7 @@
 "langs": [
 [
 "sv",
-0.16
+0.25
 ],
 [
 "nb",
@@ -4267,7 +4118,7 @@
 ]
 ],
 "also": [],
-"count": 78
+"count": 107
 },
 "ʑ": {
 "name": "voiced alveolo-palatal fricative",
@@ -4281,22 +4132,22 @@
 ],
 [
 "lb",
-"jiddwereen",
-"ʑ i d v ə ʀ e n"
+"ëmgéigend",
+"ə m ɡ ɜ ɪ ʑ ə n t"
 ]
 ],
 "langs": [
 [
 "pl",
-0.15
+0.14
 ],
 [
 "lb",
-0.09
+0.14
 ]
 ],
 "also": [],
-"count": 86
+"count": 104
 },
 "pʲ": {
 "name": "voiceless bilabial stop, palatalised",
@@ -4315,26 +4166,26 @@
 ],
 [
 "ga",
-"timpeall",
-"tʲ i mʲ pʲ ə l"
+"filipíneach",
+"fʲ ɪ lʲ ə pʲ i nʲ ə x"
 ]
 ],
 "langs": [
 [
 "lt",
-0.97
+0.93
 ],
 [
 "pl",
-0.34
+0.35
 ],
 [
 "ga",
-0.27
+0.21
 ]
 ],
 "also": [],
-"count": 609
+"count": 571
 },
 "ʌ": {
 "name": "open-mid back unrounded vowel",
@@ -4343,27 +4194,27 @@
 "examples": [
 [
 "da",
-"som",
-"s ʌ m"
+"og",
+"ʌ"
 ],
 [
 "ga",
-"don",
-"d ʌ n"
+"focal",
+"f ʌ k ə l"
 ]
 ],
 "langs": [
 [
 "da",
-1.88
+2.6
 ],
 [
 "ga",
-0.12
+0.18
 ]
 ],
 "also": [],
-"count": 713
+"count": 974
 },
 "ʋ": {
 "name": "labiodental approximant",
@@ -4389,39 +4240,39 @@
 "langs": [
 [
 "sl",
-4.65
+4.5
 ],
 [
 "nb",
-2.37
+2.44
 ],
 [
 "nl",
-1.54
+1.58
 ],
 [
 "uz",
-1.46
+1.45
 ],
 [
 "da",
-1.46
+1.3
 ],
 [
 "lt",
-0.86
+0.88
 ],
 [
-"sv",
-0.06
+"ga",
+0.02
 ],
 [
 "sw",
-0.02
+0.01
 ]
 ],
 "also": [],
-"count": 3777
+"count": 3666
 },
 "ɝ": {
 "name": "r-coloured mid central vowel",
@@ -4430,18 +4281,18 @@
 "examples": [
 [
 "en",
-"first",
-"f ɝ s t"
+"were",
+"w ɝ"
 ]
 ],
 "langs": [
 [
 "en",
-2.21
+2.51
 ]
 ],
 "also": [],
-"count": 803
+"count": 906
 },
 "pʰ": {
 "name": "voiceless bilabial stop, aspirated",
@@ -4462,20 +4313,20 @@
 "langs": [
 [
 "da",
-1.28
+1.26
 ],
 [
 "is",
-0.19
+0.14
 ]
 ],
 "also": [],
-"count": 465
+"count": 451
 },
 "kʲ": {
 "name": "voiceless velar stop, palatalised",
 "class": "stop",
-"plain": "k as in “key”; palatalised: said with the tongue body raised toward the palate: a y-like colour (“soft” consonants). Also used for kʲ̩, which this model has no token of its own for",
+"plain": "k as in “key”; palatalised: said with the tongue body raised toward the palate: a y-like colour (“soft” consonants)",
 "examples": [
 [
 "lt",
@@ -4488,33 +4339,27 @@
 "a f r ɨ kʲ i"
 ],
 [
-"ro",
-"chiar",
-"kʲ a r"
+"ga",
+"ski",
+"s kʲ i"
 ]
 ],
 "langs": [
 [
 "lt",
-1.61
+1.52
 ],
 [
 "pl",
-0.66
-],
-[
-"ro",
-0.19
+0.67
 ],
 [
 "ga",
 0.03
 ]
 ],
-"also": [
-"kʲ̩"
-],
-"count": 991
+"also": [],
+"count": 867
 },
 "s̠": {
 "name": "voiceless alveolar fricative, retracted",
@@ -4531,19 +4376,33 @@
 "plain": "d as in “dog”; dental: the tongue tip touches the upper teeth",
 "examples": [
 [
+"gl",
+"de",
+"d̪ e̝"
+],
+[
 "lt",
-"du",
-"d̪ ʊ"
+"dar",
+"d̪ ɐ r"
+],
+[
+"ro",
+"reduce",
+"r <unk> d̪ u t ʃ <unk>"
 ]
 ],
 "langs": [
 [
+"gl",
+1.7
+],
+[
 "lt",
-0.09
+0.11
 ]
 ],
 "also": [],
-"count": 39
+"count": 792
 },
 "d͡ʑ": {
 "name": "voiced alveolo-palatal affricate",
@@ -4600,7 +4459,7 @@
 [
 "lt",
 "bet",
-"bʲ ɛ t"
+"bʲ ɛ t̪"
 ],
 [
 "ga",
@@ -4616,11 +4475,11 @@
 "langs": [
 [
 "lt",
-0.61
+0.58
 ],
 [
 "ga",
-0.44
+0.41
 ],
 [
 "pl",
@@ -4628,12 +4487,12 @@
 ]
 ],
 "also": [],
-"count": 457
+"count": 439
 },
 "ɟ": {
 "name": "voiced palatal stop",
 "class": "stop",
-"plain": "a g made against the hard palate, close to “dy” (Hungarian “gy”, Czech “ď”). Also used for ʄ, which this model has no token of its own for",
+"plain": "a g made against the hard palate, close to “dy” (Hungarian “gy”, Czech “ď”)",
 "examples": [
 [
 "hu",
@@ -4646,9 +4505,9 @@
 "ɟ u u"
 ],
 [
-"tr",
-"geri",
-"ɟ e ɾ ɪ"
+"ga",
+"ag",
+"ɛ ɟ"
 ]
 ],
 "langs": [
@@ -4658,29 +4517,31 @@
 ],
 [
 "sw",
-1.15
-],
-[
-"tr",
-0.93
+1.13
 ],
 [
 "ga",
-0.75
+1.05
+],
+[
+"tr",
+0.95
 ],
 [
 "az",
-0.72
+0.71
 ],
 [
 "cs",
-0.45
+0.47
+],
+[
+"sk",
+0.03
 ]
 ],
-"also": [
-"ʄ"
-],
-"count": 1776
+"also": [],
+"count": 1874
 },
 "ẽ": {
 "name": "close-mid front unrounded vowel, nasalised",
@@ -4696,49 +4557,29 @@
 "af",
 "mense",
 "m ẽ n s ə"
-],
-[
-"sv",
-"influerade",
-"ẽ i f l y ə ʁ a d"
 ]
 ],
 "langs": [
 [
 "pt-BR",
-2.25
+2.26
 ],
 [
 "af",
 0.11
-],
-[
-"sv",
-0.02
 ]
 ],
 "also": [],
-"count": 921
+"count": 917
 },
 "ɸ": {
 "name": "voiceless bilabial fricative",
 "class": "fricative",
-"plain": "blowing through nearly closed lips",
-"examples": [
-[
-"sw",
-"fic",
-"ɸ i c"
-]
-],
-"langs": [
-[
-"sw",
-0.03
-]
-],
+"plain": "blowing through nearly closed lips. Rare: not in the test sentences of any trained language",
+"examples": [],
+"langs": [],
 "also": [],
-"count": 6
+"count": 0
 },
 "d͡z": {
 "name": "voiced alveolar affricate",
@@ -4746,14 +4587,14 @@
 "plain": "ds as in “beds”",
 "examples": [
 [
+"it",
+"zucchero",
+"d͡z u k k e r o"
+],
+[
 "pl",
 "bardzo",
 "b a r d͡z ɔ"
-],
-[
-"it",
-"utilizza",
-"u t i l i d d͡z a"
 ],
 [
 "ca",
@@ -4763,20 +4604,20 @@
 ],
 "langs": [
 [
-"pl",
-0.23
+"it",
+0.24
 ],
 [
-"it",
-0.22
+"pl",
+0.24
 ],
 [
 "ca",
-0.04
+0.05
 ]
 ],
 "also": [],
-"count": 201
+"count": 208
 },
 "ɦ": {
 "name": "voiced glottal fricative",
@@ -4806,7 +4647,7 @@
 ],
 [
 "cs",
-1.2
+1.23
 ],
 [
 "hu",
@@ -4814,7 +4655,7 @@
 ]
 ],
 "also": [],
-"count": 786
+"count": 790
 },
 "ʝ": {
 "name": "voiced palatal fricative",
@@ -4822,14 +4663,14 @@
 "plain": "a y with friction",
 "examples": [
 [
-"gl",
-"kruger",
-"k ɾ u ʝ e ɾ"
+"da",
+"valg",
+"ʋ ɑ l ʝ"
 ]
 ],
 "langs": [],
 "also": [],
-"count": 1
+"count": 2
 },
 "ɥ": {
 "name": "labial-palatal approximant",
@@ -4840,11 +4681,6 @@
 "fr",
 "produits",
 "p ʁ ɔ d ɥ i"
-],
-[
-"sv",
-"situation",
-"s i t ɥ a s j ɔ̃"
 ]
 ],
 "langs": [
@@ -4854,7 +4690,7 @@
 ]
 ],
 "also": [],
-"count": 105
+"count": 102
 },
 "i̯": {
 "name": "close front unrounded vowel, non-syllabic",
@@ -4868,31 +4704,35 @@
 ],
 [
 "nl",
-"zijn",
-"z ɛ i̯ n"
+"bij",
+"b ɛ i̯"
 ],
 [
 "de",
-"podium",
-"p o d i̯ ʊ m"
+"nationen",
+"n a t s i̯ o n ə n"
 ]
 ],
 "langs": [
 [
 "cy",
-1.84
+1.76
 ],
 [
 "nl",
-1.4
+1.17
 ],
 [
 "de",
+0.11
+],
+[
+"sk",
 0.03
 ]
 ],
 "also": [],
-"count": 1067
+"count": 1037
 },
 "ɛ̃": {
 "name": "open-mid front unrounded vowel, nasalised",
@@ -4910,31 +4750,27 @@
 "t͡ʂ ɛ̃ s t ɔ"
 ],
 [
-"sv",
-"mindre",
-"m ɛ̃ d ʁ"
+"lb",
+"point",
+"p w ɛ̃"
 ]
 ],
 "langs": [
 [
 "fr",
-1.06
+1.1
 ],
 [
 "pl",
 0.17
 ],
 [
-"sv",
-0.04
-],
-[
 "lb",
-0.02
+0.01
 ]
 ],
 "also": [],
-"count": 343
+"count": 335
 },
 "zʲ": {
 "name": "voiced alveolar fricative, palatalised",
@@ -4963,7 +4799,7 @@
 ]
 ],
 "also": [],
-"count": 62
+"count": 59
 },
 "o̝": {
 "name": "close-mid back rounded vowel, raised",
@@ -4972,18 +4808,18 @@
 "examples": [
 [
 "gl",
-"do",
-"d o̝"
+"o",
+"o̝"
 ]
 ],
 "langs": [
 [
 "gl",
-3.93
+4.1
 ]
 ],
 "also": [],
-"count": 1718
+"count": 1796
 },
 "n̪": {
 "name": "alveolar nasal, dental",
@@ -4992,18 +4828,18 @@
 "examples": [
 [
 "lt",
-"nors",
-"n̪ ô r s̪"
+"nuo",
+"n̪ u ə"
 ]
 ],
 "langs": [
 [
 "lt",
-0.15
+0.16
 ]
 ],
 "also": [],
-"count": 62
+"count": 66
 },
 "ɛ̝": {
 "name": "open-mid front unrounded vowel, raised",
@@ -5039,39 +4875,30 @@
 "pl",
 "technologii",
 "t ɛ x n ɔ l ɔ ɡʲ j i"
-],
-[
-"ro",
-"singh",
-"s i n ɡʲ"
 ]
 ],
 "langs": [
 [
 "lt",
-0.88
+0.93
 ],
 [
 "pl",
 0.12
-],
-[
-"ro",
-0.04
 ]
 ],
 "also": [],
-"count": 427
+"count": 426
 },
 "ǎ": {
 "name": "open front unrounded vowel, accent ˇ (rising)",
 "class": "vowel",
-"plain": "a as in Spanish “casa”; accent ˇ (rising): the G2P's dictionary marks a rising pitch accent. Also used for ä̌, which this model has no token of its own for",
+"plain": "a as in Spanish “casa”; accent ˇ (rising): the G2P's dictionary marks a rising pitch accent",
 "examples": [
 [
 "lt",
-"tam",
-"t̪ ǎ m"
+"mano",
+"m ǎ n̪ o"
 ]
 ],
 "langs": [
@@ -5080,10 +4907,8 @@
 0.08
 ]
 ],
-"also": [
-"ä̌"
-],
-"count": 32
+"also": [],
+"count": 34
 },
 "t͡ʂ": {
 "name": "voiceless retroflex affricate",
@@ -5099,11 +4924,11 @@
 "langs": [
 [
 "pl",
-0.95
+0.97
 ]
 ],
 "also": [],
-"count": 318
+"count": 321
 },
 "æ̃": {
 "name": "near-open front unrounded vowel, nasalised",
@@ -5127,18 +4952,18 @@
 [
 "cs",
 "jsou",
-"j s o u̯"
+"s o u̯"
 ],
 [
 "nl",
-"nieuwe",
-"n i u̯ ə"
+"eeuwen",
+"e u̯ ə n"
 ]
 ],
 "langs": [
 [
 "cy",
-1.37
+1.36
 ],
 [
 "cs",
@@ -5146,24 +4971,40 @@
 ],
 [
 "nl",
-0.38
+0.33
 ],
 [
-"is",
-0.03
+"sl",
+0.01
 ]
 ],
 "also": [],
-"count": 870
+"count": 862
 },
 "ã": {
 "name": "open front unrounded vowel, nasalised",
 "class": "vowel",
-"plain": "a as in Spanish “casa”; nasalised: air also flows through the nose (French “an”, Portuguese “não”). Rare: not in the test sentences of any trained language",
-"examples": [],
-"langs": [],
+"plain": "a as in Spanish “casa”; nasalised: air also flows through the nose (French “an”, Portuguese “não”)",
+"examples": [
+[
+"pt-BR",
+"população",
+"p o p u l a s ã w"
+],
+[
+"de",
+"chancen",
+"ʃ ã s ə n"
+]
+],
+"langs": [
+[
+"pt-BR",
+0.03
+]
+],
 "also": [],
-"count": 0
+"count": 16
 },
 "fʲ": {
 "name": "voiceless labiodental fricative, palatalised",
@@ -5183,13 +5024,13 @@
 [
 "lt",
 "afrikos",
-"a fʲ rʲ ɪ k o s"
+"ɐ fʲ rʲ ɪ k o s"
 ]
 ],
 "langs": [
 [
 "ga",
-0.66
+0.65
 ],
 [
 "pl",
@@ -5197,11 +5038,11 @@
 ],
 [
 "lt",
-0.22
+0.2
 ]
 ],
 "also": [],
-"count": 408
+"count": 391
 },
 "a͡ɪ": {
 "name": "diphthong a to ɪ",
@@ -5227,7 +5068,7 @@
 "langs": [
 [
 "mi",
-1.72
+1.71
 ],
 [
 "id",
@@ -5239,7 +5080,7 @@
 ]
 ],
 "also": [],
-"count": 951
+"count": 950
 },
 "r̥": {
 "name": "alveolar trill, voiceless",
@@ -5255,38 +5096,40 @@
 "cy",
 "rhai",
 "r̥ a i̯"
-],
-[
-"sv",
-"största",
-"s t œ r̥ s t a"
 ]
 ],
 "langs": [
 [
 "is",
-0.68
+0.73
 ],
 [
 "cy",
 0.39
-],
-[
-"sv",
-0.1
 ]
 ],
 "also": [],
-"count": 225
+"count": 196
 },
 "s̺": {
 "name": "voiceless alveolar fricative, apical",
 "class": "fricative",
-"plain": "s; apical: made with the very tip of the tongue. Rare: not in the test sentences of any trained language",
-"examples": [],
-"langs": [],
+"plain": "s; apical: made with the very tip of the tongue",
+"examples": [
+[
+"gl",
+"dos",
+"d̪ ʊ s̺"
+]
+],
+"langs": [
+[
+"gl",
+0.26
+]
+],
 "also": [],
-"count": 0
+"count": 112
 },
 "ɫ̪": {
 "name": "velarised alveolar lateral, dental",
@@ -5322,9 +5165,9 @@
 "j æ χ ʃ y"
 ],
 [
-"mi",
-"gingrich",
-"ɡ i ŋ r i χ"
+"de",
+"betrachten",
+"b ə t ʁ a χ t ə n"
 ]
 ],
 "langs": [
@@ -5337,7 +5180,7 @@
 0.48
 ],
 [
-"mi",
+"de",
 0.03
 ],
 [
@@ -5346,7 +5189,7 @@
 ]
 ],
 "also": [],
-"count": 678
+"count": 674
 },
 "s̻": {
 "name": "voiceless alveolar fricative, laminal",
@@ -5364,13 +5207,18 @@
 "examples": [
 [
 "lt",
-"rašyti",
-"ɾ ɐ ʃʲ î tʲ ɪ"
+"įmonė",
+"î m o nʲ e"
 ]
 ],
-"langs": [],
+"langs": [
+[
+"lt",
+0.01
+]
+],
 "also": [],
-"count": 3
+"count": 5
 },
 "ɽ": {
 "name": "retroflex flap",
@@ -5379,27 +5227,18 @@
 "examples": [
 [
 "de",
-"waren",
-"v a ɽ ə n"
-],
-[
-"nb",
-"ludvig-charles",
-"l ʉ d ʋ ɪ k æ ɽ ə l s"
+"sogar",
+"z o ɡ a ɽ"
 ]
 ],
 "langs": [
 [
 "de",
-0.12
-],
-[
-"nb",
-0.01
+0.07
 ]
 ],
 "also": [],
-"count": 54
+"count": 29
 },
 "á": {
 "name": "open front unrounded vowel, accent ´ (high)",
@@ -5408,18 +5247,18 @@
 "examples": [
 [
 "sl",
-"na",
-"n á"
+"da",
+"d á"
 ]
 ],
 "langs": [
 [
 "sl",
-3.42
+2.87
 ]
 ],
 "also": [],
-"count": 1193
+"count": 1003
 },
 "é": {
 "name": "close-mid front unrounded vowel, accent ´ (high)",
@@ -5428,18 +5267,18 @@
 "examples": [
 [
 "sl",
-"je",
-"j é"
+"gre",
+"ɡ r é"
 ]
 ],
 "langs": [
 [
 "sl",
-2.43
+1.37
 ]
 ],
 "also": [],
-"count": 846
+"count": 479
 },
 "ó": {
 "name": "close-mid back rounded vowel, accent ´ (high)",
@@ -5448,18 +5287,18 @@
 "examples": [
 [
 "sl",
-"so",
-"s ó"
+"lahko",
+"l a x k ó"
 ]
 ],
 "langs": [
 [
 "sl",
-2.27
+1.57
 ]
 ],
 "also": [],
-"count": 791
+"count": 548
 },
 "ĭ": {
 "name": "close front unrounded vowel, extra-short",
@@ -5470,25 +5309,16 @@
 "de",
 "population",
 "p o p u l ɑ t s ĭ o n"
-],
-[
-"sv",
-"friktionen",
-"f ɾ ɪ k t s ĭ o n ə n"
 ]
 ],
 "langs": [
 [
 "de",
-0.18
-],
-[
-"sv",
-0.03
+0.17
 ]
 ],
 "also": [],
-"count": 85
+"count": 70
 },
 "ʃʲ": {
 "name": "voiceless postalveolar fricative, palatalised",
@@ -5498,7 +5328,7 @@
 [
 "lt",
 "tačiau",
-"t a tʲ ʃʲ ɛ ʊ̯"
+"t ɐ tʲ ʃʲ ɛ u"
 ],
 [
 "ro",
@@ -5509,15 +5339,15 @@
 "langs": [
 [
 "lt",
-0.98
+0.84
 ],
 [
 "ro",
-0.14
+0.07
 ]
 ],
 "also": [],
-"count": 476
+"count": 380
 },
 "â": {
 "name": "open front unrounded vowel, accent ˆ (falling)",
@@ -5526,18 +5356,13 @@
 "examples": [
 [
 "lt",
-"jav",
-"j â ʋ"
+"šiaurės",
+"ʃʲ â ʊ̯ rʲ e s̪"
 ]
 ],
-"langs": [
-[
-"lt",
-0.03
-]
-],
+"langs": [],
 "also": [],
-"count": 13
+"count": 3
 },
 "s̪": {
 "name": "voiceless alveolar fricative, dental",
@@ -5547,17 +5372,17 @@
 [
 "lt",
 "nors",
-"n̪ ô r s̪"
+"n ô r s̪"
 ]
 ],
 "langs": [
 [
 "lt",
-0.42
+0.44
 ]
 ],
 "also": [],
-"count": 177
+"count": 184
 },
 "í": {
 "name": "close front unrounded vowel, accent ´ (high)",
@@ -5566,18 +5391,18 @@
 "examples": [
 [
 "sl",
-"in",
-"í n"
+"ni",
+"n í"
 ]
 ],
 "langs": [
 [
 "sl",
-2.33
+1.89
 ]
 ],
 "also": [],
-"count": 811
+"count": 660
 },
 "tʼ": {
 "name": "voiceless alveolar stop, ejective",
@@ -5602,11 +5427,6 @@
 "sk",
 "prvé",
 "p r̩ v e"
-],
-[
-"ro",
-"curry",
-"k u r̩ i"
 ]
 ],
 "langs": [
@@ -5617,14 +5437,10 @@
 [
 "sk",
 0.21
-],
-[
-"ro",
-0.01
 ]
 ],
 "also": [],
-"count": 153
+"count": 147
 },
 "xʲ": {
 "name": "voiceless velar fricative, palatalised",
@@ -5635,11 +5451,6 @@
 "pl",
 "hiszpanie",
 "xʲ i ʂ p a ɲ ɛ"
-],
-[
-"lt",
-"michele",
-"mʲ ɪ xʲ ɛ lʲ ɛ"
 ]
 ],
 "langs": [
@@ -5649,7 +5460,7 @@
 ]
 ],
 "also": [],
-"count": 10
+"count": 8
 },
 "ĩ": {
 "name": "close front unrounded vowel, nasalised",
@@ -5665,26 +5476,21 @@
 "langs": [
 [
 "pt-BR",
-0.79
+0.77
 ]
 ],
 "also": [],
-"count": 314
+"count": 304
 },
 "ɜ": {
 "name": "open-mid central unrounded vowel",
 "class": "vowel",
-"plain": "like the vowel of British “bird”. Also used for ɜ͡ɪ, which this model has no token of its own for",
+"plain": "like the vowel of British “bird”",
 "examples": [
 [
 "lb",
 "déi",
 "d ɜ ɪ"
-],
-[
-"da",
-"buffalo-pittsburgh",
-"b ɔ f a l o pʰ i d s b ɜ"
 ]
 ],
 "langs": [
@@ -5693,10 +5499,8 @@
 1.54
 ]
 ],
-"also": [
-"ɜ͡ɪ"
-],
-"count": 633
+"also": [],
+"count": 631
 },
 "o͡ʊ": {
 "name": "diphthong o to ʊ",
@@ -5746,15 +5550,15 @@
 "langs": [
 [
 "is",
-0.27
+0.46
 ],
 [
 "da",
-0.11
+0.13
 ]
 ],
 "also": [],
-"count": 49
+"count": 63
 },
 "ô": {
 "name": "close-mid back rounded vowel, accent ˆ (falling)",
@@ -5764,17 +5568,17 @@
 [
 "lt",
 "nors",
-"n̪ ô r s̪"
+"n ô r s̪"
 ]
 ],
 "langs": [
 [
 "lt",
-0.12
+0.1
 ]
 ],
 "also": [],
-"count": 50
+"count": 40
 },
 "ɐ̃": {
 "name": "near-open central vowel, nasalised",
@@ -5783,18 +5587,18 @@
 "examples": [
 [
 "pt-BR",
-"não",
-"n ɐ̃ w̃"
+"foram",
+"f o ɾ ɐ̃ w̃"
 ]
 ],
 "langs": [
 [
 "pt-BR",
-2.09
+1.89
 ]
 ],
 "also": [],
-"count": 827
+"count": 749
 },
 "kʼ": {
 "name": "voiceless velar stop, ejective",
@@ -5846,6 +5650,11 @@
 "mi",
 "ao",
 "a͡ʊ"
+],
+[
+"de",
+"aufgrund",
+"a͡ʊ f ɡ r ʊ n t"
 ]
 ],
 "langs": [
@@ -5855,11 +5664,11 @@
 ],
 [
 "mi",
-0.24
+0.23
 ]
 ],
 "also": [],
-"count": 197
+"count": 201
 },
 "cʰ": {
 "name": "voiceless palatal stop, aspirated",
@@ -5870,21 +5679,16 @@
 "is",
 "kynna",
 "cʰ ɪ n a"
-],
-[
-"sv",
-"kycklingdun",
-"cʰ ɪ k l i ŋ d ʏ n"
 ]
 ],
 "langs": [
 [
 "is",
-0.3
+0.22
 ]
 ],
 "also": [],
-"count": 14
+"count": 8
 },
 "à": {
 "name": "open front unrounded vowel, accent ` (low)",
@@ -5893,18 +5697,18 @@
 "examples": [
 [
 "sl",
-"lahko",
-"l à x k ɔ"
+"zaradi",
+"z a r à d i"
 ]
 ],
 "langs": [
 [
 "sl",
-2.01
+1.3
 ]
 ],
 "also": [],
-"count": 700
+"count": 455
 },
 "ɪ̯": {
 "name": "near-close front unrounded vowel, non-syllabic",
@@ -5918,40 +5722,55 @@
 ],
 [
 "de",
-"sein",
-"z a ɪ̯ n"
+"eine",
+"ʔ a ɪ̯ n ə"
 ],
 [
 "lt",
-"jie",
-"j ɪ̯"
+"kai",
+"k ɐ ɪ̯"
 ]
 ],
 "langs": [
 [
 "tl",
-1.06
+1.11
 ],
 [
 "de",
-0.43
+0.7
 ],
 [
 "lt",
-0.12
+0.3
+],
+[
+"da",
+0.03
 ]
 ],
 "also": [],
-"count": 836
+"count": 1051
 },
 "e̯": {
 "name": "close-mid front unrounded vowel, non-syllabic",
 "class": "glide",
-"plain": "e as in Spanish or Italian “de”; the start of English “say”; non-syllabic: the weak, glide-like half of a diphthong; it is not a syllable on its own. Rare: not in the test sentences of any trained language",
-"examples": [],
-"langs": [],
+"plain": "e as in Spanish or Italian “de”; the start of English “say”; non-syllabic: the weak, glide-like half of a diphthong; it is not a syllable on its own",
+"examples": [
+[
+"ro",
+"această",
+"a t͡ʃ e̯ a s t ə"
+]
+],
+"langs": [
+[
+"ro",
+0.89
+]
+],
 "also": [],
-"count": 0
+"count": 388
 },
 "y̯": {
 "name": "close front rounded vowel, non-syllabic",
@@ -5986,26 +5805,21 @@
 [
 "cy",
 "nhw'n",
-"n̥ u n"
-],
-[
-"sv",
-"uppmuntrande",
-"ʏ h p m ʏ n̥ t r a n d ə"
+"n̥ ʊ n"
 ]
 ],
 "langs": [
 [
 "is",
-0.27
+0.46
 ],
 [
 "cy",
-0.08
+0.09
 ]
 ],
 "also": [],
-"count": 47
+"count": 55
 },
 "l̩": {
 "name": "alveolar lateral approximant, syllabic",
@@ -6031,7 +5845,7 @@
 "langs": [
 [
 "cs",
-0.11
+0.12
 ],
 [
 "sk",
@@ -6039,11 +5853,11 @@
 ],
 [
 "da",
-0.04
+0.06
 ],
 [
-"ro",
-0.02
+"de",
+0.04
 ],
 [
 "bs",
@@ -6051,7 +5865,7 @@
 ]
 ],
 "also": [],
-"count": 96
+"count": 113
 },
 "ɬ": {
 "name": "voiceless alveolar lateral fricative",
@@ -6065,8 +5879,8 @@
 ],
 [
 "sw",
-"karne",
-"ɬ a ɾ n e"
+"kiroma",
+"ɬ i ɾ o m a"
 ]
 ],
 "langs": [
@@ -6076,11 +5890,11 @@
 ],
 [
 "sw",
-0.06
+0.04
 ]
 ],
 "also": [],
-"count": 395
+"count": 392
 },
 "ʋʲ": {
 "name": "labiodental approximant, palatalised",
@@ -6090,17 +5904,26 @@
 [
 "lt",
 "vyrų",
-"ʋʲ i ɾ u"
+"ʋʲ i r u"
+],
+[
+"ga",
+"sóivéadach",
+"s o ʋʲ e d ə x"
 ]
 ],
 "langs": [
 [
 "lt",
-1.04
+1.03
+],
+[
+"ga",
+0.02
 ]
 ],
 "also": [],
-"count": 433
+"count": 434
 },
 "ɾʲ": {
 "name": "alveolar tap, palatalised",
@@ -6109,27 +5932,27 @@
 "examples": [
 [
 "ga",
-"féidir",
-"fʲ e dʲ ə ɾʲ"
+"ar",
+"ɛ ɾʲ"
 ],
 [
 "lt",
-"varžybos",
-"ʋ ɐ ɾʲ ʒʲ i b o s"
+"grįžti",
+"ɡʲ ɾʲ i ʒʲ tʲ ɪ"
 ]
 ],
 "langs": [
 [
 "ga",
-2.7
+3.61
 ],
 [
 "lt",
-0.58
+0.47
 ]
 ],
 "also": [],
-"count": 1127
+"count": 1356
 },
 "t̪ʰ": {
 "name": "voiceless alveolar stop, dental, aspirated",
@@ -6143,17 +5966,11 @@
 "e͡ɪ": {
 "name": "diphthong e to ɪ",
 "class": "diphthong",
-"plain": "ay as in “say”",
-"examples": [
-[
-"mi",
-"maciej",
-"m a t͡s i e͡ɪ"
-]
-],
+"plain": "ay as in “say”. Rare: not in the test sentences of any trained language",
+"examples": [],
 "langs": [],
 "also": [],
-"count": 3
+"count": 0
 },
 "ŋ̩": {
 "name": "velar nasal, syllabic",
@@ -6162,8 +5979,8 @@
 "examples": [
 [
 "da",
-"mange",
-"m ɑ ŋ ŋ̩"
+"ingen",
+"e ŋ ŋ̩"
 ],
 [
 "de",
@@ -6174,15 +5991,15 @@
 "langs": [
 [
 "da",
-0.13
+0.04
 ],
 [
 "de",
-0.01
+0.03
 ]
 ],
 "also": [],
-"count": 54
+"count": 26
 },
 "ɰ": {
 "name": "velar approximant",
@@ -6198,7 +6015,7 @@
 "langs": [
 [
 "tl",
-0.85
+0.86
 ]
 ],
 "also": [],
@@ -6211,38 +6028,36 @@
 "examples": [
 [
 "gl",
-"para",
-"p a ɾ a̝"
+"a",
+"a̝"
+],
+[
+"da",
+"vand",
+"ʋ a̝ n"
 ]
 ],
 "langs": [
 [
 "gl",
-3.72
+4.32
+],
+[
+"da",
+0.02
 ]
 ],
 "also": [],
-"count": 1627
+"count": 1895
 },
 "ɻ": {
 "name": "retroflex approximant",
 "class": "rhotic",
-"plain": "an English-like r with the tongue tip curled back",
-"examples": [
-[
-"pt-BR",
-"por",
-"p o ɻ"
-]
-],
-"langs": [
-[
-"pt-BR",
-0.15
-]
-],
+"plain": "an English-like r with the tongue tip curled back. Rare: not in the test sentences of any trained language",
+"examples": [],
+"langs": [],
 "also": [],
-"count": 61
+"count": 0
 },
 "ʍ": {
 "name": "voiceless labial-velar approximant",
@@ -6251,18 +6066,18 @@
 "examples": [
 [
 "sw",
-"wilaya",
-"ʍ i l a j a"
+"wareno",
+"ʍ a ɾ e n o"
 ]
 ],
 "langs": [
 [
 "sw",
-0.04
+0.01
 ]
 ],
 "also": [],
-"count": 9
+"count": 3
 },
 "ũ": {
 "name": "close back rounded vowel, nasalised",
@@ -6278,11 +6093,11 @@
 "langs": [
 [
 "pt-BR",
-0.8
+0.96
 ]
 ],
 "also": [],
-"count": 316
+"count": 381
 },
 "m̩": {
 "name": "bilabial nasal, syllabic",
@@ -6291,8 +6106,8 @@
 "examples": [
 [
 "da",
-"gennem",
-"ɡ ɛ m m̩"
+"dem",
+"b m̩"
 ],
 [
 "cs",
@@ -6301,8 +6116,8 @@
 ],
 [
 "de",
-"km²",
-"k m̩ t v o ɾ i k t s i"
+"erleben",
+"ʔ ɛ ɐ̯ l e b m̩"
 ]
 ],
 "langs": [
@@ -6345,18 +6160,18 @@
 "examples": [
 [
 "pt-BR",
-"não",
-"n ɐ̃ w̃"
+"foram",
+"f o ɾ ɐ̃ w̃"
 ]
 ],
 "langs": [
 [
 "pt-BR",
-1.16
+0.93
 ]
 ],
 "also": [],
-"count": 462
+"count": 370
 },
 "o͡ɪ": {
 "name": "diphthong o to ɪ",
@@ -6381,11 +6196,11 @@
 ],
 [
 "lb",
-0.04
+0.03
 ]
 ],
 "also": [],
-"count": 48
+"count": 45
 },
 "n̩": {
 "name": "alveolar nasal, syllabic",
@@ -6395,43 +6210,39 @@
 [
 "da",
 "jorden",
-"j o ɐ n̩"
+"j o ɐ̯ d n̩"
 ],
 [
 "de",
-"finden",
-"f ɪ n d n̩"
+"werden",
+"v e ɐ̯ d n̩"
 ],
 [
 "nb",
-"navn",
-"n ɑ ʋ n̩"
+"tiden",
+"t i d n̩"
 ]
 ],
 "langs": [
 [
 "da",
-0.59
+0.54
 ],
 [
 "de",
-0.11
+0.3
 ],
 [
 "nb",
-0.04
-],
-[
-"ro",
-0.01
+0.09
 ],
 [
 "cs",
-0.01
+0.02
 ]
 ],
 "also": [],
-"count": 274
+"count": 334
 },
 "ì": {
 "name": "close front unrounded vowel, accent ` (low)",
@@ -6440,18 +6251,23 @@
 "examples": [
 [
 "sl",
-"bila",
-"b ì l a"
+"bili",
+"b ì l i"
+],
+[
+"lt",
+"šis",
+"ɕ ì s"
 ]
 ],
 "langs": [
 [
 "sl",
-1.76
+1.15
 ]
 ],
 "also": [],
-"count": 615
+"count": 405
 },
 "ʊ̯": {
 "name": "near-close back rounded vowel, non-syllabic",
@@ -6459,37 +6275,41 @@
 "plain": "oo as in “book”; non-syllabic: the weak, glide-like half of a diphthong; it is not a syllable on its own",
 "examples": [
 [
+"de",
+"auf",
+"a ʊ̯ f"
+],
+[
 "tl",
-"tao",
-"t a ʊ̯"
+"araw",
+"ʔ ɐ ɾ a ʊ̯"
 ],
 [
 "lt",
-"tačiau",
-"t a tʲ ʃʲ ɛ ʊ̯"
-],
-[
-"de",
-"auch",
-"a ʊ̯ x"
+"naujosios",
+"n̪ ɐ ʊ̯ j o sʲ o s"
 ]
 ],
 "langs": [
 [
+"de",
+0.3
+],
+[
 "tl",
-0.2
+0.17
 ],
 [
 "lt",
-0.14
+0.1
 ],
 [
-"de",
-0.05
+"da",
+0.02
 ]
 ],
 "also": [],
-"count": 202
+"count": 267
 },
 "ʒʲ": {
 "name": "voiced postalveolar fricative, palatalised",
@@ -6500,25 +6320,16 @@
 "lt",
 "pavyzdžiui",
 "p ɐ ʋʲ i zʲ dʲ ʒʲ ʊ ɪ"
-],
-[
-"ro",
-"lungi",
-"l u n d ʒʲ"
 ]
 ],
 "langs": [
 [
 "lt",
-0.57
-],
-[
-"ro",
-0.02
+0.59
 ]
 ],
 "also": [],
-"count": 244
+"count": 246
 },
 "n̠ʲ": {
 "name": "alveolar nasal, retracted, palatalised",
@@ -6534,11 +6345,11 @@
 "langs": [
 [
 "ga",
-0.95
+0.89
 ]
 ],
 "also": [],
-"count": 312
+"count": 286
 },
 "ɱ": {
 "name": "labiodental nasal",
@@ -6564,19 +6375,23 @@
 "langs": [
 [
 "sw",
-0.11
+0.08
 ],
 [
 "gl",
-0.08
+0.07
 ],
 [
 "hu",
 0.06
+],
+[
+"de",
+0.01
 ]
 ],
 "also": [],
-"count": 84
+"count": 76
 },
 "qʼ": {
 "name": "voiceless uvular stop, ejective",
@@ -6603,18 +6418,18 @@
 "examples": [
 [
 "sl",
-"leta",
-"l è t a"
+"je",
+"j è"
 ]
 ],
 "langs": [
 [
 "sl",
-0.85
+1.37
 ]
 ],
 "also": [],
-"count": 295
+"count": 477
 },
 "ŋ̥": {
 "name": "velar nasal, voiceless",
@@ -6635,7 +6450,7 @@
 "langs": [
 [
 "is",
-0.19
+0.22
 ],
 [
 "cy",
@@ -6643,7 +6458,7 @@
 ]
 ],
 "also": [],
-"count": 28
+"count": 29
 },
 "m̥": {
 "name": "bilabial nasal, voiceless",
@@ -6672,18 +6487,18 @@
 "examples": [
 [
 "sl",
-"puh",
-"p ú x"
+"mestu",
+"m ɛ s t ú"
 ]
 ],
 "langs": [
 [
 "sl",
-0.4
+0.58
 ]
 ],
 "also": [],
-"count": 140
+"count": 203
 },
 "kʷ": {
 "name": "voiceless velar stop, labialised",
@@ -6701,8 +6516,28 @@
 "examples": [
 [
 "sl",
-"območij",
-"ɔ b m ò t͡ʃ i j"
+"kako",
+"k a k ò"
+]
+],
+"langs": [
+[
+"sl",
+0.34
+]
+],
+"also": [],
+"count": 120
+},
+"ù": {
+"name": "close back rounded vowel, accent ` (low)",
+"class": "vowel",
+"plain": "oo as in “food”; accent ` (low): the G2P's dictionary marks a pitch accent or stress here",
+"examples": [
+[
+"sl",
+"ljudje",
+"l j ù d j ɛ"
 ]
 ],
 "langs": [
@@ -6714,31 +6549,16 @@
 "also": [],
 "count": 64
 },
-"ù": {
-"name": "close back rounded vowel, accent ` (low)",
-"class": "vowel",
-"plain": "oo as in “food”; accent ` (low): the G2P's dictionary marks a pitch accent or stress here",
-"examples": [
-[
-"sl",
-"tudi",
-"t ù d i"
-]
-],
-"langs": [
-[
-"sl",
-0.24
-]
-],
-"also": [],
-"count": 84
-},
 "o̯": {
 "name": "close-mid back rounded vowel, non-syllabic",
 "class": "glide",
 "plain": "o as in Spanish or Italian “no”; non-syllabic: the weak, glide-like half of a diphthong; it is not a syllable on its own",
 "examples": [
+[
+"ro",
+"poate",
+"p o̯ a t e"
+],
 [
 "gl",
 "ao",
@@ -6747,12 +6567,16 @@
 ],
 "langs": [
 [
+"ro",
+0.49
+],
+[
 "gl",
-0.24
+0.22
 ]
 ],
 "also": [],
-"count": 107
+"count": 309
 },
 "l̠ʲ": {
 "name": "alveolar lateral approximant, retracted, palatalised",
@@ -6768,11 +6592,11 @@
 "langs": [
 [
 "ga",
-0.64
+0.66
 ]
 ],
 "also": [],
-"count": 210
+"count": 212
 },
 "e̝": {
 "name": "close-mid front unrounded vowel, raised",
@@ -6781,18 +6605,27 @@
 "examples": [
 [
 "gl",
-"entre",
-"ɛ n t ɾ e̝"
+"de",
+"d̪ e̝"
+],
+[
+"da",
+"inc",
+"e̝ ŋ ɡ"
 ]
 ],
 "langs": [
 [
 "gl",
-2.48
+4.41
+],
+[
+"da",
+0.01
 ]
 ],
 "also": [],
-"count": 1085
+"count": 1936
 },
 "j̃": {
 "name": "palatal approximant, nasalised",
@@ -6808,11 +6641,11 @@
 "langs": [
 [
 "pt-BR",
-1.12
+1.14
 ]
 ],
 "also": [],
-"count": 443
+"count": 451
 },
 "ɛ́": {
 "name": "open-mid front unrounded vowel, accent ´ (high)",
@@ -6828,11 +6661,11 @@
 "langs": [
 [
 "sl",
-0.44
+0.53
 ]
 ],
 "also": [],
-"count": 155
+"count": 184
 },
 "ɔ́": {
 "name": "open-mid back rounded vowel, accent ´ (high)",
@@ -6841,18 +6674,18 @@
 "examples": [
 [
 "sl",
-"po",
-"p ɔ́"
+"so",
+"s ɔ́"
 ]
 ],
 "langs": [
 [
 "sl",
-0.26
+0.73
 ]
 ],
 "also": [],
-"count": 90
+"count": 254
 },
 "ɔ̀": {
 "name": "open-mid back rounded vowel, accent ` (low)",
@@ -6861,18 +6694,18 @@
 "examples": [
 [
 "sl",
-"skoraj",
-"s k ɔ̀ r a j"
+"poleg",
+"p ɔ̀ l ɛ k"
 ]
 ],
 "langs": [
 [
 "sl",
-0.14
+0.33
 ]
 ],
 "also": [],
-"count": 48
+"count": 115
 },
 "e͡ʊ": {
 "name": "diphthong e to ʊ",
@@ -6890,18 +6723,18 @@
 "examples": [
 [
 "sl",
-"mestu",
-"m ɛ̀ s t u"
+"učenje",
+"u t͡ʃ ɛ̀ n j ɛ"
 ]
 ],
 "langs": [
 [
 "sl",
-0.14
+0.42
 ]
 ],
 "also": [],
-"count": 48
+"count": 147
 },
 "œ̃": {
 "name": "open-mid front rounded vowel, nasalised",
@@ -6917,11 +6750,11 @@
 "langs": [
 [
 "fr",
-0.38
+0.39
 ]
 ],
 "also": [],
-"count": 94
+"count": 96
 },
 "ɑ̯": {
 "name": "open back unrounded vowel, non-syllabic",
@@ -6944,22 +6777,11 @@
 "ŋʲ": {
 "name": "velar nasal, palatalised",
 "class": "nasal",
-"plain": "ng as in “sing”; palatalised: said with the tongue body raised toward the palate: a y-like colour (“soft” consonants)",
-"examples": [
-[
-"lt",
-"išvengti",
-"ɪ ʃʲ ʋʲ ɛ ŋʲ kʲ tʲ ɪ"
-]
-],
-"langs": [
-[
-"lt",
-0.06
-]
-],
+"plain": "ng as in “sing”; palatalised: said with the tongue body raised toward the palate: a y-like colour (“soft” consonants). Rare: not in the test sentences of any trained language",
+"examples": [],
+"langs": [],
 "also": [],
-"count": 27
+"count": 0
 },
 "ð̞": {
 "name": "voiced dental fricative, lowered",
@@ -6973,11 +6795,17 @@
 "β̞": {
 "name": "voiced bilabial fricative, lowered",
 "class": "fricative",
-"plain": "a soft b where the lips do not close (Spanish b between vowels); lowered: a little more open; a lowered fricative is a smooth approximant with no friction. Rare: not in the test sentences of any trained language",
-"examples": [],
+"plain": "a soft b where the lips do not close (Spanish b between vowels); lowered: a little more open; a lowered fricative is a smooth approximant with no friction",
+"examples": [
+[
+"gl",
+"palabra",
+"p a l a β̞ ɾ ɐ"
+]
+],
 "langs": [],
 "also": [],
-"count": 0
+"count": 3
 }
 }
 }

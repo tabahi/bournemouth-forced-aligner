@@ -1,7 +1,7 @@
 {
 "group": "cjk",
 "model": "mbfa-cjk",
-"source": "FLEURS dev transcripts, through bournemouth_aligner's std G2P",
+"source": "FLEURS dev transcripts, through ZerZabar",
 "note": "Tone is a separate layer, not part of these tokens: see the tone guide. The unaspirated onsets written b d g z j zh in pinyin (b d g z in Jyutping) are the tokens b d ɡ d͡z d͡ʑ d͡ʐ, and each affricate is one token: 在 = d͡z a ɪ, 这 = d͡ʐ ɤ. An aspirated affricate is split into two tokens, with the aspiration on its second half (其 = t ɕʰ i, 此 = t sʰ i): give each part its own span. Diphthongs are split too (在 = a ɪ). The aspirated stops pʰ tʰ kʰ are the sounds written p t k in pinyin and Jyutping. Plain p t k are Cantonese syllable-final stops, which have no audible release, and foreign words.",
 "lang_names": {
 "zh": "Mandarin",
@@ -54,15 +54,15 @@
 "langs": [
 [
 "zh",
-5.36
+5.53
 ],
 [
 "yue",
-3.94
+3.89
 ]
 ],
 "also": [],
-"count": 3263
+"count": 3291
 },
 "s": {
 "name": "voiceless alveolar fricative",
@@ -83,15 +83,15 @@
 "langs": [
 [
 "yue",
-4.08
+4.1
 ],
 [
 "zh",
-0.68
+0.73
 ]
 ],
 "also": [],
-"count": 1601
+"count": 1611
 },
 "i": {
 "name": "close front unrounded vowel",
@@ -105,22 +105,22 @@
 ],
 [
 "zh",
-"的",
-"d i"
+"一",
+"i"
 ]
 ],
 "langs": [
 [
 "yue",
-9.87
+9.91
 ],
 [
 "zh",
-5.17
+3.5
 ]
 ],
 "also": [],
-"count": 5156
+"count": 4532
 },
 "e": {
 "name": "close-mid front unrounded vowel",
@@ -141,15 +141,15 @@
 "langs": [
 [
 "zh",
-2.08
+2.12
 ],
 [
 "yue",
-1.51
+1.56
 ]
 ],
 "also": [],
-"count": 1260
+"count": 1284
 },
 "n": {
 "name": "alveolar nasal",
@@ -170,15 +170,15 @@
 "langs": [
 [
 "zh",
-6.65
+6.56
 ],
 [
 "yue",
-5.11
+4.97
 ]
 ],
 "also": [],
-"count": 4123
+"count": 4017
 },
 "t": {
 "name": "voiceless alveolar stop",
@@ -199,15 +199,15 @@
 "langs": [
 [
 "yue",
-3.68
+3.62
 ],
 [
 "zh",
-1.5
+1.53
 ]
 ],
 "also": [],
-"count": 1764
+"count": 1747
 },
 "l": {
 "name": "alveolar lateral approximant",
@@ -216,19 +216,19 @@
 "examples": [
 [
 "yue",
-"能力",
-"l ɐ ŋ l ɪ k"
+"可能",
+"h ɔ l ɐ ŋ"
 ],
 [
 "zh",
 "了",
-"l j ɑ ʊ"
+"l ɤ"
 ]
 ],
 "langs": [
 [
 "yue",
-2.19
+2.33
 ],
 [
 "zh",
@@ -236,7 +236,7 @@
 ]
 ],
 "also": [],
-"count": 1425
+"count": 1466
 },
 "k": {
 "name": "voiceless velar stop",
@@ -247,25 +247,16 @@
 "yue",
 "的",
 "d ɪ k"
-],
-[
-"zh",
-"kashiwazaki",
-"k a <unk> i w a <unk> a k i"
 ]
 ],
 "langs": [
 [
 "yue",
-4.09
-],
-[
-"zh",
-0.07
+4.08
 ]
 ],
 "also": [],
-"count": 1380
+"count": 1340
 },
 "o": {
 "name": "close-mid back rounded vowel",
@@ -273,28 +264,28 @@
 "plain": "o as in Spanish or Italian “no”",
 "examples": [
 [
-"yue",
-"都",
-"d o u"
-],
-[
 "zh",
 "有",
 "j o ʊ"
+],
+[
+"yue",
+"都",
+"d o u"
 ]
 ],
 "langs": [
 [
-"yue",
-1.47
+"zh",
+1.54
 ],
 [
-"zh",
-1.47
+"yue",
+1.46
 ]
 ],
 "also": [],
-"count": 1025
+"count": 1041
 },
 "m": {
 "name": "bilabial nasal",
@@ -315,15 +306,15 @@
 "langs": [
 [
 "yue",
-2.22
+2.2
 ],
 [
 "zh",
-1.32
+1.31
 ]
 ],
 "also": [],
-"count": 1220
+"count": 1197
 },
 "d": {
 "name": "voiced alveolar stop",
@@ -333,7 +324,7 @@
 [
 "zh",
 "的",
-"d i"
+"d ɤ"
 ],
 [
 "yue",
@@ -344,15 +335,15 @@
 "langs": [
 [
 "zh",
-4.39
+4.38
 ],
 [
 "yue",
-4.17
+4.14
 ]
 ],
 "also": [],
-"count": 2986
+"count": 2954
 },
 "u": {
 "name": "close back rounded vowel",
@@ -373,15 +364,15 @@
 "langs": [
 [
 "yue",
-4.97
+4.95
 ],
 [
 "zh",
-4.08
+3.95
 ]
 ],
 "also": [],
-"count": 3136
+"count": 3062
 },
 "ɪ": {
 "name": "near-close front unrounded vowel",
@@ -402,15 +393,15 @@
 "langs": [
 [
 "zh",
-5.72
+5.79
 ],
 [
 "yue",
-3.91
+3.88
 ]
 ],
 "also": [],
-"count": 3385
+"count": 3381
 },
 "f": {
 "name": "voiceless labiodental fricative",
@@ -424,14 +415,14 @@
 ],
 [
 "zh",
-"方法",
-"f ɑ ŋ f a"
+"非",
+"f e ɪ"
 ]
 ],
 "langs": [
 [
 "yue",
-1.28
+1.27
 ],
 [
 "zh",
@@ -439,7 +430,7 @@
 ]
 ],
 "also": [],
-"count": 794
+"count": 786
 },
 "j": {
 "name": "palatal approximant",
@@ -447,28 +438,28 @@
 "plain": "y as in “yes”",
 "examples": [
 [
-"zh",
-"了",
-"l j ɑ ʊ"
-],
-[
 "yue",
 "有",
 "j ɐ u"
+],
+[
+"zh",
+"有",
+"j o ʊ"
 ]
 ],
 "langs": [
 [
-"zh",
-4.61
+"yue",
+4.47
 ],
 [
-"yue",
-4.43
+"zh",
+4.46
 ]
 ],
 "also": [],
-"count": 3150
+"count": 3093
 },
 "ə": {
 "name": "mid central vowel (schwa)",
@@ -479,21 +470,16 @@
 "zh",
 "人",
 "ʐ ə n"
-],
-[
-"yue",
-"ehrenstrahl",
-"ɛ <unk> ə n s tʰ ɑ l"
 ]
 ],
 "langs": [
 [
 "zh",
-1.49
+1.47
 ]
 ],
 "also": [],
-"count": 545
+"count": 533
 },
 "b": {
 "name": "voiced bilabial stop",
@@ -514,15 +500,15 @@
 "langs": [
 [
 "zh",
-1.84
+1.83
 ],
 [
 "yue",
-1.75
+1.69
 ]
 ],
 "also": [],
-"count": 1250
+"count": 1223
 },
 "p": {
 "name": "voiceless bilabial stop",
@@ -533,25 +519,16 @@
 "yue",
 "以及",
 "j i kʰ ɐ p"
-],
-[
-"zh",
-"chhappan",
-"ʈ ʂʰ a p ə n"
 ]
 ],
 "langs": [
 [
 "yue",
 0.6
-],
-[
-"zh",
-0.05
 ]
 ],
 "also": [],
-"count": 219
+"count": 196
 },
 "ɛ": {
 "name": "open-mid front unrounded vowel",
@@ -576,11 +553,11 @@
 ],
 [
 "yue",
-0.85
+0.84
 ]
 ],
 "also": [],
-"count": 985
+"count": 972
 },
 "w": {
 "name": "labial-velar approximant",
@@ -601,15 +578,15 @@
 "langs": [
 [
 "zh",
-2.65
+2.6
 ],
 [
 "yue",
-2.36
+2.39
 ]
 ],
 "also": [],
-"count": 1750
+"count": 1730
 },
 "ɑ": {
 "name": "open back unrounded vowel",
@@ -618,23 +595,18 @@
 "examples": [
 [
 "zh",
-"了",
-"l j ɑ ʊ"
-],
-[
-"yue",
-"ehrenstrahl",
-"ɛ <unk> ə n s tʰ ɑ l"
+"上",
+"ʂ ɑ ŋ"
 ]
 ],
 "langs": [
 [
 "zh",
-4.05
+3.82
 ]
 ],
 "also": [],
-"count": 1482
+"count": 1391
 },
 "ɡ": {
 "name": "voiced velar stop",
@@ -655,15 +627,15 @@
 "langs": [
 [
 "yue",
-3.18
+3.21
 ],
 [
 "zh",
-1.75
+1.71
 ]
 ],
 "also": [],
-"count": 1693
+"count": 1678
 },
 "ɔ": {
 "name": "open-mid back rounded vowel",
@@ -677,22 +649,22 @@
 ],
 [
 "zh",
-"它",
-"tʰ u ɔ"
+"国",
+"ɡ u ɔ"
 ]
 ],
 "langs": [
 [
 "yue",
-4.3
+4.34
 ],
 [
 "zh",
-1.78
+1.62
 ]
 ],
 "also": [],
-"count": 2074
+"count": 2015
 },
 "ŋ": {
 "name": "velar nasal",
@@ -713,15 +685,15 @@
 "langs": [
 [
 "yue",
-6.3
+6.2
 ],
 [
 "zh",
-5.97
+6.0
 ]
 ],
 "also": [],
-"count": 4266
+"count": 4223
 },
 "ʊ": {
 "name": "near-close back rounded vowel",
@@ -730,8 +702,8 @@
 "examples": [
 [
 "zh",
-"了",
-"l j ɑ ʊ"
+"有",
+"j o ʊ"
 ],
 [
 "yue",
@@ -742,15 +714,15 @@
 "langs": [
 [
 "zh",
-5.1
+5.04
 ],
 [
 "yue",
-1.86
+1.87
 ]
 ],
 "also": [],
-"count": 2480
+"count": 2450
 },
 "ɯ": {
 "name": "close back unrounded vowel",
@@ -766,11 +738,11 @@
 "langs": [
 [
 "zh",
-0.48
+0.56
 ]
 ],
 "also": [],
-"count": 175
+"count": 205
 },
 "h": {
 "name": "voiceless glottal fricative",
@@ -784,14 +756,14 @@
 ],
 [
 "zh",
-"rockhampton",
-"<unk> ɑ k h <unk> m p t ə n"
+"Bhog",
+"b ʊ ŋ h a ɪ"
 ]
 ],
 "langs": [
 [
 "yue",
-1.83
+1.82
 ],
 [
 "zh",
@@ -799,7 +771,7 @@
 ]
 ],
 "also": [],
-"count": 613
+"count": 605
 },
 "ɐ": {
 "name": "near-open central vowel",
@@ -810,16 +782,21 @@
 "yue",
 "有",
 "j ɐ u"
+],
+[
+"zh",
+"Uthappa",
+"ɐ u pʰ i"
 ]
 ],
 "langs": [
 [
 "yue",
-6.98
+7.09
 ]
 ],
 "also": [],
-"count": 2312
+"count": 2332
 },
 "x": {
 "name": "voiceless velar fricative",
@@ -835,11 +812,11 @@
 "langs": [
 [
 "zh",
-1.74
+1.78
 ]
 ],
 "also": [],
-"count": 637
+"count": 647
 },
 "ʂ": {
 "name": "voiceless retroflex fricative",
@@ -859,7 +836,7 @@
 ]
 ],
 "also": [],
-"count": 899
+"count": 895
 },
 "y": {
 "name": "close front rounded vowel",
@@ -873,14 +850,14 @@
 ],
 [
 "zh",
-"与",
-"y"
+"许多",
+"ɕ y d u ɔ"
 ]
 ],
 "langs": [
 [
 "yue",
-2.52
+2.54
 ],
 [
 "zh",
@@ -904,11 +881,11 @@
 "langs": [
 [
 "zh",
-1.75
+1.74
 ]
 ],
 "also": [],
-"count": 640
+"count": 633
 },
 "ɵ": {
 "name": "close-mid central rounded vowel",
@@ -924,11 +901,11 @@
 "langs": [
 [
 "yue",
-1.41
+1.43
 ]
 ],
 "also": [],
-"count": 466
+"count": 470
 },
 "œ": {
 "name": "open-mid front rounded vowel",
@@ -942,8 +919,8 @@
 ],
 [
 "zh",
-"滑雪",
-"x w a ɕ ɥ œ"
+"学",
+"ɕ ɥ œ"
 ]
 ],
 "langs": [
@@ -957,7 +934,7 @@
 ]
 ],
 "also": [],
-"count": 716
+"count": 712
 },
 "ʈ": {
 "name": "voiceless retroflex stop",
@@ -973,11 +950,11 @@
 "langs": [
 [
 "zh",
-0.97
+0.98
 ]
 ],
 "also": [],
-"count": 353
+"count": 356
 },
 "tʰ": {
 "name": "voiceless alveolar stop, aspirated",
@@ -987,7 +964,7 @@
 [
 "zh",
 "它",
-"tʰ u ɔ"
+"tʰ a"
 ],
 [
 "yue",
@@ -998,15 +975,15 @@
 "langs": [
 [
 "zh",
-1.31
+1.33
 ],
 [
 "yue",
-1.15
+1.17
 ]
 ],
 "also": [],
-"count": 857
+"count": 870
 },
 "ʐ": {
 "name": "voiced retroflex fricative",
@@ -1022,11 +999,11 @@
 "langs": [
 [
 "zh",
-0.83
+0.82
 ]
 ],
 "also": [],
-"count": 304
+"count": 300
 },
 "kʰ": {
 "name": "voiceless velar stop, aspirated",
@@ -1047,15 +1024,15 @@
 "langs": [
 [
 "zh",
-0.95
+1.06
 ],
 [
 "yue",
-0.83
+0.82
 ]
 ],
 "also": [],
-"count": 621
+"count": 655
 },
 "ɤ": {
 "name": "close-mid back unrounded vowel",
@@ -1064,18 +1041,18 @@
 "examples": [
 [
 "zh",
-"和",
-"x ɤ"
+"的",
+"d ɤ"
 ]
 ],
 "langs": [
 [
 "zh",
-3.38
+5.22
 ]
 ],
 "also": [],
-"count": 1234
+"count": 1900
 },
 "sʰ": {
 "name": "voiceless alveolar fricative, aspirated",
@@ -1096,15 +1073,15 @@
 "langs": [
 [
 "yue",
-1.67
+1.58
 ],
 [
 "zh",
-0.4
+0.47
 ]
 ],
 "also": [],
-"count": 697
+"count": 690
 },
 "pʰ": {
 "name": "voiceless bilabial stop, aspirated",
@@ -1113,8 +1090,8 @@
 "examples": [
 [
 "zh",
-"普",
-"pʰ u"
+"品",
+"pʰ ɪ n"
 ],
 [
 "yue",
@@ -1125,15 +1102,15 @@
 "langs": [
 [
 "zh",
-0.4
+0.48
 ],
 [
 "yue",
-0.35
+0.39
 ]
 ],
 "also": [],
-"count": 262
+"count": 304
 },
 "d͡ʑ": {
 "name": "voiced alveolo-palatal affricate",
@@ -1142,18 +1119,18 @@
 "examples": [
 [
 "zh",
-"国家",
-"ɡ u ɔ d͡ʑ j a"
+"家",
+"d͡ʑ j a"
 ]
 ],
 "langs": [
 [
 "zh",
-2.25
+2.24
 ]
 ],
 "also": [],
-"count": 821
+"count": 816
 },
 "d͡z": {
 "name": "voiced alveolar affricate",
@@ -1174,15 +1151,15 @@
 "langs": [
 [
 "yue",
-3.87
+3.95
 ],
 [
 "zh",
-1.26
+1.2
 ]
 ],
 "also": [],
-"count": 1741
+"count": 1736
 },
 "ɥ": {
 "name": "labial-palatal approximant",
@@ -1191,8 +1168,8 @@
 "examples": [
 [
 "zh",
-"滑雪",
-"x w a ɕ ɥ œ"
+"学",
+"ɕ ɥ œ"
 ]
 ],
 "langs": [
@@ -1202,7 +1179,7 @@
 ]
 ],
 "also": [],
-"count": 303
+"count": 301
 },
 "ɕʰ": {
 "name": "voiceless alveolo-palatal fricative, aspirated",
@@ -1218,11 +1195,11 @@
 "langs": [
 [
 "zh",
-1.05
+1.06
 ]
 ],
 "also": [],
-"count": 385
+"count": 384
 },
 "ʂʰ": {
 "name": "voiceless retroflex fricative, aspirated",
@@ -1238,11 +1215,11 @@
 "langs": [
 [
 "zh",
-0.97
+0.98
 ]
 ],
 "also": [],
-"count": 353
+"count": 356
 },
 "ɚ": {
 "name": "r-coloured schwa",
@@ -1258,11 +1235,11 @@
 "langs": [
 [
 "zh",
-1.91
+1.88
 ]
 ],
 "also": [],
-"count": 697
+"count": 685
 },
 "ɻ": {
 "name": "retroflex approximant",
@@ -1271,18 +1248,18 @@
 "examples": [
 [
 "zh",
-"尔",
+"而",
 "a ɻ"
 ]
 ],
 "langs": [
 [
 "zh",
-0.15
+0.28
 ]
 ],
 "also": [],
-"count": 55
+"count": 102
 },
 "d͡ʐ": {
 "name": "voiced retroflex affricate",
@@ -1298,11 +1275,11 @@
 "langs": [
 [
 "zh",
-2.35
+2.33
 ]
 ],
 "also": [],
-"count": 858
+"count": 849
 },
 "m̩": {
 "name": "bilabial nasal, syllabic",

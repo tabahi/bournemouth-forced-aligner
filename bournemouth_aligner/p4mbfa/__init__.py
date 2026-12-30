@@ -9,7 +9,7 @@ Inference-only port of `bfa_models/p4mbfa/`. p3cupe's trunk with three heads on 
 
     model.py      waveform window -> the three per-frame posteriors, 5 ms frames, CNN only
     extractor.py  checkpoint loading, and the check that its token list is still the one
-                  standard_g2p produces
+                  ZerZabar produces
 
 The windowed forward pass and the segmental Viterbi are shared with p3cupe
 (`bournemouth_aligner/segmental/`): the decoder that built p4mbfa's training targets is that

@@ -448,3 +448,51 @@ class TestBFA:
 
 if __name__ == "__main__":
     pytest.main()
+
+
+class TestChooseReadings:
+    """A heteronym's reading is chosen by the audio (`choose_readings`)."""
+
+    CLIP = "examples/samples/LJSpeech/LJ001-0001"          # "... at present concerned ..."
+
+    @pytest.fixture(autouse=True)
+    def present_is_open(self, monkeypatch):
+        # ZerZabar may read "at present" from the words around it (by: context), which the
+        # audio leaves alone. These tests are about the audio's choice: report it as open.
+        from bournemouth_aligner.phonemizers.std import StdPhonemizer
+        report = StdPhonemizer._heteronym
+        monkeypatch.setattr(StdPhonemizer, "_heteronym",
+                            lambda self, g, entry, shown: report(self, g, dict(entry, by="default"), shown))
+
+    @pytest.fixture(scope="class")
+    def aligner(self):
+        try:
+            return BFA(preset="en-us", duration_max=10, device="cpu")
+        except Exception as e:
+            pytest.skip(f"Cannot initialize the std aligner: {e}")
+
+    def _run(self, aligner):
+        wav = aligner.load_audio(self.CLIP + ".wav")
+        text = json.load(open(self.CLIP + ".srt.json"))["segments"][0]["text"]
+        return aligner.process_sentence(text, wav)["segments"][0]
+
+    def test_the_audio_chooses_and_the_output_says_so(self, aligner):
+        seg = self._run(aligner)
+        h, = seg["heteronyms"]
+        assert (h["word"], h["reading"], h["by"]) == ("present", 1, "audio")
+        assert "tokens" not in h
+        aligner.choose_readings = False
+        try:
+            assert self._run(aligner)["heteronyms"][0]["by"] == "first"
+        finally:
+            aligner.choose_readings = True
+
+    def test_the_best_score_wins_and_a_tie_goes_to_the_first_reading(self, aligner, monkeypatch):
+        for scores, expected in (([1.0, 2.0], 2), ([2.0, 2.0], 1), ([2.0, 1.0], 1),
+                                 ([None, 3.0], 1)):
+            monkeypatch.setattr(aligner, "_path_scores", lambda st, seqs, wn, s=scores: s)
+            seg = self._run(aligner)
+            h, = seg["heteronyms"]
+            assert h["reading"] == expected
+            ipa = "".join(p["ipa_label"] for p in seg["phoneme_ts"])
+            assert ("pɹizɛnt" in ipa) == (expected == 2)

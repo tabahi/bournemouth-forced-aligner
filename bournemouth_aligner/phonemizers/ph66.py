@@ -65,7 +65,7 @@ def ph66_phonemize_ipa(phonemizer, ipa):
     """
     from ..ipamappers.ph66_mapper import (get_compound_phoneme_mapping, phoneme_groups_mapper,
                                           phoneme_mapped_index)
-    from ..standard_g2p.gold_g2p import segment_ipa
+    from ..g2p import ipa as _ipa
     from .ipa_input import split_ipa
 
     ph_key, grp_key = phonemizer.phonemes_key, phonemizer.phoneme_groups_key
@@ -83,7 +83,7 @@ def ph66_phonemize_ipa(phonemizer, ipa):
             out["word_num"].append(word_idx)
             out["words"].append("<sil>")
             continue
-        phones = segment_ipa(item, keep_length=True)
+        phones = _ipa.segment_ipa(item, keep_length=True)
         merged, i = [], 0
         while i < len(phones):
             pair = phones[i] + phones[i + 1] if i + 1 < len(phones) else ""

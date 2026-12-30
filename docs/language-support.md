@@ -1,392 +1,268 @@
 # Language support
 
-This page covers the default `std` phoneme set and its `mbfa-*` models: which languages they align, the code to
-pass for each, and what changes for tonal and unspaced languages. The espeak-ng `ph66` set is
-summarised [at the end](#the-ph66-set).
+BFA turns the text into phonemes, then finds each phoneme in the audio. It has two phoneme sets for this, each with its own
+text-to-phoneme tool (G2P) and its own models:
 
-## How a language picks its model
-
-```text
-lang code ──► canonical BCP 47 code ──► language group ──► mbfa model
-  "pt-br"          "pt-BR"                  latin            mbfa-latin
-  "cmn"            "zh"                     cjk              mbfa-cjk
-  "hr"             "hbs"                    cyrillic         mbfa-cyrillic
-```
-
-Languages are grouped by **writing system**, not by language family. Each language group has its own
-token list (the model's phoneme head) and its own model. Within a group, switching language only
-changes the G2P's language:
-`aligner.phonemizer.set_backend(language="fr")`. Across groups, the model has to change too:
-`aligner.load_model(preset="ru")`.
-
-Codes are accepted in any case and in several spellings: BCP 47 (`pt-BR`), ISO 639-3
-(`deu`, `cmn`), and the espeak-ng spellings the ph66 set uses (`en-us`, `fr-be`, `en-gb-x-rp`). A
-regional variant the G2P does not have falls back to its base language with a warning.
-`aligner.lang` holds the canonical code.
-
-A language outside the nine groups below raises `UnsupportedLanguageError`, and the message names
-`phoneme_set="ph66"` as the alternative. BFA never falls back to the other phoneme set silently.
-
-`balign --list-presets` prints the live list.
-
-## Supported: 82 languages in 9 language groups
-
-**Trained** means the language was in the model's FLEURS training data; the hours are the
-FLEURS training audio for that language. `mbfa-latin`, `mbfa-cjk` and the models of the newer groups
-(vietnamese, thai_khmer, abjad, brahmic, other_alphabetic) used all of it. `mbfa-cyrillic` used a
-62% sample. A language the G2P covers but the model never heard is still aligned, through
-the phonemes it shares with the trained ones. Expect it to be less accurate.
-
-### `latin` → `mbfa-latin` (208 tokens)
-
-The default group. Latin script, words separated by spaces, no tone. Two more latin models cover the
-same languages and are selected by name: `mbfa-latin-benchmark` (best on clean speech) and
-`mbfa-latin-noEnglish` (the same recipe trained without English, for transfer tests).
-
-| code | language | trained (h) |
-|---|---|---:|
-| `af` | Afrikaans | 3.2 |
-| `az` | Azerbaijani | 8.5 |
-| `bs` | Bosnian | 9.5 |
-| `ca` | Catalan | 7.0 |
-| `cs` | Czech | 8.2 |
-| `cy` | Welsh (North); `cy-sw` South | 6.8 |
-| `da` | Danish | 7.3 |
-| `de` | German | 8.8 |
-| `en` | English (US); `en-GB` British | 7.1 |
-| `es` | Spanish (Castilian); `es-419` Latin American, `es-MX` Mexican | 8.5 (`es-419`) |
-| `et` | Estonian | 7.0 |
-| `fi` | Finnish | 8.2 |
-| `fr` | French; `fr-CA` Quebec | 9.7 |
-| `ga` | Irish | 7.3 |
-| `gl` | Galician | 6.5 |
-| `hu` | Hungarian | 9.0 |
-| `id` | Indonesian | 8.1 |
-| `is` | Icelandic | 2.7 |
-| `it` | Italian | 8.8 |
-| `lb` | Luxembourgish | 7.3 |
-| `lt` | Lithuanian | 8.9 |
-| `mi` | Māori | 4.3 |
-| `ms` | Malay | 8.3 |
-| `mt` | Maltese | 9.1 |
-| `nb` | Norwegian Bokmål (`no` and `nn` resolve here) | 8.8 |
-| `nl` | Dutch | 7.6 |
-| `pl` | Polish | 8.8 |
-| `pt` | Portuguese (European); `pt-BR` Brazilian | 8.7 (`pt-BR`) |
-| `ro` | Romanian | 9.5 |
-| `sk` | Slovak | 5.7 |
-| `sl` | Slovenian | 7.3 |
-| `sv` | Swedish | 7.3 |
-| `sw` | Swahili | 6.8 |
-| `tl` | Tagalog / Filipino (`fil`) | 6.0 |
-| `tr` | Turkish | 7.7 |
-| `uz` | Uzbek | 9.1 |
-| `arg` (`an`) | Aragonese | — |
-| `eo` | Esperanto | — |
-| `eu` | Basque | — |
-| `ia` | Interlingua | — |
-| `io` | Ido | — |
-| `la` | Latin (classical); `la-eccl` ecclesiastical | — |
-| `pap` | Papiamento | — |
-| `se` | Northern Sami | — |
-| `sq` | Albanian | — |
-| `tk` | Turkmen | — |
-| `ang` | Old English | — |
-| `enm` | Middle English | — |
-| `egy` | Egyptian (transliteration) | — |
-
-### `cyrillic` → `mbfa-cyrillic` (127 tokens)
-
-Cyrillic script, words separated by spaces, no tone.
-
-| code | language | trained (h) |
-|---|---|---:|
-| `be` | Belarusian | 7.7 |
-| `bg` | Bulgarian | 8.9 |
-| `hbs` | Serbo-Croatian, Latin script (`hr` resolves here); `hbs-Cyrl` Cyrillic | 9.3 (`hr`) |
-| `kk` | Kazakh | 8.5 |
-| `mk` | Macedonian | 6.5 |
-| `ru` | Russian | 7.6 |
-| `sr` | Serbian | 8.3 |
-| `uk` | Ukrainian | 8.5 |
-| `ady` | Adyghe | — |
-| `ba` | Bashkir | — |
-| `tt` | Tatar | — |
-
-**Croatian is in this group** even though it is written in Latin script. The G2P has one
-Serbo-Croatian language with a tag for each script, and the language takes the group of the majority. So
-`BFA(preset="hr")` loads `mbfa-cyrillic`, which was trained on Croatian. Bosnian (`bs`) is its
-own G2P language and stays in `latin`.
-
-### `cjk` → `mbfa-cjk` (54 tokens)
-
-Han script. These languages need word segmentation, and they carry lexical tone.
-
-| code | language | trained (h) | segmenter |
-|---|---|---:|---|
-| `zh` | Mandarin, simplified script (`cmn`, `zh-cn` resolve here) | 9.0 | built in (longest match on the bundled dictionary keys) |
-| `zh-Hant` | Mandarin, traditional script (`zh-tw`) | (as `zh`) | built in |
-| `yue` | Cantonese | 5.9 | `pycantonese`: `pip install "bournemouth-forced-aligner[yue]"` |
-
-### `japanese` → `mbfa-japanese` (28 tokens)
-
-| code | language | trained (h) | segmenter |
-|---|---|---:|---|
-| `ja` | Japanese | 7.0 | `fugashi` + `unidic-lite`: `pip install "bournemouth-forced-aligner[ja]"` |
-
-`BFA(preset="ja")` raises `ImportError` at construction until the segmenter is installed.
-
-### `vietnamese` → `mbfa-vietnamese` (45 tokens)
-
-Latin script with tone letters. Kept out of `latin` because it is tonal.
-
-| code | language | trained (h) |
-|---|---|---:|
-| `vi` | Vietnamese (Northern); `vi-c` Central, `vi-s` Southern | 8.7 |
-
-### `thai_khmer` → `mbfa-thai` (38 tokens)
-
-Thai script. Needs word segmentation, and carries lexical tone. Khmer shares the token list but is
-excluded (see below), so the model was trained on Thai only.
-
-| code | language | trained (h) | segmenter |
-|---|---|---:|---|
-| `th` | Thai | 7.8 | `pythainlp`: `pip install "bournemouth-forced-aligner[th]"` |
-
-### `abjad` → `mbfa-abjad` (90 tokens)
-
-Arabic script and Syriac. The orthography leaves most vowels out, so the G2P supplies them.
-
-| code | language | trained (h) |
-|---|---|---:|
-| `ar` | Arabic | 5.8 |
-| `ku` | Kurdish (Central, `ckb`) | 9.0 |
-| `fa` | Persian | 8.2 |
-| `sd` | Sindhi | 8.8 |
-| `ur` | Urdu | 6.3 |
-| `ug` | Uyghur | — |
-| `syc` | Syriac | — |
-
-### `brahmic` → `mbfa-brahmic` (96 tokens)
-
-Indic abugidas (Devanagari, Odia, Tamil scripts).
-
-| code | language | trained (h) |
-|---|---|---:|
-| `hi` | Hindi | 6.2 |
-| `or` | Odia | 3.2 |
-| `ta` | Tamil | 7.4 |
-| `sa` | Sanskrit | — |
-
-### `other_alphabetic` → `mbfa-other-alphabetic` (104 tokens)
-
-The remaining alphabets: Greek, Armenian, Georgian, Hangul and Ethiopic. Words are separated by
-spaces, and no language in the group has tone.
-
-| code | language | trained (h) |
-|---|---|---:|
-| `am` | Amharic | 9.0 |
-| `el` | Greek | 9.6 |
-| `hy` | Armenian (Eastern); `hy-west` Western | 9.3 |
-| `ka` | Georgian | 4.5 |
-| `ko` | Korean | 7.4 |
-| `grc` | Ancient Greek | — |
-
-The models of these five groups were warm-started from the latin model's trunk and selected on
-FLEURS validation loss; no boundary labels exist for them, so they have no boundary evaluation yet.
-
-## Not supported yet
-
-| language group | languages | why not yet |
+| | `std` (default) | `ph66` |
 |---|---|---|
-| excluded | `km` Khmer, `my` Burmese, `nan` Min Nan, `tts` Isan | the G2P output is not usable yet (see below) |
+| Text to phonemes | [ZerZabar](https://github.com/tabahi/zerzabar) | [espeak-ng](https://github.com/espeak-ng/espeak-ng) |
+| Phonemes | 266 in all; each model has the ones its languages need | the same 66 labels for every language |
+| Models | `mbfa-*`, one per writing system, and one for English | `CUPE-3-en` for English, `CUPE-3-mls7` for the rest |
+| Languages | 83, tonal ones included | those espeak-ng reads, without the tonal ones, Japanese and Korean |
+| Tone, stress, length | yes | no |
+| Choose it when | you want any language but English, or tone and stress | you want the most accurate English boundaries |
 
-The excluded languages have these problems: Khmer folds 20% of its tokens to `<unk>`. Burmese writes tone as vowel
-diacritics, and its group has no phoneme tokens at all. Min Nan has no maintained segmenter, and most of its
-dictionary carries tone sandhi. Isan's dictionary is a romanisation, not IPA.
+Already have the phonemes? Both sets also take [IPA](#already-phonemized-input) instead of text.
 
-For any of these, `phoneme_set="ph66"` runs if espeak-ng knows the language, with the caveats
-[below](#the-ph66-set).
+## The std set
 
-## Nuances
+### Languages and models
 
-### No text normalisation
+Pass a language code and BFA picks the model: `BFA(preset="fr")`, or `--preset=fr`. `balign --list-presets` prints the list.
 
-The G2P reads one dictionary word at a time. **Digits, symbols and abbreviations are not
-expanded**: write "twenty five", not "25", and "doctor", not "Dr.". espeak-ng (the ph66 set) does
-expand them.
+| model | trained on | also aligns |
+|---|---|---|
+| `mbfa-english` | English `en` `en-US` `en-GB` | |
+| `mbfa-latin` | Afrikaans `af`, Azerbaijani `az`, Bosnian `bs`, Catalan `ca`, Czech `cs`, Danish `da`, Dutch `nl`, Estonian `et`, Filipino `tl`, Finnish `fi`, French `fr` `fr-CA`, Galician `gl`, German `de`, Hungarian `hu`, Icelandic `is`, Indonesian `id`, Irish `ga`, Italian `it`, Lithuanian `lt`, Luxembourgish `lb`, Malay `ms`, Maltese `mt`, Māori `mi`, Norwegian `nb`, Polish `pl`, Portuguese `pt` `pt-BR`, Romanian `ro`, Slovak `sk`, Slovenian `sl`, Spanish `es` `es-419` `es-MX`, Swahili `sw`, Swedish `sv`, Turkish `tr`, Uzbek `uz`, Welsh `cy` `cy-sw` | Albanian `sq`, Aragonese `arg`, Basque `eu`, Egyptian (transliterated) `egy`, Esperanto `eo`, Ido `io`, Interlingua `ia`, Latin `la` `la-eccl`, Middle English `enm`, Northern Sami `se`, Old English `ang`, Papiamento `pap`, Turkmen `tk` |
+| `mbfa-cyrillic` | Belarusian `be`, Bulgarian `bg`, Croatian `hr` (Serbo-Croatian `hbs` `hbs-Cyrl`), Kazakh `kk`, Macedonian `mk`, Russian `ru`, Serbian `sr`, Ukrainian `uk` | Adyghe `ady`, Bashkir `ba`, Tatar `tt` |
+| `mbfa-cjk` | Mandarin `zh` `zh-Hant`, Cantonese `yue` | |
+| `mbfa-japanese` | Japanese `ja` | |
+| `mbfa-vietnamese` | Vietnamese `vi` `vi-c` `vi-s` | |
+| `mbfa-thai` | Thai `th` | |
+| `mbfa-abjad` | Arabic `ar`, Pashto `ps`, Persian `fa`, Sindhi `sd`, Urdu `ur` | Kurdish `ku`, Syriac `syc`, Uyghur `ug` |
+| `mbfa-brahmic` | Hindi `hi`, Odia `or`, Tamil `ta` | Sanskrit `sa` |
+| `mbfa-other-alphabetic` | Amharic `am`, Armenian `hy` `hy-west`, Georgian `ka`, Greek `el`, Korean `ko` | Ancient Greek `grc` |
+| `mbfa-fallback` | 63 languages from every group | any [other language](#rare-languages) |
 
-### Silence and punctuation
+- **"Also aligns"** languages were not in the model's training data. They are aligned through the phonemes they share with
+  the trained ones, so expect less accuracy.
+- **To change language**, use `aligner.load_model(preset="ru")`.
+- **For one model over English and other latin-script languages**, name it: `BFA(preset="en-us", model_name="mbfa-latin")`.
+- **Codes** are accepted in several spellings (`pt-br`, `deu`, `en-us`). An unknown language raises
+  `UnsupportedLanguageError`.
+- **Not supported**: Khmer, Burmese, Min Nan and Isan. Align them [from IPA](#already-phonemized-input).
 
-By default a `SIL` is written at every pause mark (`, . ; : ! ? …`, dashes and the CJK marks
-`，。！？；：、`). Without one, a pause has nowhere to go and is swallowed by the phone next to it. The
-aligner can skip any `SIL` at no cost, so this only gives the path a place to put a pause.
-`punctuation_sil=False` (`--no-punctuation-sil`) turns it off: the mbfa models were trained on
-sequences without these silences, and the paper's benchmarks were run that way. An explicit `<SIL>`
-in the text is always honoured.
+Training data and the other models that can be chosen by name are in [About the models](about-models.md).
 
-### Tone
+### From text to phonemes
 
-Mandarin, Cantonese, Vietnamese and Thai are the tonal languages with a model. Tone is a **separate layer**, not
-part of the phoneme: the vowel /a/ with tone 35 and with tone 21 is the same token, so the phoneme
-inventory stays small and the phonemes are shared with other languages.
+ZerZabar reads the text in these steps:
 
-- Each phone carries a `tone` index into a fixed vocabulary of 22 Chao contours
-  (`'' 35 21 33 45 51 32 214 55 24 3 312 5 13 2 212 42 44 53 22 4 114`). 0 means no tone. The tone sits
-  on the syllable's vowel, on the last token when the vowel is split into two
-  (`知道` → `d͡ʐ ɚ⁵⁵ d ɑ ʊ⁵¹`), and consonants carry 0.
-- The tone comes **from the G2P's dictionary pronunciation**, not from the audio. It is the
-  word's lexical tone, with tone sandhi not applied, so a speaker's realised contour can differ
-  from it. The tone's *timing* is the timing of the vowel it sits on. The tonal models have a
-  trained tone head, but BFA does not read it yet.
-- Atonal languages have 0 everywhere. Burmese tone is written as vowel diacritics, so it would
-  not reach this layer (Burmese is excluded anyway).
-- **Pitch accent is not tone.** Serbo-Croatian and Slovenian mark rising and falling accents with the
-  same diacritics, and the G2P keeps them as part of the vowel. Accented vowels are
-  therefore separate tokens in those languages (`dobar dan` → `d ô b a r d â n`), and `tone`
-  stays 0.
+1. **Split** the text into words.
+2. **Read** each word: from a pronunciation dictionary, or with a neural model if the dictionary does not have it.
+3. **Separate** stress, length and tone from the phonemes.
+4. **Match** each phoneme to a token of the aligner's model.
 
-### Stress and length
+BFA adds a place for a pause at the punctuation. *"I live here, near 3 churches."* becomes:
 
-Two more layers, one value per phone, filled for every language where the G2P writes them:
+| word | phonemes | read by |
+|---|---|---|
+| I | `a ɪ` | dictionary |
+| live | `ɫ ɪ v` or `ɫ a ɪ v` | dictionary; [the audio decides](#heteronyms) |
+| here | `h i ɹ` | dictionary |
+| , | `SIL` | |
+| near | `n ɪ ɹ` | dictionary |
+| 3 | `θ ɹ i` | number |
+| churches | `t ʃ ɝ t ʃ ɪ z` | dictionary |
 
-| layer | values |
-|---|---|
-| `stress` | 0 none, 1 primary (`ˈ`), 2 secondary (`ˌ`), on the syllable nucleus |
-| `length` | 0 short, 1 half-long (`ˑ`), 2 long (`ː`) |
-
-Japanese long vowels and other length contrasts are written this way: `aː` is the token `a`
-with `length` 2. Length has three values, not two, because the half-long mark is rare but real.
-
-### Two tokens for one phoneme
-
-The token lists are small, so a phoneme that is not in its group's list backs off: to its
-nearest neighbour (`phoneme_label` then differs from `ipa_label`), to **two** tokens, or as a last resort to
-`<unk>`. Affricates and diphthongs are the usual two-token cases: Mandarin `ʈ͡ʂʰ` → `ʈ ʂʰ`, English
-/aɪ/ → `a ɪ`, /tʃ/ → `t ʃ`. Both tokens get their own timestamp, and both carry the phoneme's
-tone, stress, length and word. If you need one interval per phoneme, merge them by
-`target_seq_idx` and word. (This is also why the std models place more onsets than a corpus
-labelled phone by phone: see [Evaluation](evaluation.md#why-the-std-models-score-lower).)
-
-`phonemize_sentence(text)["n_folded"]` counts the tokens that fell back to `<unk>`.
+To see this for your own text, call `aligner.phonemize_sentence(text)`.
 
 ### Word segmentation
 
-The G2P takes one word in and gives one IPA string out, so a script that does not put spaces between
-words must be segmented first. BFA does this automatically:
+Most languages put spaces between words. Mandarin, Cantonese, Japanese and Thai do not, so the text is split first:
+`我知道` → `我` `知道`. Japanese words come back in katakana: `東京` → `トーキョー`. Mandarin needs nothing extra; the others need
+a package, and BFA says so if it is missing:
 
-| language | segmenter | install |
-|---|---|---|
-| Mandarin (`zh`, `zh-Hant`) | longest match on the bundled dictionary keys | nothing |
-| Cantonese (`yue`) | pycantonese (HKCanCor) | `[yue]` |
-| Japanese (`ja`) | fugashi with UniDic morphemes, fed to the G2P as katakana | `[ja]` |
-| Thai (`th`) | pythainlp `newmm` | `[th]` |
+| language | install |
+|---|---|
+| Japanese | `pip install "bournemouth-forced-aligner[ja]"` |
+| Cantonese | `pip install "bournemouth-forced-aligner[yue]"` |
+| Thai | `pip install "bournemouth-forced-aligner[th]"` |
 
-Each language has exactly one segmenter, so the same text always produces the same words on
-every machine. A missing segmenter package raises once, when the language is set, and the error includes the install
-line.
+### How a word is read
 
-### Already-phonemized input
+- **Numbers** are read out and stay one word: `50%`, `1984`, `21st`.
+- **Acronyms** in capitals are spelled in English: *NHS*. So case matters: *US* is spelled, *us* is a word.
+- **Symbols and abbreviations** such as `£` and "Dr." are not read: write them out.
+- **New and rare words** are guessed by the neural model. In Pashto that is almost every word, because its dictionary is
+  nearly empty.
 
-If your transcription is already in IPA (for example fieldwork data, or a language BFA has no
-G2P for), BFA can align it as written. The G2P is not used, so the language only picks the
-model. That works in both phoneme sets; ph66 is covered [below](#ipa-in-the-ph66-set). In the
-std set, for a language BFA has no model for, pass the closest one it has, a language whose
-group's token list covers most of your phonemes. The
-[gold inventory](phoneme-guides/gold-inventory.md) page lists every token BFA knows and
-which group's model has it.
+The output's `ipa_source` says how each word was read (`lexicon`, `number`, `model` and
+[others](https://github.com/tabahi/zerzabar/blob/main/introduction.md#how-a-word-is-read)). If a word is read wrong, fix it with a [pin](#pins).
 
-How the IPA is read:
+### Heteronyms
 
-- Words are separated by spaces. Inside a word the phonemes need no separator: `ˈmamə`.
-- `|` and `‖` (the IPA group marks) and `<SIL>` mark pauses, where the aligner may place a
-  silence. So do `, ; ? … — –`, unless `--no-punctuation-sil` is set. `.` is a syllable break
-  and is ignored.
-- Stress (`ˈ ˌ`), length (`ː ˑ`) and tone (`˥˦˧˨˩`, or superscript Chao digits) are read off into
-  their own layers, as for the G2P's output.
-- A tie bar keeps an affricate or diphthong one phoneme: `t͡ʃ`. Without it, `tʃ` is two.
-- A phoneme outside the inventory is mapped to its nearest token (`xʷ` → `x`), or to `<unk>`
-  with a warning. A phoneme the chosen group's model has no token for also becomes `<unk>`,
-  also with a warning.
+Some words are written the same and said differently: *I live here* and *live music*, *to record* and *the record*. The spelling does
+not say which one is meant, and the wrong reading puts wrong phonemes on the audio.
 
-From the command line, `--ipa` works with every kind of transcript: a quoted string, an SRT-style
-JSON file, or a Praat TextGrid. A TextGrid tier with one sentence per interval is aligned
-interval by interval (empty intervals are skipped). `--tier` picks the tier, by name or number;
-by default it is the first interval tier with any text in it. The output TextGrid has the
-phonemes and words tiers, then your input tier as it was:
+BFA has the recording, so it can check. It takes the first of these that applies:
+
+1. **You marked the reading** in the text: `live^2` is the second reading.
+2. **The words around it settle it**, for some words: ZerZabar reads *we use* with a z and *the use* with an s.
+3. **The audio decides.** BFA aligns the segment with each reading and keeps the one that fits best.
+
+ZerZabar lists the readings for English, French, Russian, Mandarin and Urdu. On TIMIT the final reading was right 85% of the time with
+`mbfa-latin`. The audio is a good judge when a full vowel differs (*live*), and close to a guess when only an unstressed
+vowel does. The segment's `heteronyms` lists what was chosen:
+
+```python
+{"word_num": 1, "word": "live", "readings": ["ɫˈɪv", "ɫˈaɪv"], "reading": 1, "by": "audio"}
+```
+
+`choose_readings=False` (`--first-reading`) skips step 3 and takes the first reading. So does a segment longer than
+`duration_max`. ZerZabar's own [heteronym modes](https://github.com/tabahi/zerzabar/blob/main/docs/heteronyms.md) work from the text alone.
+
+### Pins
+
+A pin fixes the pronunciation of a word everywhere:
+
+```python
+aligner = BFA(preset="en-us", pins={"Islington": "ˈɪzlɪŋtən"})
+aligner = BFA(preset="en-us", pins="my_pins.tsv")      # or --pins my_pins.tsv
+aligner.pin("Nvidia", "ɛnˈvɪdiə")                      # later on; aligner.unpin("Nvidia") undoes it
+```
+
+The file has one `lang  word  ipa` per line, separated by tabs ([format](https://github.com/tabahi/zerzabar/blob/main/introduction.md#pins)). To fix a word in one place
+only, write the IPA in the text: `say [[ˈɡɪf]] now`.
+
+### Stress and length
+
+IPA writes stress and length as marks: `ˈ` `ˌ` before a syllable, `ː` `ˑ` after a sound. They are taken off, so `ˈaː` and `a` are the
+same phoneme for the aligner, and are given in the output as numbers, one per phoneme:
+
+| | values |
+|---|---|
+| `stress` | 0 none, 1 primary `ˈ`, 2 secondary `ˌ`; on the vowel of the syllable |
+| `length` | 0 short, 1 half-long `ˑ`, 2 long `ː` |
+
+They come from the dictionary or the neural model, not from the audio. You can set them in the text: `re!cord` puts the stress on
+that letter, `sea~` makes it long. See [marks in the text](https://github.com/tabahi/zerzabar/blob/main/introduction.md#marks-for-stress-length-and-tone).
+
+### Tone
+
+Mandarin, Cantonese, Vietnamese and Thai have a `tone` for each phoneme, 0 for none. It sits on the vowel of the syllable. Like stress, it is
+the dictionary's tone and not what the speaker did. The [phoneme guides](https://github.com/tabahi/zerzabar/blob/main/docs/phoneme-guides/README.md) explain the tone
+numbers.
+
+### Silence and breath
+
+Pauses are marked in two steps, one from the text and one from the audio.
+
+- **From the text**: every pause mark (`, . ; : ! ? …`, dashes, and those of other scripts) becomes a `SIL`. It is only an offer: if the
+  speaker does not pause there, it is skipped. A pause may also fall between any two words. `<SIL>` in the text adds one
+  by hand, and `punctuation_sil=False` (`--no-punctuation-sil`) ignores the punctuation.
+- **From the audio**: what no phoneme covers is labelled `SIL` if it is quiet, or `noise` if it is not. A small built-in model, the
+  [VAD](developer-guide.md#the-vad-22), keeps phonemes off breaths and clicks. With `vad_breath=True` (`--vad-breath`) breaths get
+  their own label, `breath`.
+
+Entries that come from the audio have `"inserted": true` and belong to no word. This second step works the same in the ph66 set.
+
+### Phonemes and tokens
+
+Each model knows a fixed list of phonemes. One that is not in the list becomes its nearest token, two tokens, or as a last
+resort `<unk>`. Many affricates and diphthongs become two: English /aɪ/ → `a` `ɪ`, each with its own time. The
+[phoneme guides](https://github.com/tabahi/zerzabar/blob/main/docs/phoneme-guides/README.md) say what each token sounds like, where its boundaries go, and which
+models have it.
+
+### Rare languages
+
+`lang="rare"` stands for every language BFA has no code for. It uses `mbfa-fallback`, which knows all 266 phonemes. Give the
+phonemes [in IPA](#already-phonemized-input) if you can: with ordinary text, ZerZabar has to guess the pronunciation from the
+spelling.
 
 ```bash
-balign recording.wav recording.TextGrid --tier=ipa --ipa --lang=ru --textgrid=aligned.TextGrid
-balign recording.wav "ˈmamə | ˈmɨla ˈramu" --ipa --lang=ru --textgrid=aligned.TextGrid
+balign recording.wav "ˈmamə | ˈmɨla ˈramu" --lang=rare --ipa
 ```
-
-From Python, give a segment an `ipa` key instead of (or as well as) `text`, or use the
-TextGrid and sentence helpers:
-
-```python
-aligner = BFA(lang="ru")
-result = aligner.process_segments(
-    [{"segments": [{"start": 0.0, "end": 2.1, "ipa": "ˈmamə | ˈmɨla ˈramu"}]}], [audio])
-
-result = aligner.process_textgrid_file("recording.TextGrid", "recording.wav", tier="ipa",
-                                       ipa=True, textgrid_out_path="aligned.TextGrid")
-result = aligner.process_sentence("ˈmamə ˈmɨla ˈramu", audio, ipa=True)
-aligner.phonemize_ipa("ˈmamə ˈmɨla")       # what BFA will align, without aligning it
-```
-
-#### IPA in the ph66 set
-
-IPA input works in the ph66 set too (`--phoneme-set=ph66`, or a ph66 preset such as
-`--preset=en-us --phoneme-set=ph66`), without espeak-ng doing any phonemizing. Each phone is mapped
-onto the 66 ph66 labels the same way espeak-ng's phones are: `t͡ʃ` → `tʃ`, `aː` → `a:`, `ɬ` →
-`l`. Two vowels become one ph66 diphthong when tied (`a͡ɪ`) or written `aɪ eɪ aʊ oʊ ɔɪ`. ph66
-has no stress or tone, so those marks are dropped, and a phone it cannot map is left out with a
-warning. Which set to use: std keeps more phonemes apart (266 against 66) and reads tone, but
-ph66's `CUPE-3-en` is the most accurate English model and `CUPE-3-mls7` was trained on seven
-European languages; for a language far from all of them, try both.
-
-A segment that carries `gold_ph` (a standard_g2p `.gs.json` segment) is aligned from those
-phonemes and is not phonemized again, so the G2P model is never loaded for it:
-
-```python
-gs = json.load(open("clip.gs.json"))
-result = aligner.process_segments([{"segments": gs["segments"]}], [audio])
-```
-
-Orthographic TextGrids work as well: without `--ipa`, each interval's text goes through the G2P
-as usual.
 
 ## The ph66 set
 
-`phoneme_set="ph66"` phonemizes with espeak-ng (`pip install "bournemouth-forced-aligner[ph66]"`
-plus the system `espeak-ng` package) into one 66-phoneme inventory shared by every language. The
-language picks one of two models:
-
-- English codes (`en-us`, `en`, `en-gb`, `en-029`, `en-gb-x-rp`, `en-gb-scotland`,
-  `en-gb-x-gbclan`, `en-gb-x-gbcwmd`) → `CUPE-3-en`, the most accurate English model BFA has.
-- Every other code → `CUPE-3-mls7`, trained on German, Spanish, French, Italian, Dutch, Polish
-  and Portuguese (no English). For any other language, its phonemes are aligned by their nearest
-  sounds in those, with a warning.
-
-espeak-ng can phonemize 80+ languages into ph66. These are the codes the ph66 mapper covers:
-
-```text
-Germanic   de nl af lb da sv nb is
-Romance    fr fr-be fr-ch es es-419 it pt pt-br ca an ro la
-Slavic     pl cs sk sl hr bs sr mk bg ru ru-lv uk be
-Celtic     ga gd cy        Baltic  lv lt        Uralic  et hu fi
-Indic      hi bn ur pa gu mr ne as or si kok sd
-Iranian    fa fa-latn ku   Hellenic el          Armenian hy hyw     Albanian sq
-Turkic     tr az kk ky uz tt tk ba
-Semitic    ar he am mt     Dravidian ta te kn ml
-Other      ka eu qu id ms eo ia io lfn
+```bash
+pip install "bournemouth-forced-aligner[ph66]"      # and the system package: apt-get install espeak-ng
 ```
 
-ph66 has no tone, so it does not cover tonal languages (Chinese, Vietnamese, Thai, Burmese) or
-Japanese and Korean. That is a limit of the inventory, and a different model would not fix it. Use the std set for
-Mandarin, Cantonese and Japanese. The full espeak-ng code list is in
-[espeak-ng's docs](https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md).
+```python
+aligner = BFA(preset="en-us", phoneme_set="ph66")   # or --preset=en-us --phoneme-set=ph66
+```
 
-ph66 output uses the keys `ph66` / `pg16` where std uses `local_ph` / `gold_phg`, and it has no
-`tone`, `stress` or `length`. A compound phoneme such as /ɑːɹ/ is split into two entries, and the second one
-has `ipa_label: "-"`.
+### Languages and models
+
+- **English** is aligned with `CUPE-3-en`, the most accurate English model BFA has.
+- **Every other language** is aligned with `CUPE-3-mls7`, trained on German, Spanish, French, Italian, Dutch, Polish and
+  Portuguese. Other languages use the nearest sounds of those, with a warning.
+- **Not covered**: Chinese, Vietnamese, Thai, Burmese, Japanese and Korean. The 66 labels have no tone.
+- **Codes** are [espeak-ng's](https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md).
+
+### From text to phonemes
+
+BFA splits the text at spaces and punctuation, and a pause mark becomes a `SIL`. espeak-ng then reads each word by itself, without
+stress marks. It writes several hundred different symbols over all its languages, so BFA reduces them to the 66 labels:
+
+| step | example |
+|---|---|
+| A symbol with a label keeps it | `tʃ` → `tʃ`, `aɪ` → `aɪ` |
+| A symbol without one gets the nearest | `œ` → `ø`, `ᵻ` → `ɪ`, `ɜː` → `ʌ`, `ɬ` → `l` |
+| Nasal vowels lose the nasality, most long consonants the length | `ɑ̃` → `a`, `tː` → `t` |
+| Vowel + r is split in two | *car* `ɑːɹ` → `a:` `ɹ`, *fire* `aɪɚ` → `aɪ` `ɹ` |
+| A syllabic consonant gets a vowel | `n̩` → `ə` `n` |
+| Any other combination is split into parts that have a label | `ɔø` → `ɔ` `ø` |
+| What has no match is left out | `ʔ` |
+
+`ipa_label` in the output keeps espeak-ng's symbol. When one symbol became two labels, the second has `ipa_label: "-"`.
+
+What to keep in mind:
+
+- **Write numbers out.** espeak-ng reads digits, but runs the words together, and a sound can be lost: "1984" loses a d.
+- **Heteronyms** always get the same reading, because each word is read by itself: *read* is always `ɹ i: d`.
+- **Pins and marks in the text** work in the std set only.
+- **The output** has no `tone`, `stress` or `length`, and uses the keys `ph66` and `pg16` instead of `local_ph` and `gold_phg`.
+
+## Already-phonemized input
+
+You can give BFA phonemes instead of text. Write them in IPA and add `--ipa`, or `ipa=True` in Python. BFA then aligns what you wrote and
+uses no G2P. This is useful when you have transcribed what the speaker really said, or when BFA does not know the language.
+
+**On the command line**
+
+```bash
+balign butterfly.wav "ˈbʌɾɚflaɪ" --ipa --preset=en-us
+```
+
+**In Python**
+
+```python
+aligner = BFA(preset="en-us")
+audio = aligner.load_audio("butterfly.wav")
+result = aligner.process_sentence("ˈbʌɾɚflaɪ", audio, ipa=True)
+```
+
+**For several segments**, use `ipa` in place of `text`. You can mix the two:
+
+```python
+segments = [{"start": 0.0, "end": 2.1, "text": "She said"},
+            {"start": 2.1, "end": 3.0, "ipa": "ˈbʌɾɚflaɪ"}]
+result = aligner.process_segments([{"segments": segments}], [audio])
+```
+
+**From a Praat TextGrid**, name the tier that has the IPA. Each interval is aligned by itself:
+
+```bash
+balign recording.wav recording.TextGrid --tier=ipa --ipa --preset=en-us --textgrid=aligned.TextGrid
+```
+
+### How to write it
+
+- **A space** ends a word: `ˈmamə ˈmɨla`. The phonemes inside a word need no spaces between them.
+- **`|` or a comma** is a pause: `ˈmamə | ˈmɨla`.
+- **A tie bar** makes two letters one phoneme: `t͡ʃ`. Without it, `tʃ` is two.
+- **Stress, length and tone** (`ˈ` `ˌ` `ː` `˥˩`) can be written or left out.
+
+### Which language to choose
+
+The language only picks the model, so take one that has your phonemes. For a language BFA does not know, use `lang="rare"`.
+
+A phoneme the model does not have is replaced by its nearest (`xʷ` → `x`), or becomes `<unk>` with a warning. To see what BFA will align,
+call `aligner.phonemize_ipa("ˈbʌɾɚflaɪ")`. If a phoneme becomes `<unk>`, see how BFA writes a similar word:
+`aligner.phonemize_sentence("butterfly")`.
+
+IPA works in the ph66 set too, without espeak-ng reading anything. There, stress and tone are dropped, and a phoneme that
+cannot be matched is left out with a warning.
