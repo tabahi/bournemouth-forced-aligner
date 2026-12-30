@@ -15,7 +15,7 @@ tooltip.install();
 
 // ---------------------------------------------------------------------------------------------
 // Guides: what each phoneme token and each tone means (static/guides, built by
-// tools/build_annotation_guides.py). Optional: without them the page shows bare symbols.
+// ZerZabar's scripts/build_phoneme_guides.py). Optional: without them the page shows bare symbols.
 // ---------------------------------------------------------------------------------------------
 
 const guideCache = new Map();

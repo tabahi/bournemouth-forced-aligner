@@ -1,6 +1,6 @@
 # About the models
 
-BFA v2 runs one of thirteen published acoustic models, all built on the same CNN trunk and trained with the
+BFA v2 runs one of seventeen published acoustic models, all built on the same CNN trunk and trained with the
 same objective. This page covers their structure, how they are trained, how BFA decodes them, and
 which training run each published model is.
 
@@ -215,7 +215,7 @@ Whether that helps depends on what you score:
 | `CUPE-3-en` | 73.8 | **75.6** | **73.1%** | 68.7% |
 | `CUPE-3-en-base` | 73.8 | **76.0** | **74.6%** | 68.6% |
 | `CUPE-3-mls7` | 65.1 | **71.7** | **64.2%** | 62.1% |
-| `mbfa-latin` | 65.2 | **71.7** | | |
+| `mbfa-latin` (2.2) | 65.2 | **71.7** | | |
 | `mbfa-latin-benchmark` | 68.8 | **72.9** | | |
 
 *Boundary F1* asks whether there is a predicted boundary near each labelled one, and the bonus
@@ -234,7 +234,7 @@ quality.
 
 Confidences are **not on a common scale across models**. Mean confidence on the full TIMIT / Buckeye
 runs at the defaults: `CUPE-3-en` 0.54 / 0.45, `CUPE-3-en-base` 0.41 / 0.34, `CUPE-3-mls7`
-0.29 / 0.25, `mbfa-latin` 0.29 / 0.22, `mbfa-latin-benchmark` 0.21 / 0.17. `low_confidence_level` therefore
+0.29 / 0.25, `mbfa-english` 0.42 / 0.32, `mbfa-latin` 0.25 / 0.20, `mbfa-latin-benchmark` 0.21 / 0.17, `mbfa-fallback` 0.23 / 0.19. `low_confidence_level` therefore
 defaults to each family's own level: 0.2 for CUPE-3 and 0.1 for mbfa. A segment of more than 60
 phones is flagged `bad_alignment` when more than `bad_confidence_threshold` (60%) of its phones fall below that level.
 
@@ -251,28 +251,33 @@ why it was picked, is
 
 | model | set | run, epoch | training data | noise | selected on |
 |---|---|---|---|---|---|
-| [`mbfa-latin`](https://huggingface.co/Tabahi/mbfa-latin) | std/latin | ma04a, 6 | FLEURS latin, 36 languages, 273.5 h | 0.05 | TIMIT f1@25 71.22 tune / 71.70 held-out, best at the highest noise |
+| [`mbfa-latin`](https://huggingface.co/Tabahi/mbfa-latin) | std/latin | ma06a, 1 | FLEURS latin, 36 languages, 273.2 h | 0.05 | WildPhonemes word starts within 25 ms: 62.11 tune / 61.03 held-out |
 | [`mbfa-latin-benchmark`](https://huggingface.co/Tabahi/mbfa-latin-benchmark) | std/latin | ma02a, 8 | FLEURS latin, 62% sample, ~170 h | 0.02 | TIMIT f1@25 73.33 / 72.93, best of every latin run |
 | [`mbfa-cyrillic`](https://huggingface.co/Tabahi/mbfa-cyrillic) | std/cyrillic | mr01a, 10 | FLEURS be bg hr kk mk ru sr uk, ~40 h | 0.02 | FLEURS val_loss 2.652 |
 | [`mbfa-cjk`](https://huggingface.co/Tabahi/mbfa-cjk) | std/cjk | mc02a, 9 | FLEURS Mandarin + Cantonese, 14.9 h | 0.02 | FLEURS val_loss 2.830 |
 | [`mbfa-latin-noEnglish`](https://huggingface.co/Tabahi/mbfa-latin-noEnglish) | std/latin | ma05a, 4 | FLEURS latin without English, 35 languages, 266.4 h | 0.05 | TIMIT f1@25 71.90 / 71.77, best of 9 epochs |
+| [`mbfa-english`](https://huggingface.co/Tabahi/mbfa-english) | std/latin | me04a, 3 | LibriTTS train-clean-100, a random 9.1 h, English only | 0.05 | WildPhonemes English word starts within 25 ms: 63.48 tune / 58.79 held-out (`mbfa-latin`: 57.51 held-out) |
 | [`mbfa-japanese`](https://huggingface.co/Tabahi/mbfa-japanese) | std/japanese | mj01a, 8 | FLEURS Japanese, 7 h | 0.02 | FLEURS val_loss 2.349 + frame accuracy |
 | [`mbfa-vietnamese`](https://huggingface.co/Tabahi/mbfa-vietnamese) | std/vietnamese | mv01a, 6 | FLEURS Vietnamese, 8.7 h | 0.02 | FLEURS val_loss 3.347 |
 | [`mbfa-thai`](https://huggingface.co/Tabahi/mbfa-thai) | std/thai_khmer | mt01a, 8 | FLEURS Thai, 7.8 h | 0.02 | FLEURS val_loss 2.523 |
-| [`mbfa-abjad`](https://huggingface.co/Tabahi/mbfa-abjad) | std/abjad | mp01a, 5 | FLEURS ar ckb fa sd ur, 38.2 h | 0.02 | FLEURS val_loss 2.855 |
+| [`mbfa-abjad`](https://huggingface.co/Tabahi/mbfa-abjad) | std/abjad | mp02a, 4 | FLEURS ar fa ps sd ur, 36.8 h | 0.02 | WildPhonemes word starts within 25 ms: 59.71 tune / 59.21 held-out |
+| [`mbfa-urdu`](https://huggingface.co/Tabahi/mbfa-urdu) | std/abjad | mu01a, 2 | `mbfa-abjad` fine-tuned on FLEURS Urdu, 6.3 h | 0.02 | WildPhonemes word starts within 25 ms: 67.31 tune / 67.33 held-out (`mbfa-abjad`: 67.18 held-out) |
 | [`mbfa-brahmic`](https://huggingface.co/Tabahi/mbfa-brahmic) | std/brahmic | mb01a, 4 | FLEURS hi or ta, 16.8 h | 0.02 | FLEURS val_loss 3.555 |
 | [`mbfa-other-alphabetic`](https://huggingface.co/Tabahi/mbfa-other-alphabetic) | std/other_alphabetic | mo01b, 3 | FLEURS am el hy ka ko, 39.8 h | 0.02 | FLEURS val_loss 2.628 |
+| [`mbfa-fallback`](https://huggingface.co/Tabahi/mbfa-fallback) | std/fallback (270 gold tokens) | mf01a, 4 | FLEURS, 63 languages without English, Greek and Urdu, 480 h | 0.04 | WildPhonemes word starts within 25 ms: 59.41 tune / 58.64 held-out |
 | [`CUPE-3-en`](https://huggingface.co/Tabahi/CUPE-3-en) | ph66 | pa07f, 0 | LibriSpeech, ~500 h | 0.01 | TIMIT f1@25 76.10 / 75.58 |
 | [`CUPE-3-en-base`](https://huggingface.co/Tabahi/CUPE-3-en-base) | ph66 | pa01d, 3 | LibriSpeech, ~500 h | 0.01 | TIMIT f1@25 76.20 / 76.00 |
 | [`CUPE-3-mls7`](https://huggingface.co/Tabahi/CUPE-3-mls7) | ph66 | pa07a, final (after 4 epochs) | MLS de es fr it nl pl pt, 100 h each, no English | 0.01 | TIMIT f1@25 70.96 / 71.70 (not used to select it) |
 
 TIMIT numbers here are from the training repo's 400-clip probe, on two halves: one picked the
-checkpoint (except for `CUPE-3-mls7`, its run's final epoch), the other is held out. The full-corpus scores are on the [Evaluation](evaluation.md) page.
+checkpoint (except for `CUPE-3-mls7`, its run's final epoch), the other is held out. WildPhonemes is a set
+of multilingual recordings with hand-corrected word edges, split into two halves the same way. Those
+percentages come from the training repo's own decoder and are not comparable with F1. The full-corpus scores are on the [Evaluation](evaluation.md) page.
 
 - **Which latin model.** `mbfa-latin` was trained with the most noise and is the one meant for real
-  recordings, which is why every latin preset uses it. `mbfa-latin-benchmark` scores higher on clean
-  speech and is selected by name only. `mbfa-latin-noEnglish` is the `mbfa-latin` recipe trained from
-  random weights without English, released to show transfer to a language a model never heard; it
+  recordings, which is why every latin preset but English uses it. `mbfa-latin-benchmark` was trained with
+  less noise and is selected by name only. `mbfa-latin-noEnglish` was trained from
+  random weights without English, by the recipe of 2.2's `mbfa-latin`, released to show transfer to a language a model never heard; it
   is selected by name only.
 - **Which English ph66 model.** `CUPE-3-en` (pa07a → … → pa07f, starting from `CUPE-3-mls7`) and
   `CUPE-3-en-base` (LibriSpeech only) are separate runs and score within noise of each other. `CUPE-3-en` is the
@@ -280,8 +285,17 @@ checkpoint (except for `CUPE-3-mls7`, its run's final epoch), the other is held 
 - **`CUPE-3-mls7`** was trained from random weights for four epochs on seven MLS languages, with no
   English. It is the only p3cupe model that has heard anything but English, so every non-English ph66
   preset uses it. On English TIMIT it scores about five points of F1 @25 below `CUPE-3-en`.
-- **The non-latin groups** were selected on validation loss over the model's own alignments, because no
-  boundary labels exist outside English. `vietnamese`, `thai_khmer` (Thai only), `abjad` and `brahmic`
+- **`mbfa-english`** is the std preset for English, with the tokens and the stress and length layers of the latin group.
+  - Training: epoch 3 of 0-9, from the trunk of `mbfa-fallback`, which has heard no English.
+  - Tuning: the English tune half of WildPhonemes picked the epoch. TIMIT was not used for training or for that choice, but
+    the amount of data and the recipe came from an earlier English run, and those were picked partly on TIMIT.
+  - Scores of the training repo's decoder: on the held-out half it leads `mbfa-latin` by 1.3 points (58.79 against 57.51, 95%
+    interval −1.8 to +4.7), so the lead is not proven. On 400 TIMIT test clips its f1@25 is 74.55, against 72.84 for `mbfa-latin`.
+    In BFA, on full TIMIT and Buckeye, it leads `mbfa-latin` by 2.2 and 3.2 points of F1 @25 ([evaluation](evaluation.md#timit)).
+- **`mbfa-fallback`** was trained from random weights on 63 languages from every group. English, Greek and
+  Urdu were left out, to test it on languages it never heard. It aligns `lang="rare"`.
+- **The other non-latin groups** were selected on validation loss over the model's own alignments, because
+  there were no boundary labels outside English then; `mbfa-abjad` was retrained and selected on word starts for 2.3. `vietnamese`, `thai_khmer` (Thai only), `abjad` and `brahmic`
   were added on 2026-10-27, `other_alphabetic` on 2026-10-28.
 
 ### Release format

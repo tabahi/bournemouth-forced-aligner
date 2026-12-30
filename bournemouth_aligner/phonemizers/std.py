@@ -6,7 +6,7 @@ Text goes through three stages, all of them the `zerzabar` library's (see `..g2p
     text -> words -> IPA                  a pin, the dictionary, the word rules, or the neural
                                           model, whichever knows the word first; split into
                                           phonemes + tone / stress / length layers
-         -> gold_ph                       one closed inventory of 270 tokens, all languages
+         -> gold_ph                       one closed inventory of tokens, all languages
          -> local_ph                      re-indexed into a LANGUAGE GROUP's token list
 
 `local_ph` is what a p4mbfa `ph_head` emits, so it is the sequence the aligner decodes. A
@@ -31,7 +31,8 @@ up with it, one entry per token.
 
 `language='rare'` is any language BFA has no code for. The fallback model guesses the
 pronunciation from the spelling, or, better, the transcript is already in IPA and no G2P is
-used. The labels go into whichever language group's list the aligner model has (`lang_group`).
+used. The labels go into whichever token list the aligner model has (`lang_group`): the gold
+tokens for `mbfa-fallback`, the default, or a language group's list for a model named instead.
 """
 
 import re
@@ -94,8 +95,9 @@ def with_reading(d, heteronym, k):
 
 
 def std_inventory(lang_group):
-    """The label space of one language group's `ph_head`, plus the 15 shared phoneme groups."""
-    tokens = LGI.tokens(lang_group)
+    """The label space of one language group's `ph_head` (or the fallback model's), plus the 15
+    shared phoneme groups."""
+    tokens = _g2p.tokens_of(lang_group)
     id_to_label = dict(enumerate(tokens))
     return Inventory(
         name=f"std/{lang_group}", phoneme_set="std", lang_group=lang_group,
@@ -115,8 +117,8 @@ class StdPhonemizer:
 
     Args:
         language: canonical BCP 47 code (`presets.normalize_std_lang` produces one), or 'rare'.
-        lang_group: for 'rare' only, the language group whose token list to write (the
-            aligner model's). Every other language has its own.
+        lang_group: the aligner model's. 'fallback' writes the gold tokens for any language;
+            another group's list is only used for 'rare', every other language has its own.
         device: torch device for the G2P models.
         model_dir: a local folder of ZerZabar models. Default: $ZERZABAR_MODELS, else the Hub.
         revision: a branch, tag or commit of the models on the Hub. Default: the newest (`main`).
@@ -156,14 +158,18 @@ class StdPhonemizer:
         """
         Switch language. The label space only changes when the language GROUP does, which is
         also when the caller needs a different checkpoint. 'rare' takes the `lang_group` given,
-        else the current one, else latin.
+        else the current one, else 'fallback'. 'fallback' holds for every language, and stays until
+        another group is given.
         """
+        if lang_group is None and getattr(self, "lang_group", None) == _g2p.FALLBACK_GROUP:
+            lang_group = _g2p.FALLBACK_GROUP
         if language == _g2p.RARE:
             self.language = language
-            self.lang_group = lang_group or getattr(self, "lang_group", None) or "latin"
+            self.lang_group = lang_group or getattr(self, "lang_group", None) or _g2p.FALLBACK_GROUP
         else:
-            self.language = _lc.tag_to_bcp47(_lc.bcp47_to_tag(language))
-            self.lang_group = LGI.lang_group_of(self.language)
+            self.language = _g2p.canonical_code(language)
+            self.lang_group = (lang_group if lang_group == _g2p.FALLBACK_GROUP
+                               else LGI.lang_group_of(self.language))
         self._code = None
         self.inventory = std_inventory(self.lang_group)
         # Same names the ph66 phonemizer carries, so either can be handed to old callers.
@@ -306,7 +312,7 @@ class StdPhonemizer:
         Returns a dict. One entry per TARGET TOKEN, all the same length:
             local_ph   token id in the language group's list (what the aligner decodes)
             gold_phg   phoneme group id (15 groups, shared by every language)
-            gold_ph    the same token's id in the 270-token gold inventory
+            gold_ph    the same token's id in the gold inventory
             eipa       the IPA phoneme the G2P wrote, before any backoff; "-" on the second
                        token of a phoneme that became two
             mipa       the token's own label (differs from eipa where a phoneme backed off)
@@ -395,7 +401,7 @@ class StdPhonemizer:
         one, `tʃ` is two.
         Stress (ˈ ˌ), length (ː ˑ) and tone (tone letters ˥˦˧˨˩, or superscript Chao digits)
         are read off as their layers, exactly as the G2P's own output is. A phoneme
-        outside the 270-phoneme gold inventory backs off to its nearest neighbour, or to `<unk>`
+        outside the gold inventory backs off to its nearest neighbour, or to `<unk>`
         (listed in `gold_unmapped`).
 
         Returns the same dict as `phonemize_sentence`. The language only picks the language

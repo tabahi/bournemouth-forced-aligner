@@ -1,12 +1,14 @@
 """MkDocs hook for the documentation site (see mkdocs.yml).
 
 The pages in docs/ link to files elsewhere in the repository with ordinary relative links
-(`../bournemouth_aligner/segmental/aligner.py`, `../evaluation/plots/summary_f1.png`), so
+(`../bournemouth_aligner/segmental/aligner.py`, `../examples/samples/images/butterfly_mel.png`), so
 they also work when the Markdown is read on GitHub. The site only contains docs/, so at
 build time:
 
 - an image outside docs/ is copied into the site under _repo/ and the link points there;
 - any other link outside docs/ becomes a link to the file on GitHub.
+
+The pages in MOVED are now in the ZerZabar repository; their old addresses redirect there.
 """
 import os
 import re
@@ -16,6 +18,12 @@ from mkdocs.structure.files import File
 ASSET_DIR = "_repo"
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 BRANCH = "main"
+GUIDES = "https://github.com/tabahi/zerzabar/blob/main/docs/phoneme-guides/"
+MOVED = {f"phoneme-guides/{name}": f"{GUIDES}{name}.md"
+         for name in ("latin", "cyrillic", "cjk", "japanese", "vietnamese", "thai_khmer", "abjad",
+                      "brahmic", "other_alphabetic", "tones")}
+MOVED["phoneme-guides"] = f"{GUIDES}README.md"
+MOVED["phoneme-guides/gold-inventory"] = f"{GUIDES}tokens-by-group.md"
 LINK = re.compile(r"(\]\()([^)\s]+)(\))")
 
 
@@ -90,3 +98,14 @@ def on_page_markdown(markdown, page, config, files):
         return f"{repo}/{kind}/{BRANCH}/{rel.rstrip('/')}" + (f"#{anchor}" if anchor else "")
 
     return _map_links(markdown, rewrite)
+
+
+def on_post_build(config):
+    for old, new in MOVED.items():
+        folder = os.path.join(config.site_dir, *old.split("/"))
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+            f.write(f'<!doctype html><meta charset="utf-8"><title>Moved</title>'
+                    f'<link rel="canonical" href="{new}">'
+                    f'<meta http-equiv="refresh" content="0; url={new}">'
+                    f'<p>This page has moved to <a href="{new}">{new}</a>.</p>\n')

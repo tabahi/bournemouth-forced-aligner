@@ -211,9 +211,9 @@ class TestPresetResolution:
 
     # -- std (the default set) ---------------------------------------------------------------
 
-    def test_std_default_is_the_latin_model(self):
+    def test_std_default_is_the_english_model(self):
         model, lang = self.resolve_std(None, None, None)
-        assert model == self.presets.P4MBFA_MODELS["latin"]
+        assert model == self.presets.MBFA_ENGLISH
         assert lang == "en"                       # 'en-us' in ZerZabar's own spelling
 
     def test_std_language_picks_the_language_group(self):

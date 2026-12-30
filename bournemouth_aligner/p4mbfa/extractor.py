@@ -61,18 +61,23 @@ class MbfaExtractor(BaseExtractor):
                 f"checkpoint was trained for the '{self.lang_group}' language group but the "
                 f"phonemizer is producing '{inventory.name}' tokens; pick a language of the "
                 f"'{self.lang_group}' group or a checkpoint for '{inventory.lang_group}'")
+        # The token list first: its message says more than a wrong count does.
+        if self.stamp is not None and list(self.stamp['tokens']) != inventory.tokens:
+            raise ValueError(self._other_tokens(list(self.stamp['tokens']), inventory.tokens))
         super().check_inventory(inventory)
         if self.groups_dim != inventory.n_groups:
             raise ValueError(f"checkpoint emits {self.groups_dim} phoneme groups but the "
                              f"'{inventory.name}' inventory has {inventory.n_groups}")
-        if self.stamp is None:
-            return
-        if list(self.stamp['tokens']) != inventory.tokens:
-            changed = sum(a != b for a, b in zip(self.stamp['tokens'], inventory.tokens))
-            raise ValueError(
-                f"{self.ckpt_path} was trained on a different '{self.lang_group}' token list "
-                f"than this installation's ZerZabar tables "
-                f"(gold fingerprint {self.stamp.get('gold_fingerprint')} vs "
-                f"{inventory.fingerprint}; {changed} of {inventory.n_classes} positions "
-                f"differ). Its phoneme indices would be decoded as the wrong phonemes. "
-                f"Use the BFA version this model was released for.")
+
+    def _other_tokens(self, model, tables):
+        from ..g2p import zerzabar
+        parts = [f"{what} {' '.join(toks[:8])}{' ...' if len(toks) > 8 else ''}"
+                 for what, toks in (("only in the model:", [t for t in model if t not in tables]),
+                                    ("only in ZerZabar:", [t for t in tables if t not in model]))
+                 if toks] or ["the same tokens in another order"]
+        return (f"{self.ckpt_path} was trained on a different '{self.lang_group}' token list "
+                f"({len(model)} tokens) than the one of the installed ZerZabar "
+                f"{zerzabar.__version__} ({len(tables)}): {'; '.join(parts)}. Its phonemes would "
+                f"be decoded wrongly. Either the model is an old copy (delete it from the Hugging "
+                f"Face cache to download the current one) or ZerZabar is not the version BFA "
+                f"asks for.")

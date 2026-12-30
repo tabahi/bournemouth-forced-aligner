@@ -121,3 +121,27 @@ def test_text_ending_long_before_the_audio_stays_within_the_window():
     last = real[-1]
     nxt = min(o for o, u in zip(win['onsets'][last + 1:], win['used'][last + 1:]) if u)
     assert abs(nxt - speech_end) <= 2               # the last phone ends where the speech does
+
+
+def test_a_batch_decodes_each_clip_as_it_would_alone():
+    """Clips that end at different frames, longer than one block of gathered emissions."""
+    from bournemouth_aligner.segmental import aligner as sa
+    gen = torch.Generator().manual_seed(0)
+    lens = torch.tensor([sa.EMISSION_BLOCK + 60, 90, sa.EMISSION_BLOCK, sa.EMISSION_BLOCK + 1])
+    lp = torch.randn(4, int(lens.max()), 9, generator=gen).log_softmax(-1)
+    targets = torch.randint(1, 9, (4, 8), generator=gen)
+    x = sa.expand_targets(targets, torch.full((4,), 8), sil_after=(torch.arange(8) % 3 == 2).expand(4, 8))
+
+    def decode(rows):
+        return sa.viterbi_align(
+            lp[rows], x["ext"][rows], x["ext_lens"][rows], lens[rows], min_frames=6,
+            soft_frames=10, opt_head=x["opt_head"][rows], opt_tail=x["opt_tail"][rows],
+            inserted=x["inserted"][rows], return_score=True, class_prior_norm=False,
+            entry_frames=torch.where(x["word_sil"], 4, 1)[rows])
+
+    path, ok, score = decode(torch.arange(4))
+    assert ok.all()
+    for i, n in enumerate(lens.tolist()):
+        alone, _, alone_score = decode(torch.tensor([i]))
+        assert torch.equal(path[i, :n], alone[0, :n])
+        assert score[i] == pytest.approx(float(alone_score[0]), abs=1e-2)   # float32 sums

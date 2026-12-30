@@ -5,7 +5,8 @@ import sys
 import textwrap
 from .core import BFA
 from .presets import (DEFAULT_LANG, DEFAULT_PHONEME_SET, MLS7_LANGS, P3CUPE_EN, P3CUPE_MLS7,
-                      P4MBFA_MODELS, PHONEME_SETS, get_preset, get_std_preset, std_languages)
+                      LANGUAGE_MODELS, P4MBFA_MODELS, PHONEME_SETS, get_preset, get_std_preset,
+                      std_languages)
 
 from . import __version__
 
@@ -71,7 +72,7 @@ class _Command(click.Command):
               help='Published model to use instead of the preset\'s (advanced): mbfa-latin, '
                    'mbfa-latin-benchmark, mbfa-latin-noEnglish, mbfa-cyrillic, mbfa-cjk, '
                    'mbfa-japanese, mbfa-vietnamese, mbfa-thai, mbfa-abjad, mbfa-brahmic, '
-                   'mbfa-other-alphabetic, CUPE-3-en, '
+                   'mbfa-other-alphabetic, mbfa-english, mbfa-urdu, mbfa-fallback, CUPE-3-en, '
                    'CUPE-3-en-base, CUPE-3-mls7, or a Hugging Face repository id. Downloaded '
                    'on first use.')
 @click.option('--ckpt-path', type=click.Path(), default=None,
@@ -80,7 +81,7 @@ class _Command(click.Command):
                    'Overrides --model and decides the phoneme set by itself.')
 @click.option('--lang', default=None,
               help='Language code, e.g. en-us, de, fr, ru, zh (espeak-ng codes with '
-                   '--phoneme-set=ph66), or "rare" for a language without one: mbfa-latin '
+                   '--phoneme-set=ph66), or "rare" for a language without one: mbfa-fallback '
                    'aligns it, or the model given with --model. Overrides the language part of --preset.')
 @click.option('--g2p-device', default=None,
               help='Device for the std set\'s G2P model. Default: same as --device.')
@@ -104,7 +105,7 @@ class _Command(click.Command):
               help='The transcript is already in IPA: align it as written, without the G2P '
                    'or espeak-ng. Words are separated by spaces, | and ‖ mark pauses. In the '
                    'std set --lang then only picks the model: for a language BFA has no code '
-                   'for, give --lang=rare, and the closest model with --model.')
+                   'for, give --lang=rare; --model then names another model than mbfa-fallback.')
 @click.option('--tier', default=None, metavar='NAME',
               help='TextGrid input: the tier to align, by name or 1-based number. '
                    'Default: the first interval tier with any text.')
@@ -442,12 +443,17 @@ def _preset_help():
              f"--phoneme-set=std  (ZerZabar + p4mbfa{', the default' if DEFAULT_PHONEME_SET == 'std' else ''})",
              "────────────────────────────────────────"]
     for group, codes in std_languages().items():
-        lines.append(textwrap.fill("  ".join(codes), width=78, initial_indent=f"{group:<14}",
-                                   subsequent_indent=" " * 14))
-        lines.append(f"{'':<14}model: {P4MBFA_MODELS[group]}")
+        lines.append(textwrap.fill("  ".join(codes), width=78, initial_indent=f"{group:<18}",
+                                   subsequent_indent=" " * 18))
+        own = {}
+        for code in codes:
+            if code in LANGUAGE_MODELS:
+                own.setdefault(LANGUAGE_MODELS[code], []).append(code)
+        lines.append(f"{'':<18}model: {P4MBFA_MODELS[group]}"
+                     + "".join(f"; {' '.join(c)}: {m}" for m, c in own.items()))
     lines += ["", "Any spelling of these works: en-us, en-GB, pt-br, cmn, zh-Hant, ...",
               "Any other language: --lang=rare, best with a transcript in IPA (--ipa). It is",
-              "aligned with mbfa-latin, or with a closer model given as --model=mbfa-abjad, ...",
+              "aligned with mbfa-fallback, or with the model given as --model=mbfa-abjad, ...",
               "Or --phoneme-set=ph66, if espeak-ng knows the language.", "", _PRESET_HELP]
     return "\n".join(lines)
 

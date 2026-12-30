@@ -58,10 +58,12 @@ instead of snapping onsets onto flux peaks afterwards. The bonus is off by defau
 
 import contextlib
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 
 NEG = -1e9
+EMISSION_BLOCK = 256  # frames whose emissions the decoder gathers at a time
 SIL_CLASS = 0
 VAD_CAP = 8.0         # nats: the most one frame of the VAD term can cost a phone
 
@@ -421,8 +423,17 @@ def _segmental_topology(log_probs, ext_targets, ext_lens, input_lens, min_frames
     tgt = ext_targets.clamp(min=0)
     phone_ok = torch.where(valid_phone, 0.0, NEGT)                          # [B, S]
 
+    chunk = {"at": -1}
+
     def emission(t):
-        return (lp[:, t].gather(1, tgt) + phone_ok)[:, :, None]              # [B, S, 1]
+        # Gathered a block of frames at a time: one gather per frame is mostly call overhead,
+        # and all frames at once would be [B, T, S], too much for a long recording.
+        if t // EMISSION_BLOCK != chunk["at"]:
+            chunk["at"] = t // EMISSION_BLOCK
+            part = lp[:, chunk["at"] * EMISSION_BLOCK:(chunk["at"] + 1) * EMISSION_BLOCK]
+            chunk["e"] = (part.gather(2, tgt[:, None, :].expand(-1, part.shape[1], -1))
+                          + phone_ok[:, None, :])
+        return chunk["e"][:, t % EMISSION_BLOCK, :, None]                    # [B, S, 1]
 
     use_bonus = onset_bonus is not None and float(bonus_weight) != 0.0
     bonus = onset_bonus[:, :t_max].float() if use_bonus else None
@@ -492,9 +503,15 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
     use_bonus, bonus, bonus_w = top['use_bonus'], top['bonus'], top['bonus_w']
     bonus_on, entry_cost = top['bonus_on'], top['entry_cost']
 
-    # One-hot of each position's entry sub-state.
-    is_entry = entry_j[:, :, None] == torch.arange(n_sub, device=device)[None, None, :]
+    # Where a position is entered: at state 0, at its last state, or in between. Only the
+    # last kind (pauses with a soft minimum) is written through an index: it is rare.
+    entry_first = (entry_j == 0) & (n_sub > 1)                                # [B, S]
     entry_last = entry_j == n_sub - 1                                         # [B, S]
+    mid_b, mid_s = torch.nonzero(~entry_first & ~entry_last, as_tuple=True)
+    mid_j = entry_j[mid_b, mid_s]
+    # A phone is never left before state min_frames - 1.
+    first_exit = min(int(min_frames), n_sub) - 1
+    exit_tail = exit_pen[first_exit:]
 
     # --- t = 0: start in phone 0, or in phone 1 past a skippable phone 0
     alpha = torch.full((b, s, n_sub), NEG, device=device)
@@ -512,14 +529,15 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
     enter_src = torch.zeros(t_max, b, s, dtype=torch.uint8, device=device)
     mid_entered = torch.zeros(t_max, b, s, dtype=torch.uint8, device=device)
     active = torch.arange(t_max, device=device)[None, :] < input_lens[:, None]    # [B, T]
+    all_active = int(input_lens.min())      # before this frame no clip has ended
     skip_mid = skippable[:, 1:-1] if s > 2 else None
-    ent = torch.full((b, s), NEG, device=device)
+    ent = torch.full((b, s), NEG, device=device)         # column 0 is never entered
+    bonus_on_w = bonus_w * bonus_on
     src = torch.zeros(b, s, dtype=torch.long, device=device)
 
     for t in range(1, t_max):
-        exit_v, exit_j = (alpha + exit_pen).max(-1)                          # [B, S]
-        ent.fill_(NEG)
-        src.zero_()
+        exit_v, exit_j = (alpha[:, :, first_exit:] + exit_tail).max(-1)      # [B, S]
+        exit_j += first_exit
         ent[:, 1:] = exit_v[:, :-1]
         src[:, 1:] = exit_j[:, :-1]
         if skip_mid is not None:
@@ -527,35 +545,34 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
             take = cand > ent[:, 2:]
             ent[:, 2:] = torch.where(take, cand, ent[:, 2:])
             src[:, 2:] = torch.where(take, exit_j[:, :-2] + n_sub, src[:, 2:])
+        came = ent
         if use_bonus:
-            ent = ent + bonus[:, t:t + 1] * bonus_w * bonus_on
-        ent = ent - entry_cost
+            came = came + bonus[:, t:t + 1] * bonus_on_w
+        came = came - entry_cost
 
-        ent_full = torch.where(is_entry, ent[:, :, None], NEGT)              # [B, S, D]
-        stay = alpha[:, :, -1]
-        best, code = stay, torch.zeros(b, s, dtype=torch.uint8, device=device)
         nxt = torch.empty_like(alpha)
+        best = alpha[:, :, -1]
         if n_sub > 1:
-            adv = torch.full_like(alpha[:, :, :-1], NEG)
-            adv[:, :, 1:] = alpha[:, :, :-2]
-            took = ent_full[:, :, :-1] > adv
-            nxt[:, :, :-1] = torch.where(took, ent_full[:, :, :-1], adv)
-            mid_entered[t] = (took & is_entry[:, :, :-1]).any(-1).to(torch.uint8)
+            nxt[:, :, 0] = torch.where(entry_first, came, NEGT)
+            nxt[:, :, 1:-1] = alpha[:, :, :-2]
+            if len(mid_b):
+                e, adv = came[mid_b, mid_s], nxt[mid_b, mid_s, mid_j]
+                nxt[mid_b, mid_s, mid_j] = torch.maximum(e, adv)
+                mid_entered[t, mid_b, mid_s] = (e > adv).to(torch.uint8)
             within = alpha[:, :, -2]
-            m = within > best
-            best = torch.where(m, within, best)
-            code = torch.where(m, 1, code).to(torch.uint8)
-        ent_last = torch.where(entry_last, ent, NEGT)
-        m = ent_last > best
-        best = torch.where(m, ent_last, best)
-        code = torch.where(m, 2, code).to(torch.uint8)
-        nxt[:, :, -1] = best
-        nxt = nxt + emission(t)
+            code = (within > best).to(torch.uint8)
+            best = torch.maximum(within, best)
+        else:
+            code = torch.zeros(b, s, dtype=torch.uint8, device=device)
+        ent_last = torch.where(entry_last, came, NEGT)
+        code.masked_fill_(ent_last > best, 2)
+        nxt[:, :, -1] = torch.maximum(ent_last, best)
+        nxt += emission(t)
 
-        on = active[:, t]
-        alpha = torch.where(on[:, None, None], nxt, alpha)
-        last_code[t] = torch.where(on[:, None], code, 0).to(torch.uint8)
-        enter_src[t] = src.to(torch.uint8)
+        # Past a clip's end its scores are kept as they are; its backpointers are not read.
+        alpha = nxt if t < all_active else torch.where(active[:, t, None, None], nxt, alpha)
+        last_code[t] = code
+        enter_src[t] = src
 
     # --- end: leave the last phone, or the one before a skippable last phone
     exit_v, exit_j = (alpha + exit_pen).max(-1)
@@ -570,25 +587,28 @@ def viterbi_align(log_probs, ext_targets, ext_lens, input_lens, min_frames=6,
         j = exit_j[rows, p]
     score = exit_v[rows, p]
 
-    phone_idx = torch.zeros(b, t_max, dtype=torch.long, device=device)
-    for t in range(t_max - 1, -1, -1):
-        phone_idx[:, t] = p
-        if t == 0:
-            break
-        lc = last_code[t, rows, p].long()
-        es = enter_src[t, rows, p].long()
-        me = mid_entered[t, rows, p].long()
-        ej = entry_j[rows, p]
-        is_last = j == n_sub - 1
-        at_entry = (~is_last) & (j == ej)
-        entered = (is_last & (lc == 2)) | (at_entry & ((j == 0) | (me == 1)))
-        back_one = (is_last & (lc == 1)) | (~is_last & ~entered & (j > 0))
-        skip = es // n_sub
-        p_new = torch.where(entered, p - 1 - skip, p)
-        j_new = torch.where(entered, es % n_sub, torch.where(back_one, j - 1, j))
-        on = t < input_lens              # past a clip's end its state is frozen
-        p = torch.where(on, p_new, p)
-        j = torch.where(on, j_new, j)
+    # The way back reads a few bytes per frame, so it is a plain loop over numpy arrays.
+    back = np.empty((b, t_max), dtype=np.int64)
+    codes, sources, mids = last_code.cpu().numpy(), enter_src.cpu().numpy(), mid_entered.cpu().numpy()
+    entries = entry_j.cpu().tolist()
+    for i, (p_, j_, n) in enumerate(zip(p.tolist(), j.tolist(), input_lens.tolist())):
+        lc, es, me, ej = codes[:, i], sources[:, i], mids[:, i], entries[i]
+        n = max(1, min(int(n), t_max))
+        back[i, n - 1:] = p_
+        for t in range(n - 1, 0, -1):
+            if j_ == n_sub - 1:
+                c = lc[t, p_]
+                entered, back_one = c == 2, c == 1
+            else:
+                entered = j_ == ej[p_] and (j_ == 0 or me[t, p_] == 1)
+                back_one = not entered and j_ > 0
+            if entered:
+                e = int(es[t, p_])
+                p_, j_ = p_ - 1 - e // n_sub, e % n_sub
+            elif back_one:
+                j_ -= 1
+            back[i, t - 1] = p_
+    phone_idx = torch.from_numpy(back).to(device)
 
     if t_padded > t_max:                 # restore the caller's width; these frames are padding
         phone_idx = torch.cat(

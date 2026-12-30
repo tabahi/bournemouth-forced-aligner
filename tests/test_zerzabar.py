@@ -1,23 +1,22 @@
 """
 What BFA needs from ZerZabar. Run by `tools/upgrade_zerzabar.py` before it keeps a new release.
 
-The first part checks the label tables: the released mbfa models decode these exact token
-lists, so a change here is never something to update the test for. The second part reads
+The first part checks that the released mbfa models emit the tokens ZerZabar writes. The tables
+themselves are ZerZabar's, and tested there. The second part reads
 words with the real G2P models. A model that is not in the Hugging Face cache is skipped, or
 downloaded with BFA_TEST_G2P=all (about 450 MB over all languages).
 """
 
-import hashlib
+import json
 import os
 import re
 
 import pytest
 import zerzabar
 
-from bournemouth_aligner import g2p, presets
+from bournemouth_aligner import g2p, hub, presets
 from bournemouth_aligner.g2p import lang_group_inventory as LGI
 from bournemouth_aligner.g2p import phoneme_features as PF
-from bournemouth_aligner.g2p import phoneme_inventory_gold as PI
 from bournemouth_aligner.phonemizers.std import PER_TOKEN, StdPhonemizer, with_reading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,41 +29,43 @@ def _read(*path):
 
 
 # ---------------------------------------------------------------------------------------------
-# the tables the mbfa models were trained against
+# the released models and ZerZabar's tables
 # ---------------------------------------------------------------------------------------------
 
-# group: (tokens, sha1 of the list). FROZEN.
-TOKEN_LISTS = {
-    "latin": (208, "9bdab6f4a8c9"),
-    "vietnamese": (45, "2269cd7189e5"),
-    "cyrillic": (127, "1a6d8ffa7638"),
-    "other_alphabetic": (104, "f5b819acbd16"),
-    "abjad": (90, "4fe834c1c431"),
-    "brahmic": (96, "19c5aae7ac72"),
-    "cjk": (54, "22cb4f0171a0"),
-    "thai_khmer": (38, "415df685d165"),
-    "japanese": (28, "bbf1f67959e7"),
-    "burmese": (4, "6b60fa288710"),
-}
+def model_labels(name):
+    """`labels` of a released model's config.json: what its heads emit. From a model folder
+    ($BFA_MODEL_DIR), else the cache, else (BFA_TEST_G2P=all) the Hub's current one."""
+    from huggingface_hub import hf_hub_download, try_to_load_from_cache
+    folder, repo = hub.find_model(name), hub.repo_id_of(name)
+    if folder:
+        path = os.path.join(folder, "config.json")
+    elif ALL:
+        path = hf_hub_download(repo, "config.json")
+    else:
+        path = try_to_load_from_cache(repo, "config.json")
+        if not isinstance(path, str):
+            pytest.skip("model not in the cache")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)["labels"]
 
 
-def test_the_gold_inventory_is_frozen():
-    assert LGI.gold_fingerprint() == "9438371ed6dd"
-    assert PI.N_TOKENS == len(PI.TOKENS) == 270
-    assert len(PF.GROUP_NAMES) == 15
-    assert len(g2p.ipa.TONE_VOCAB) == 22
+@pytest.mark.parametrize("name", [n for n, s in presets.MODELS.items() if s == "std"])
+def test_the_models_tokens_are_zerzabars(name):
+    """BFA keeps no copy of the tables. A model must emit exactly what ZerZabar writes; if this
+    fails, the model needs retraining on the new list or ZerZabar changed one by mistake."""
+    labels = model_labels(name)
+    assert labels["tokens"] == g2p.tokens_of(labels["lang_group"])
+    assert labels["phg_names"] == list(PF.GROUP_NAMES)
+    assert labels["tone_vocab"] == list(g2p.ipa.TONE_VOCAB)
 
 
-@pytest.mark.parametrize("group", TOKEN_LISTS)
-def test_token_lists_are_frozen(group):
-    tokens = LGI.tokens(group)
-    digest = hashlib.sha1("\n".join(tokens).encode("utf-8")).hexdigest()[:12]
-    assert (len(tokens), digest) == TOKEN_LISTS[group]
-
-
-def test_the_pins_agree():
-    for name in ("pyproject.toml", "requirements.txt"):
-        assert re.search(r"\bzerzabar==([\w.]+)", _read(name)).group(1) == zerzabar.__version__
+def test_the_requirements_agree():
+    """Both files ask for the same oldest version, and the installed one is not older."""
+    oldest = {re.search(r"\bzerzabar>=([\w.]+)", _read(name)).group(1)
+              for name in ("pyproject.toml", "requirements.txt")}
+    assert len(oldest) == 1
+    number = lambda version: [int(x) for x in re.findall(r"\d+", version)[:3]]
+    assert number(zerzabar.__version__) >= number(oldest.pop())
 
 
 def test_one_module_imports_zerzabar():
@@ -178,8 +179,16 @@ def test_mandarin_is_segmented_on_the_models_dictionary():
     assert "".join(words) == "狂妄的人" and "狂妄" in words
 
 
+def test_pashto_is_read_by_the_abjad_model():
+    """BFA's own code for it: ZerZabar reads Pashto but gives it no CharsiuG2P tag."""
+    p = reader("ps", pins={"کې": "ke"})
+    d = p.phonemize_sentence("سلسلې په شمال کې")
+    assert d["lang"] == "ps" and d["lang_group"] == "abjad" and d["n_folded"] == 0
+    assert d["ipa_source"][-1] == "pin" and "model" in d["ipa_source"]
+
+
 def test_rare_language_is_read_into_any_groups_tokens():
-    for group in ("latin", "abjad"):
+    for group in ("fallback", "latin", "abjad"):
         d = reader(g2p.RARE, lang_group=group).phonemize_sentence("labdien pasaule")
         assert d["lang"] == "rare" and d["lang_group"] == group
         assert d["local_ph"] and d["ipa_source"] == ["model", "model"]

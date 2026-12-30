@@ -17,6 +17,10 @@ model loads the same with or without a connection, and a repository that is upda
 Hub is NOT picked up by a machine that already holds it - delete it from the cache (or pass
 `revision=`) to fetch the new one.
 
+The exception is `REPLACED`: models that a new one replaced under the same name. A cached copy
+of exactly that old training run is downloaded again, once. Without a connection the old copy is
+used, with a warning.
+
 A download prints one line at `verbose >= 1` and huggingface_hub's progress bars at
 `verbose >= 2`; at 0 it is silent.
 
@@ -27,7 +31,9 @@ A download prints one line at `verbose >= 1` and huggingface_hub's progress bars
 """
 
 import contextlib
+import json
 import os
+import warnings
 
 # --- aligner models -------------------------------------------------------------------------
 
@@ -35,6 +41,13 @@ import os
 HF_NAMESPACE = "Tabahi"
 # What a released model is: these two files, in a Hub repository or a directory.
 MODEL_FILES = ("config.json", "model.safetensors")
+
+# repository -> the training run (`training.experiment` in config.json) that was published there
+# until BFA 2.2. BFA 2.3 needs the models that replaced them.
+REPLACED = {
+    "Tabahi/mbfa-latin": "ma04a",
+    "Tabahi/mbfa-abjad": "mp01a",
+}
 
 
 def repo_id_of(model_name):
@@ -100,7 +113,36 @@ def resolve_model(model_name, local_dir=None, revision=None, verbose=1):
         raise FileNotFoundError(
             f"https://huggingface.co/{repo_id} is not a BFA model: it has no "
             f"{' + '.join(MODEL_FILES)}")
+    if revision is None and local_dir is None and is_replaced(repo_id, path):
+        path = fetch_replacement(repo_id, path, verbose=verbose)
     return path
+
+
+def is_replaced(repo_id, path):
+    """True if `path` holds the training run that a newer model of the same name replaced."""
+    if repo_id not in REPLACED:
+        return False
+    with open(os.path.join(path, "config.json"), encoding="utf-8") as f:
+        training = json.load(f).get("training") or {}
+    return training.get("experiment") == REPLACED[repo_id]
+
+
+def fetch_replacement(repo_id, old_path, verbose=1):
+    """The current model of `repo_id`, or `old_path` with a warning if it cannot be downloaded."""
+    if verbose >= 1:
+        print(f"The cached {repo_id} is the model of BFA 2.2, which a new one has replaced.")
+    reason = "the Hugging Face Hub was not asked (offline mode)"
+    try:
+        path = download(repo_id, MODEL_FILES, verbose=verbose,
+                        what=f"the new {repo_id} (~55 MB)")
+        if is_model_dir(path) and not is_replaced(repo_id, path):
+            return path
+    except Exception as e:
+        reason = f"{type(e).__name__}: {e}"
+    warnings.warn(f"using the old {repo_id} of BFA 2.2 from the cache: its replacement could not "
+                  f"be downloaded ({reason}). It will be tried again at the next load.",
+                  stacklevel=2)
+    return old_path
 
 
 # --- the Hub --------------------------------------------------------------------------------
@@ -129,6 +171,12 @@ def fetch(repo_id, names, revision=None, local_dir=None, verbose=1, what=None):
         path = cached(repo_id, names, revision=revision)
         if path is not None:
             return path
+    return download(repo_id, names, revision=revision, local_dir=local_dir, verbose=verbose,
+                    what=what)
+
+
+def download(repo_id, names, revision=None, local_dir=None, verbose=1, what=None):
+    """`fetch` without the look into the cache: the files as they are on the Hub now."""
     if verbose >= 1:
         print(f"Downloading {what or repo_id} from the Hugging Face Hub, once ...")
     from huggingface_hub import snapshot_download

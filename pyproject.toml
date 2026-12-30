@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bournemouth-forced-aligner"
-version = "2.2.3"
+version = "2.3.0"
 description = "Bournemouth Forced Aligner - Phoneme-level timestamp extraction"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -44,9 +44,9 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
 ]
 dependencies = [
-    # The std phoneme set's G2P. Upgrade it with tools/upgrade_zerzabar.py, which also moves the
-    # commit of its models (bournemouth_aligner/g2p.py) and runs the tests.
-    "zerzabar==0.1.4",
+    # The std phoneme set's G2P. Upgrade it with tools/upgrade_zerzabar.py, which also runs
+    # the tests: they compare the token lists of the released models with ZerZabar's.
+    "zerzabar>=0.1.8",
     "torch>=2.1.0",
     "torchaudio>=2.0.0",
     "huggingface_hub>=0.8.0",

@@ -9,7 +9,6 @@ on:
       - "docs/**"
       - "mkdocs.yml"
       - "tools/mkdocs_hooks.py"
-      - "evaluation/plots/**"
       - "examples/samples/images/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:

@@ -5,7 +5,7 @@ Move BFA to another ZerZabar release, and keep it only if the tests pass.
     python tools/upgrade_zerzabar.py 0.1.2               # this one
     python tools/upgrade_zerzabar.py --source ../ZerZabar    # try a checkout before releasing it
 
-It installs the library, writes the pin `zerzabar==X` in pyproject.toml and requirements.txt,
+It installs the library, writes `zerzabar>=X` in pyproject.toml and requirements.txt,
 downloads every G2P model (the newest on the Hub: they are not pinned) and runs the whole test
 suite. If anything fails, the files are put back and the old library is installed again.
 Nothing is committed.
@@ -23,7 +23,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIREMENT_FILES = [os.path.join(ROOT, name) for name in ("pyproject.toml", "requirements.txt")]
 
-REQUIREMENT_RE = re.compile(r"\bzerzabar==([\w.]+)")
+REQUIREMENT_RE = re.compile(r"\bzerzabar>=([\w.]+)")
 
 
 def read(path):
@@ -78,7 +78,7 @@ def main():
         ap.error("--source has its own version")
 
     before = {path: read(path) for path in REQUIREMENT_FILES}
-    old = REQUIREMENT_RE.search(before[REQUIREMENT_FILES[0]]).group(1)
+    old = installed_version()
     version = args.version
     if not args.source:
         info = pypi(version)
@@ -92,13 +92,13 @@ def main():
         version = installed_version()
         print(f"zerzabar {old} -> {version}")
         for path in REQUIREMENT_FILES:
-            write(path, REQUIREMENT_RE.sub(f"zerzabar=={version}", before[path]))
+            write(path, REQUIREMENT_RE.sub(f"zerzabar>={version}", before[path]))
         ok = run_tests()
     finally:
         if not ok:
             for path, text in before.items():
                 write(path, text)
-            print(f"\nNot upgraded: the pin is back to zerzabar {old}.")
+            print(f"\nNot upgraded: the requirement is as it was, and zerzabar {old} is put back.")
             try:
                 pip_install(f"zerzabar=={old}")
             except subprocess.CalledProcessError:

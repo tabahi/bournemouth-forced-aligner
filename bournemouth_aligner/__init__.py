@@ -7,7 +7,7 @@ Two phoneme sets: "std" (ZerZabar phonemes, p4mbfa models, the default) and "ph6
 URL: https://github.com/speech-industry/bournemouth-forced-aligner
 """
 
-__version__ = "2.2.3"
+__version__ = "2.3.0"
 
 from .core import BFA
 

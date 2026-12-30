@@ -2,15 +2,15 @@
 ZerZabar, the std phoneme set's G2P library: the ONE module of BFA that imports it.
 
 https://github.com/tabahi/zerzabar is a pip dependency. It holds the label tables every p4mbfa
-model was trained against (the 270-token gold inventory and the language groups' token lists)
+model was trained against (the gold inventory and the language groups' token lists)
 and reads text: pronunciation dictionaries first, then one neural model per language group.
 It downloads its own models, each the first time one of its languages is phonemized.
 
 ## Which ZerZabar
 
-The library is pinned, `zerzabar==X` in pyproject.toml (and requirements.txt), and changed only
-by `tools/upgrade_zerzabar.py`, which also runs the tests. Its models are not: ZerZabar loads the
-newest on the Hub (`main`), and huggingface_hub fetches a newer file when the Hub has one and
+`zerzabar>=X` in pyproject.toml (and requirements.txt): the oldest release BFA works with, moved by
+`tools/upgrade_zerzabar.py`, which also runs the tests. Any newer one is accepted. Its models are
+not pinned either: ZerZabar loads the newest on the Hub (`main`), and huggingface_hub fetches a newer file when the Hub has one and
 is reachable, else uses the cached one.
 
     $ZERZABAR_MODELS     a local models folder, instead of the Hub
@@ -30,14 +30,22 @@ from zerzabar import word_segmentation
 
 from . import hub
 
-__all__ = ["RARE", "PinError", "G2PLanguageError", "dot_is_ordinal",
+__all__ = ["FALLBACK_GROUP", "RARE", "PinError", "G2PLanguageError", "canonical_code", "dot_is_ordinal",
            "get_g2p", "has_markup", "ipa", "label", "lang_codes", "lang_group_inventory", "parse_pins",
-           "phoneme_features", "phoneme_inventory_gold", "prepare", "split", "to_local",
+           "phoneme_features", "phoneme_inventory_gold", "prepare", "split", "to_local", "tokens_of",
            "word_segmentation"]
 
 # BFA's code for a language no model knows by name. ZerZabar's fallback model reads it from
 # the spelling alone, and calls it 'und' (BCP 47: undetermined).
 RARE = "rare"
+
+# The `lang_group` of a model that belongs to no language group (`mbfa-fallback`): its tokens are
+# the gold inventory itself, so it takes any language. ZerZabar has no group of this name.
+FALLBACK_GROUP = "fallback"
+
+# Languages ZerZabar's models read but `lang_codes.bcp47_to_tag` has no tag for, since CharsiuG2P
+# never had them: every spelling BFA takes -> the canonical code.
+NO_TAG = {"ps": "ps", "pus": "ps"}          # Pashto
 
 PinError = _pins.PinError
 
@@ -48,6 +56,16 @@ _SHARED = {}
 
 class G2PLanguageError(ValueError):
     """The installed ZerZabar release has no model that reads this language."""
+
+
+def canonical_code(lang):
+    """
+    A language code in any case and spelling ('en-us', 'deu', 'pus') -> BCP 47 ('en', 'de', 'ps').
+
+    Raises:
+        lang_codes.UnsupportedLanguageError: ZerZabar has no such language.
+    """
+    return NO_TAG.get(lang.lower()) or lang_codes.tag_to_bcp47(lang_codes.bcp47_to_tag(lang))
 
 
 def get_g2p(models_dir=None, revision=None, device="cpu", cache_size=None, shared=True,
@@ -139,10 +157,19 @@ def label(g, word, code):
     return _marks.extract(_PICK_RE.sub("", word), g.tones(code))[0]
 
 
+def tokens_of(lang_group):
+    """The token list of a language group's model, or of the fallback model."""
+    if lang_group == FALLBACK_GROUP:
+        return list(phoneme_inventory_gold.TOKENS)
+    return lang_group_inventory.tokens(lang_group)
+
+
 def to_local(gold_ph, lang_group):
     """Gold ids -> `(ids in the group's token list, how many fell outside it)`. A token outside
     the list becomes `<unk>`. By group, not by language: any language can be aligned with any
-    group's model (`RARE`)."""
+    group's model (`RARE`). The fallback model takes the gold ids as they are."""
+    if lang_group == FALLBACK_GROUP:
+        return [int(g) for g in gold_ph], 0
     rec = lang_group_inventory.inventory(lang_group)
     table = rec["gold_to_local"]
     unk = rec["tokens"].index(phoneme_inventory_gold.UNK)

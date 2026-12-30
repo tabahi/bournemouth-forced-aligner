@@ -68,6 +68,10 @@ from .utils import (dict_to_textgrid, read_audio, read_textgrid, weighted_pool_e
 # suspiciously much text for its audio. English runs ~10-13 /s in normal delivery.
 DENSE_PHONEMES_PER_SECOND = 15.0
 
+# Which language group's model has which phoneme, for the warning about IPA a model cannot align.
+_TOKENS_BY_GROUP_URL = ("https://github.com/tabahi/zerzabar/blob/main/docs/phoneme-guides/"
+                        "tokens-by-group.md")
+
 
 _SONORANT_GROUPS = ('vowel_close', 'vowel_mid', 'vowel_open', 'nasal', 'lateral', 'rhotic',
                     'glide')
@@ -197,20 +201,21 @@ class BFA:
             model_name (str, optional): A published model, overriding the preset's choice:
                 "mbfa-latin", "mbfa-latin-benchmark", "mbfa-latin-noEnglish", "mbfa-cyrillic",
                 "mbfa-cjk", "mbfa-japanese", "mbfa-vietnamese", "mbfa-thai", "mbfa-abjad",
-                "mbfa-brahmic", "mbfa-other-alphabetic" (std) or "CUPE-3-en", "CUPE-3-en-base",
+                "mbfa-brahmic", "mbfa-other-alphabetic", "mbfa-english", "mbfa-urdu",
+                "mbfa-fallback" (std) or "CUPE-3-en", "CUPE-3-en-base",
                 "CUPE-3-mls7" (ph66),
                 or any Hugging Face repository id in the same layout. Downloaded on first use
                 (`hub.resolve_model`).
             lang (str): Language code for phonemization. Only overridden by `preset` while it
                 is still the default. For the std phoneme set any BCP 47 code ZerZabar
                 covers, in any case ("en", "en-GB", "pt-br", "zh-Hant", "ja"), or "rare" for a
-                language without a code here: it is aligned with mbfa-latin, or with the model
+                language without a code here: it is aligned with mbfa-fallback, or with the model
                 `model_name` gives, from IPA or from the G2P's guess; for ph66 an
                 espeak-ng code, see
                 https://github.com/espeak-ng/espeak-ng/blob/master/docs/languages.md
             phoneme_set (str, optional): "std" (default) or "ph66". "std" phonemizes with
-                ZerZabar and decodes with the p4mbfa checkpoint of the language's group;
-                "ph66" phonemizes with espeak-ng and decodes with a p3cupe checkpoint:
+                ZerZabar and decodes with the p4mbfa checkpoint of the language's group, or
+                mbfa-english for English; "ph66" phonemizes with espeak-ng and decodes with a p3cupe checkpoint:
                 CUPE-3-en for English, CUPE-3-mls7 for every other language. Left unset
                 with a `ckpt_path` or `model_name`, it is whatever that checkpoint is.
                 A language the std set cannot serve raises rather than falling back, because
@@ -526,7 +531,8 @@ class BFA:
 
     def _set_phonemizer(self, phoneme_set, lang, lang_group=None):
         """Build (or retarget) the phonemizer and adopt its label space. `lang_group`, the
-        loaded model's, decides the token list of a 'rare' language and of no other."""
+        loaded model's, decides the token list of a 'rare' language, and of any language if
+        it is the fallback model's."""
         if self.phonemizer is None or phoneme_set != self.phoneme_set:
             self.phonemizer = make_phonemizer(phoneme_set, lang, verbose=self.warn_level,
                                               lang_group=lang_group, **self._g2p_options)
@@ -1358,7 +1364,7 @@ class BFA:
         if folded:
             self._warn(f"IPA phonemes the {out['lang_group']} model has no token for, aligned "
                        f"as <unk>: {' '.join(folded)}. Another language group's model may "
-                       f"cover them (docs: phoneme-guides/gold-inventory).")
+                       f"cover them (see {_TOKENS_BY_GROUP_URL}).")
         return out
 
     def _choose_readings(self, seg, clip_wav, ts):
@@ -1592,12 +1598,13 @@ class BFA:
                         vad_track=None):
         """`nonspeech.fill_nonspeech` over one segment of `audio` (the clip, any shape)."""
         sr = self.resampler_sample_rate
-        wav = audio.float()
+        a = max(0, int(round(float(segment["start"]) * sr)))
+        b = min(audio.shape[-1], int(round(float(segment["end"]) * sr)))
+        # Cut first: `audio` is the whole recording, and this runs once per segment.
+        wav = audio[..., a:b].float()
         if wav.dim() == 2:
             wav = wav.mean(dim=0)
-        a = max(0, int(round(float(segment["start"]) * sr)))
-        b = min(wav.shape[0], int(round(float(segment["end"]) * sr)))
-        energy = _nonspeech.energy_db_per_ms(wav[a:b].cpu().numpy(), sr)
+        energy = _nonspeech.energy_db_per_ms(wav.cpu().numpy(), sr)
         noise_id = self.phoneme_label_to_id.get("noise")
         if noise_id == self.pad_class:
             noise_id = None                     # ph66: its 'noise' slot is the batch filler

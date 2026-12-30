@@ -4,7 +4,7 @@
 site_name: Bournemouth Forced Aligner
 site_url: https://speech-industry.github.io/bournemouth-forced-aligner/
 site_description: >-
-  Phoneme and word timestamps for speech in 82 languages, with no pronunciation dictionary.
+  Phoneme and word timestamps for speech in 83 languages, with no pronunciation dictionary.
 repo_url: https://github.com/speech-industry/bournemouth-forced-aligner
 repo_name: speech-industry/bournemouth-forced-aligner
 copyright: BFA is free software under the GPLv3.
@@ -81,19 +81,6 @@ nav:
       - Getting started: getting-started.md
       - Language support: language-support.md
       - Web interface: web-interface.md
-  - Phoneme guides:
-      - phoneme-guides/index.md
-      - Latin: phoneme-guides/latin.md
-      - Cyrillic: phoneme-guides/cyrillic.md
-      - Chinese (CJK): phoneme-guides/cjk.md
-      - Japanese: phoneme-guides/japanese.md
-      - Vietnamese: phoneme-guides/vietnamese.md
-      - Thai: phoneme-guides/thai_khmer.md
-      - Abjad: phoneme-guides/abjad.md
-      - Brahmic: phoneme-guides/brahmic.md
-      - Other alphabets: phoneme-guides/other_alphabetic.md
-      - Tones: phoneme-guides/tones.md
-      - Gold inventory: phoneme-guides/gold-inventory.md
   - Models and evaluation:
       - About the models: about-models.md
       - Evaluation: evaluation.md

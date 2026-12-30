@@ -158,14 +158,14 @@ BFA(
 | parameter | notes |
 |---|---|
 | `preset`, `lang` | `lang` is overridden by `preset` only while it is still the default. std takes BCP 47 / ISO 639-3 / espeak spellings ([language support](language-support.md)). ph66 takes espeak-ng codes. |
-| `model_name` | `mbfa-latin`, `mbfa-latin-benchmark`, `mbfa-latin-noEnglish`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic`, `CUPE-3-en`, `CUPE-3-en-base`, `CUPE-3-mls7`, or a repo id. |
-| `ckpt_path` | A p4mbfa model also fixes the language group, so `lang` must belong to that group, or be `rare`. |
+| `model_name` | `mbfa-latin`, `mbfa-latin-benchmark`, `mbfa-latin-noEnglish`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic`, `mbfa-english`, `mbfa-urdu`, `mbfa-fallback`, `CUPE-3-en`, `CUPE-3-en-base`, `CUPE-3-mls7`, or a repo id. |
+| `ckpt_path` | A p4mbfa model also fixes the language group, so `lang` must belong to that group, or be `rare`. `mbfa-fallback` takes any language. |
 | `pins`, `use_dictionary`, `g2p_rules` | [How a word is read](language-support.md#how-a-word-is-read). An aligner with pins keeps a G2P instance of its own; the others share one. |
 | `duration_max` | Memory against batch size. Short segments are padded to this width, which dominates CPU time on short clips (100 TIMIT clips on a CPU in one call: 40 s at 30, 15 s at 10, identical onsets). It never truncates. |
 | `boundary_bonus_weight` | Helps boundary F1 on read speech, and hurts per-phone onset accuracy and spontaneous speech with ph66 models. See [the onset bonus](about-models.md#the-onset-bonus). |
 | `min_phone_frames` | If a segment cannot fit its text at this floor, it gets a shorter floor automatically. |
 | `low_confidence_level` | Confidence scales differ per model ([confidence](about-models.md#confidence)). |
-| `n_jobs` | Above 1, `process_segments` (and `process_sentences_batch`, `process_srt_file`) hands each batch's Viterbi to a pool of worker processes while the model runs on the next batch. Workers load no model, and the output is identical to `n_jobs=1`. It helps only when one call holds more than `batch_size` segments, or segments longer than `duration_max`, and mostly with the network on a GPU: 10 Buckeye interviews take 25 s instead of 61 s at `n_jobs=4`. On a CPU the network is the cost, and it changes little. 4 is enough except at `duration_max=10`, where 8 is a little faster. Workers are started with "spawn", so a script that sets it needs `if __name__ == "__main__":`. `close()` stops the pool. |
+| `n_jobs` | Above 1, `process_segments` (and `process_sentences_batch`, `process_srt_file`) hands each batch's Viterbi to a pool of worker processes while the model runs on the next batch. Workers load no model, and the output is identical to `n_jobs=1`. It helps only when one call holds more than `batch_size` segments, or segments longer than `duration_max`, and mostly with the network on a GPU: 10 Buckeye interviews take 32 s instead of 64 s at `n_jobs=4`. On a CPU the network is the cost, and it changes little. 4 is enough. Workers are started with "spawn", so a script that sets it needs `if __name__ == "__main__":`. `close()` stops the pool. |
 
 ### Methods
 
@@ -183,7 +183,7 @@ BFA(
 | `pin(word, ipa)` / `unpin(word)` | (std) Fix the pronunciation of a word in the current language, or undo it. |
 | `extract_timestamps_from_segment_batch(wavs, wav_lens, phoneme_sequences, ...)` | The low-level call: padded waveforms + id sequences → 7-tuples `(id, start_frame, end_frame, target_idx, confidence, start_ms, end_ms)`. |
 | `load_model(preset=..., model_name=None, ckpt_path=None)` | Switch model, and the language if none was given explicitly. |
-| `phonemizer.set_backend(language=...)` | Switch language within the current language group (std) or espeak voice (ph66). |
+| `phonemizer.set_backend(language=...)` | Switch language within the current language group (std) or espeak voice (ph66). The model stays: from English (`mbfa-english`) use `load_model(preset=...)`. |
 | `detect_speech_segments(wav)` | The energy VAD: `[(start_s, end_s), ...]`. |
 | `convert_to_textgrid(result, output_file=None, include_confidence=False, xmax=None, extra_tiers=None)` | Praat TextGrid with phoneme, word and group tiers over every segment, gaps as empty intervals. Returns the string when `output_file` is None. |
 | `plot_mel_alignment(result, wav, save_path, ...)` | Mel spectrogram with the alignment drawn on it. |
@@ -225,7 +225,7 @@ r["pg16"]      # [7, 2, 14, 2, 8, 13, 5]
     "tone": [...], "stress": [...], "length": [...],
     "phoneme_ts": [
       {"phoneme_id": 22, "phoneme_label": "b", "ipa_label": "b",
-       "start_ms": 0.0, "end_ms": 52.5, "confidence": 0.89,
+       "start_ms": 0.0, "end_ms": 57.5, "confidence": 0.23,
        "target_seq_idx": 0, "index": 0, "tone": 0, "stress": 0, "length": 0}
     ],
     "group_ts": [{"group_id": 5, "group_label": "stop_voiced", "start_ms": 0.0, "end_ms": 52.5, "confidence": 0.46, "target_seq_idx": 0, "index": 0}],
@@ -452,7 +452,8 @@ release. One G2P instance is shared per (release, device, cache size). Each `pro
 reads all of its segments' new words together first, in batches.
 
 A repository updated on the Hub is **not** picked up by a machine that already has it cached.
-Delete it from the cache to refresh.
+Delete it from the cache to refresh. The exception is a cached `mbfa-latin` or `mbfa-abjad` of
+BFA 2.2 (`hub.REPLACED`): 2.3 downloads those two again, once, and offline uses the old copy with a warning.
 
 ## Testing
 
@@ -527,6 +528,13 @@ after uploading models. Models a released library cannot load must not go to `ma
 `tests/test_zerzabar.py` is what a release has to pass. Its token tables are frozen: if they fail, fix
 ZerZabar, not the test. Every released mbfa model decodes exactly those lists. The tests check what
 the G2P says, not how well it aligns, so after a larger G2P change also run `evaluation/`.
+
+If `tests/test_guides.py` fails after an upgrade, a token list changed: refresh the web interface's phoneme guides from a
+ZerZabar checkout.
+
+```bash
+python scripts/build_phoneme_guides.py --fleurs tmp/fleurs --download --json <BFA>/web_interface/static/guides
+```
 
 ### A decoder change
 

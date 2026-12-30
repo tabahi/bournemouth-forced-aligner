@@ -10,7 +10,7 @@ def example_audio_timestamps():
     audio_path = "examples/samples/audio/109867__timkahn__butterfly.wav"
 
     # Using language preset (recommended) - picks the model for the language. This is the
-    # default "std" phoneme set (ZerZabar phonemes, the mbfa-latin model); the first run
+    # default "std" phoneme set (ZerZabar phonemes, the mbfa-english model); the first run
     # downloads the model (~55 MB) and the G2P model (~100 MB) from Hugging Face, once.
     extractor = BFA(preset="en-us", duration_max=10, device='cpu')
 

@@ -52,7 +52,7 @@ GEOMETRY_KEYS = ('sample_rate', 'window_size_ms', 'window_stride_ms')
 def _random_model(lang_group):
     torch.manual_seed(0)
     return MbfaCNN(input_wav_length=1920, n_phg=15, lang_group=lang_group,
-                   n_tokens=LGI.n_tokens(lang_group), n_tones=22)
+                   n_tokens=len(G.tokens_of(lang_group)), n_tones=22)
 
 
 def make_checkpoint(path, lang_group='latin'):
@@ -61,7 +61,7 @@ def make_checkpoint(path, lang_group='latin'):
     torch.save({
         'model_config': model.save_config_state_dict(),
         'hyper_parameters': dict(DECODER_HP, lang_group=lang_group,
-                                 n_tokens=LGI.n_tokens(lang_group)),
+                                 n_tokens=len(G.tokens_of(lang_group))),
         'state_dict': {f'model.{k}': v for k, v in model.state_dict().items()},
     }, path)
     return path
@@ -83,7 +83,7 @@ def make_release(directory, lang_group='latin', tokens=None, **config_overrides)
         'geometry': {k: DECODER_HP[k] for k in GEOMETRY_KEYS},
         'decoder': {k: v for k, v in DECODER_HP.items() if k not in GEOMETRY_KEYS},
         'labels': {'lang_group': lang_group,
-                   'tokens': list(tokens if tokens is not None else LGI.tokens(lang_group)),
+                   'tokens': list(tokens if tokens is not None else G.tokens_of(lang_group)),
                    'gold_fingerprint': LGI.gold_fingerprint()},
         'training': {'experiment': 'test'},
     }
@@ -130,7 +130,7 @@ class TestStdPresets:
     @pytest.mark.parametrize("asked, code", [
         ("en-us", "en"), ("en", "en"), ("EN-US", "en"), ("en-gb", "en-GB"),
         ("pt-br", "pt-BR"), ("cmn", "zh"), ("zh-tw", "zh-Hant"), ("deu", "de"),
-        ("fr-be", "fr"), ("en-gb-x-rp", "en-GB"),
+        ("fr-be", "fr"), ("en-gb-x-rp", "en-GB"), ("ps", "ps"), ("PUS", "ps"),
     ])
     def test_spellings_normalise(self, asked, code):
         assert presets.normalize_std_lang(asked)[0] == code
@@ -148,11 +148,23 @@ class TestStdPresets:
         assert note and "de-at" in note
 
     def test_language_decides_the_checkpoint(self):
-        for lang, group in (("en-us", "latin"), ("de", "latin"), ("ru", "cyrillic"),
+        for lang, group in (("ang", "latin"), ("de", "latin"), ("ru", "cyrillic"),
                             ("zh", "cjk"), ("yue", "cjk"), ("ja", "japanese")):
             model_name, _code, got, _note = presets.get_std_preset(lang)
             assert got == group
             assert model_name == presets.P4MBFA_MODELS[group]
+
+    def test_english_has_a_model_of_its_own(self):
+        for lang in ("en-us", "en", "en-GB", "en-gb-scotland", "eng"):
+            model_name, _code, group, _note = presets.get_std_preset(lang)
+            assert (model_name, group) == ("mbfa-english", "latin"), lang
+
+    def test_pashto_has_no_charsiu_tag_but_is_covered(self):
+        assert presets.get_std_preset("pus") == ("mbfa-abjad", "ps", "abjad", None)
+        code, note = presets.normalize_std_lang("ps-AF")
+        assert code == "ps" and "ps-AF" in note
+        assert "ps" in presets.std_languages()["abjad"]
+        assert StdPhonemizer("ps").lang_group == "abjad"
 
     def test_uncovered_language_names_the_way_out(self):
         with pytest.raises(presets.UnsupportedLanguageError, match="ph66"):
@@ -161,7 +173,7 @@ class TestStdPresets:
     def test_rare_is_any_other_language(self):
         for asked in ("rare", "unknown", "und", "RARE"):
             model, code, group, note = presets.get_std_preset(asked)
-            assert (model, code, group) == ("mbfa-latin", "rare", "latin")
+            assert (model, code, group) == ("mbfa-fallback", "rare", "fallback")
             assert "model_name" in note                # how to pick a closer model
         with pytest.raises(presets.UnsupportedLanguageError, match="rare"):
             presets.get_std_preset("lv")               # never silently
@@ -207,6 +219,19 @@ class TestStdInventory:
             assert inv.n_classes == LGI.n_tokens(group)
             assert inv.n_groups == 15
             assert inv.name == f"std/{group}"
+
+    def test_the_fallback_model_takes_the_gold_tokens_of_any_language(self):
+        inv = std_inventory(G.FALLBACK_GROUP)
+        assert inv.tokens == list(PI.TOKENS) and (inv.pad_id, inv.sil_id) == (0, 1)
+        for lang in ("en", "ur", "rare"):
+            p = StdPhonemizer(lang, lang_group=G.FALLBACK_GROUP)
+            d = p.phonemize_gold(gold_segment(HELLO_WORLD))
+            assert d["local_ph"] == d["gold_ph"] and d["n_folded"] == 0
+            assert d["lang_group"] == G.FALLBACK_GROUP
+        p.set_backend("de")                          # another language, the same model
+        assert p.lang_group == G.FALLBACK_GROUP
+        p.set_backend("de", "latin")                 # a latin model was loaded instead
+        assert p.lang_group == "latin"
 
     def test_every_token_has_a_group(self):
         inv = std_inventory("latin")
@@ -459,6 +484,21 @@ class TestStdAligner:
         a.load_model(ckpt_path=latin_ckpt)              # another group's model, same language
         assert (a.lang, a.inventory.name) == ("rare", "std/latin")
 
+    def test_the_fallback_model_aligns_any_language(self, latin_ckpt, tmp_path, monkeypatch):
+        monkeypatch.setenv("BFA_MODEL_DIR", str(tmp_path))
+        make_release(str(tmp_path / "mbfa-fallback"), lang_group="fallback")
+        a = BFA(lang="rare", device="cpu")               # its default model
+        assert (a.lang, a.inventory.name) == ("rare", "std/fallback")
+        seg = {"start": 0.0, "end": 2.0, "ipa": "ʕala"}
+        out = a.process_segments([{"segments": [seg]}], [torch.randn(1, 32000)])[0]
+        assert out["segments"][0]["ipa_source"] == ["ipa"]
+        a.load_model(ckpt_path=latin_ckpt)               # and back to a group's model
+        assert a.inventory.name == "std/latin"
+        b = BFA(model_name="mbfa-fallback", lang="ru", device="cpu")
+        assert (b.lang, b.inventory.name) == ("ru", "std/fallback")
+        b.phonemizer.set_backend(language="fr")          # same model, so the same tokens
+        assert b.phonemizer.inventory.name == "std/fallback"
+
     def test_old_language_spellings_are_accepted(self, latin_ckpt):
         a = BFA(ckpt_path=latin_ckpt, lang="pt-br", device="cpu")
         assert a.lang == "pt-BR"
@@ -698,10 +738,11 @@ class TestHub:
         assert set(presets.P4MBFA_MODELS.values()) <= set(presets.MODELS)
         for name in (presets.P3CUPE_EN, presets.P3CUPE_EN_BASE, presets.P3CUPE_MLS7):
             assert presets.MODELS[name] == "ph66"
+        assert presets.MODELS[presets.MBFA_FALLBACK] == "std"
         assert presets.ph66_model("en-gb") == presets.P3CUPE_EN
         assert presets.ph66_model("de") == presets.P3CUPE_MLS7
         assert presets.MODELS[presets.MBFA_LATIN_BENCHMARK] == "std"
-        assert presets.get_std_preset("en-us")[0] == "mbfa-latin"
+        assert set(presets.LANGUAGE_MODELS.values()) <= set(presets.MODELS)
 
     def test_model_is_found_in_the_model_dir(self, tmp_path, monkeypatch):
         monkeypatch.setenv("BFA_MODEL_DIR", str(tmp_path))

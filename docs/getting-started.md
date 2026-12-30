@@ -25,7 +25,7 @@ balign recording.wav "the words spoken in the recording" --preset=en-us --textgr
 
 BFA also writes `recording.vs.json` next to the audio, with the same times and more detail.
 
-The first run downloads the models, about 1.3 GB in all, once. After that BFA works offline.
+The first run downloads the models for the language, about 165 MB for English, once. After that BFA works offline.
 
 To try it on a recording that comes with BFA, download
 [butterfly.wav](../examples/samples/audio/109867__timkahn__butterfly.wav) and run:
@@ -35,14 +35,14 @@ balign butterfly.wav "butterfly" --preset=en-us --textgrid=butterfly.TextGrid
 ```
 
 ```text
-  b   →    0 ms –  52 ms  (confidence: 0.89)
-  ə   →   52 ms – 168 ms  (confidence: 0.09)
-  t   →  168 ms – 258 ms  (confidence: 0.05)
-  ɝ   →  258 ms – 351 ms  (confidence: 0.01)
-  f   →  351 ms – 498 ms  (confidence: 0.28)
-  ɫ   →  498 ms – 572 ms  (confidence: 0.11)
-  a   →  572 ms – 826 ms  (confidence: 0.94)
-  ɪ   →  826 ms – 982 ms  (confidence: 0.25)
+  b   →    0 ms –  58 ms  (confidence: 0.23)
+  ə   →   58 ms – 168 ms  (confidence: 0.29)
+  t   →  168 ms – 258 ms  (confidence: 0.22)
+  ɝ   →  258 ms – 362 ms  (confidence: 0.69)
+  f   →  362 ms – 458 ms  (confidence: 0.85)
+  ɫ   →  458 ms – 503 ms  (confidence: 0.20)
+  a   →  503 ms – 762 ms  (confidence: 0.60)
+  ɪ   →  762 ms – 902 ms  (confidence: 0.74)
 ```
 
 Phonemes are written in IPA. The confidence says how sure the model is of each phoneme. Compare
@@ -66,7 +66,7 @@ balign aufnahme.wav "guten Morgen" --preset=de --textgrid=aufnahme.TextGrid
 | `vi` Vietnamese | `th` Thai | `ar` Arabic | `fa` Persian |
 | `hi` Hindi | `ur` Urdu | `el` Greek | `sw` Swahili |
 
-That is a sample. All 82 languages, and what to know about each (tone, word segmentation), are
+That is a sample. All 83 languages, and what to know about each (tone, word segmentation), are
 on the [language support](language-support.md) page, or run `balign --list-presets`.
 Japanese, Cantonese and Thai need one extra install step, listed [below](#optional-extras).
 
@@ -174,7 +174,7 @@ BFA has two phoneme sets, each with its own models:
 
 | `phoneme_set` | Pronunciations from | Models | Languages |
 |---|---|---|---|
-| **`std`** (default) | [ZerZabar](https://github.com/tabahi/zerzabar): pronunciation dictionaries, then a neural model for other words | one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 82, with tone, stress and length labels |
+| **`std`** (default) | [ZerZabar](https://github.com/tabahi/zerzabar): pronunciation dictionaries, then a neural model for other words | `mbfa-english` for English, then one per writing system: `mbfa-latin`, `mbfa-cyrillic`, `mbfa-cjk`, `mbfa-japanese`, `mbfa-vietnamese`, `mbfa-thai`, `mbfa-abjad`, `mbfa-brahmic`, `mbfa-other-alphabetic` | 83, with tone, stress and length labels |
 | `ph66` | espeak-ng, reduced to 66 phonemes | `CUPE-3-en` (English), `CUPE-3-mls7` (everything else) | 80+, trained on English and 7 European languages |
 
 ```bash
@@ -187,8 +187,8 @@ balign recording.wav "ˈmamə | ˈmɨla" --lang=rare --ipa                 # a l
 | Python / command line | |
 |---|---|
 | `boundary_bonus_weight` / `--boundary-bonus-weight` | How strongly boundaries are pulled towards sudden changes in the sound. The default, 15, is set for conversational speech. 0 gives better onsets for individual phonemes. |
-| `duration_max=10` | Up to 2.6× faster on short clips, same result. Long segments are never cut. |
-| `n_jobs=4` | Run the alignment search in 4 worker processes when one call aligns many segments (`process_segments`, `process_srt_file`). With a GPU: 2.4× faster on long recordings. Little effect on a CPU. Same output; your script needs `if __name__ == "__main__":`. |
+| `duration_max=10` | Up to 2.9× faster on short clips, same result. Long segments are never cut. |
+| `n_jobs=4` | Run the alignment search in 4 worker processes when one call aligns many segments (`process_segments`, `process_srt_file`). With a GPU: 2× faster on long recordings. Little effect on a CPU. Same output; your script needs `if __name__ == "__main__":`. |
 | `low_confidence_level` | The confidence below which a phoneme counts as doubtful when flagging bad segments. |
 | `punctuation_sil=False` | Stop writing a pause at commas and full stops (on by default; default phoneme set only). Without it, a pause is swallowed by the phone next to it. |
 | `decoder={"word_sil": False}` | Offer a pause only at punctuation, as 2.0 did. Since 2.1 a pause may go between any two words, and breath and clicks around the speech are labelled `noise` instead of being stretched into a phone. |

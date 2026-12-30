@@ -1,7 +1,7 @@
 {
 "group": "cyrillic",
 "model": "mbfa-cyrillic",
-"source": "FLEURS dev transcripts, through bournemouth_aligner's std G2P",
+"source": "FLEURS dev transcripts, through ZerZabar",
 "note": "Soft (palatalised) consonants are tokens of their own: tʲ is not t. Place their boundaries like those of the plain consonant; the soft colour belongs to the consonant. Croatian (`hbs`, Latin script) is aligned with this model too, and its accent marks (â, ǎ, ô …) are pitch accents: separate tokens, placed like the plain vowel.",
 "lang_names": {
 "be": "Belarusian",
@@ -44,7 +44,7 @@
 "a": {
 "name": "open front unrounded vowel",
 "class": "vowel",
-"plain": "a as in Spanish “casa”. Also used for j͡a, which this model has no token of its own for",
+"plain": "a as in Spanish “casa”",
 "examples": [
 [
 "be",
@@ -58,26 +58,26 @@
 ],
 [
 "hbs",
-"na",
-"n a"
+"da",
+"d a"
 ]
 ],
 "langs": [
 [
 "be",
-12.97
+13.0
 ],
 [
 "mk",
-12.94
+12.95
 ],
 [
 "hbs",
-7.24
+7.48
 ],
 [
 "bg",
-5.68
+5.81
 ],
 [
 "sr",
@@ -85,17 +85,15 @@
 ],
 [
 "ru",
-4.09
+3.65
 ],
 [
 "kk",
-0.42
+0.37
 ]
 ],
-"also": [
-"j͡a"
-],
-"count": 20259
+"also": [],
+"count": 20147
 },
 "s": {
 "name": "voiceless alveolar fricative",
@@ -110,50 +108,50 @@
 [
 "hbs",
 "se",
-"s ê"
+"s e"
 ],
 [
-"sr",
-"se",
+"mk",
+"се",
 "s ɛ"
 ]
 ],
 "langs": [
 [
 "bg",
-5.72
+5.77
 ],
 [
 "hbs",
 4.77
 ],
 [
+"mk",
+4.67
+],
+[
 "sr",
 4.65
 ],
 [
-"mk",
-4.64
-],
-[
 "kk",
-3.86
-],
-[
-"ru",
-3.48
+3.87
 ],
 [
 "be",
+3.56
+],
+[
+"ru",
 3.42
 ],
 [
 "uk",
-2.75
+2.82
 ]
 ],
 "also": [],
-"count": 13139
+"count": 13216
 },
 "i": {
 "name": "close front unrounded vowel",
@@ -179,39 +177,35 @@
 "langs": [
 [
 "mk",
-9.71
+9.8
 ],
 [
 "bg",
-9.49
+9.52
 ],
 [
 "hbs",
-7.58
+7.66
 ],
 [
 "uk",
-6.81
+6.8
 ],
 [
 "be",
-5.01
+5.03
 ],
 [
 "sr",
-3.28
+2.98
 ],
 [
 "ru",
 2.39
-],
-[
-"kk",
-0.02
 ]
 ],
 "also": [],
-"count": 17924
+"count": 17880
 },
 "e": {
 "name": "close-mid front unrounded vowel",
@@ -225,31 +219,31 @@
 ],
 [
 "uk",
-"були",
-"b u ɫ e"
+"через",
+"t͡ʃ ɛ r e z"
 ],
 [
 "hbs",
-"koje",
-"k ô j e"
+"je",
+"j e"
 ]
 ],
 "langs": [
 [
 "kk",
-7.94
+7.95
 ],
 [
 "uk",
-7.72
+7.57
 ],
 [
 "hbs",
-5.38
+6.8
 ],
 [
 "ru",
-3.82
+3.52
 ],
 [
 "sr",
@@ -257,7 +251,7 @@
 ]
 ],
 "also": [],
-"count": 9953
+"count": 10310
 },
 "n": {
 "name": "alveolar nasal",
@@ -265,14 +259,14 @@
 "plain": "n",
 "examples": [
 [
-"kk",
-"және",
-"ʒ æ n e"
-],
-[
 "bg",
 "на",
 "n a"
+],
+[
+"kk",
+"және",
+"ʒ æ n e"
 ],
 [
 "mk",
@@ -282,40 +276,40 @@
 ],
 "langs": [
 [
+"bg",
+6.81
+],
+[
 "kk",
 6.78
 ],
 [
-"bg",
-6.73
-],
-[
 "mk",
-6.46
+6.54
 ],
 [
 "sr",
-5.86
+5.87
 ],
 [
 "hbs",
-5.85
+5.84
 ],
 [
 "be",
-5.73
+5.77
 ],
 [
 "uk",
-4.63
+4.62
 ],
 [
 "ru",
-4.24
+4.28
 ]
 ],
 "also": [],
-"count": 18361
+"count": 18406
 },
 "t": {
 "name": "voiceless alveolar stop",
@@ -341,7 +335,7 @@
 "langs": [
 [
 "mk",
-8.42
+8.49
 ],
 [
 "kk",
@@ -349,15 +343,15 @@
 ],
 [
 "hbs",
-5.09
+5.16
 ],
 [
 "sr",
-4.68
+4.69
 ],
 [
 "ru",
-4.4
+4.33
 ],
 [
 "uk",
@@ -365,15 +359,15 @@
 ],
 [
 "be",
-3.76
+3.78
 ],
 [
 "bg",
-3.44
+3.4
 ]
 ],
 "also": [],
-"count": 15727
+"count": 15695
 },
 "l": {
 "name": "alveolar lateral approximant",
@@ -383,12 +377,12 @@
 [
 "sr",
 "bilo",
-"b i l o"
+"b ɪ l o"
 ],
 [
 "hbs",
 "ili",
-"î l i"
+"i l i"
 ],
 [
 "bg",
@@ -399,7 +393,7 @@
 "langs": [
 [
 "sr",
-3.41
+3.4
 ],
 [
 "hbs",
@@ -407,7 +401,7 @@
 ],
 [
 "bg",
-1.91
+1.84
 ],
 [
 "mk",
@@ -419,7 +413,7 @@
 ]
 ],
 "also": [],
-"count": 4015
+"count": 3979
 },
 "k": {
 "name": "voiceless velar stop",
@@ -445,7 +439,7 @@
 "langs": [
 [
 "mk",
-3.68
+3.7
 ],
 [
 "sr",
@@ -453,31 +447,31 @@
 ],
 [
 "hbs",
-3.55
+3.52
 ],
 [
 "be",
-3.24
+3.25
 ],
 [
 "bg",
-3.08
+3.05
 ],
 [
 "uk",
-3.02
+3.01
 ],
 [
 "kk",
-2.9
+2.88
 ],
 [
 "ru",
-2.58
+2.7
 ]
 ],
 "also": [],
-"count": 10079
+"count": 10080
 },
 "o": {
 "name": "close-mid back rounded vowel",
@@ -490,14 +484,14 @@
 "o d"
 ],
 [
-"bg",
-"от",
-"o t̪"
-],
-[
 "hbs",
 "kao",
 "k â o"
+],
+[
+"bg",
+"от",
+"o t̪"
 ]
 ],
 "langs": [
@@ -506,16 +500,16 @@
 9.47
 ],
 [
-"bg",
-5.74
+"hbs",
+5.31
 ],
 [
-"hbs",
-5.21
+"bg",
+5.0
 ],
 [
 "ru",
-3.41
+3.28
 ],
 [
 "kk",
@@ -523,7 +517,7 @@
 ],
 [
 "be",
-1.97
+2.0
 ],
 [
 "uk",
@@ -531,7 +525,7 @@
 ]
 ],
 "also": [],
-"count": 10645
+"count": 10299
 },
 "r": {
 "name": "alveolar trill",
@@ -539,14 +533,14 @@
 "plain": "a rolled r",
 "examples": [
 [
-"hbs",
-"prema",
-"p r ě m a"
-],
-[
 "sr",
 "temperature",
 "t ɛ m p ɛ r ɐ t ʊ r ɛ"
+],
+[
+"hbs",
+"prema",
+"p r ê m a"
 ],
 [
 "be",
@@ -556,36 +550,36 @@
 ],
 "langs": [
 [
-"hbs",
-4.8
+"sr",
+4.83
 ],
 [
-"sr",
-4.78
+"hbs",
+4.77
 ],
 [
 "be",
-4.31
+4.38
 ],
 [
 "uk",
-4.26
+4.27
 ],
 [
 "bg",
-4.1
-],
-[
-"ru",
-3.1
+4.16
 ],
 [
 "mk",
-3.07
+3.18
+],
+[
+"ru",
+3.05
 ]
 ],
 "also": [],
-"count": 11054
+"count": 11110
 },
 "m": {
 "name": "bilabial nasal",
@@ -595,7 +589,7 @@
 [
 "hbs",
 "može",
-"m ô ʒ e"
+"m o ʒ e"
 ],
 [
 "sr",
@@ -605,7 +599,7 @@
 [
 "uk",
 "потім",
-"p o tʲ i m"
+"p ɔ tʲ i m"
 ]
 ],
 "langs": [
@@ -623,7 +617,7 @@
 ],
 [
 "be",
-2.78
+2.79
 ],
 [
 "kk",
@@ -631,19 +625,19 @@
 ],
 [
 "mk",
-2.24
-],
-[
-"bg",
-2.14
+2.26
 ],
 [
 "ru",
-2.12
+2.14
+],
+[
+"bg",
+2.13
 ]
 ],
 "also": [],
-"count": 8330
+"count": 8327
 },
 "d": {
 "name": "voiced alveolar stop",
@@ -673,19 +667,19 @@
 ],
 [
 "sr",
-3.26
+3.25
 ],
 [
 "be",
-3.23
+3.25
 ],
 [
 "mk",
-2.89
+2.91
 ],
 [
 "hbs",
-2.8
+2.78
 ],
 [
 "uk",
@@ -693,15 +687,15 @@
 ],
 [
 "ru",
-1.5
+1.51
 ],
 [
 "bg",
-0.77
+0.43
 ]
 ],
 "also": [],
-"count": 8468
+"count": 8312
 },
 "u": {
 "name": "close back rounded vowel",
@@ -719,47 +713,47 @@
 "u"
 ],
 [
-"sr",
-"u",
+"mk",
+"во",
 "u"
 ]
 ],
 "langs": [
 [
 "be",
-3.26
+3.27
 ],
 [
 "hbs",
 2.99
 ],
 [
-"sr",
-2.22
+"mk",
+2.8
 ],
 [
-"mk",
-2.18
+"sr",
+1.83
 ],
 [
 "uk",
-1.26
+1.25
 ],
 [
 "bg",
-1.16
+1.09
 ],
 [
 "kk",
-0.98
+0.97
 ],
 [
 "ru",
-0.82
+0.84
 ]
 ],
 "also": [],
-"count": 5932
+"count": 6058
 },
 "ɪ": {
 "name": "near-close front unrounded vowel",
@@ -768,13 +762,13 @@
 "examples": [
 [
 "ru",
-"или",
-"i lʲ ɪ"
+"не",
+"nʲ ɪ"
 ],
 [
 "sr",
 "ili",
-"i l ɪ"
+"ɪ l ɪ"
 ],
 [
 "kk",
@@ -785,19 +779,19 @@
 "langs": [
 [
 "ru",
-8.92
+9.14
 ],
 [
 "sr",
-6.46
+6.77
 ],
 [
 "kk",
-4.96
+4.91
 ],
 [
 "uk",
-2.01
+2.1
 ],
 [
 "be",
@@ -805,7 +799,7 @@
 ]
 ],
 "also": [],
-"count": 8538
+"count": 8682
 },
 "ɾ": {
 "name": "alveolar tap",
@@ -831,23 +825,19 @@
 "langs": [
 [
 "kk",
-5.96
+5.95
 ],
 [
 "mk",
-1.11
+1.03
 ],
 [
 "bg",
-0.5
-],
-[
-"sr",
-0.04
+0.44
 ]
 ],
 "also": [],
-"count": 3088
+"count": 3012
 },
 "f": {
 "name": "voiceless labiodental fricative",
@@ -856,32 +846,32 @@
 "examples": [
 [
 "ru",
-"всего",
-"f sʲ ɪ v o"
+"в",
+"f"
+],
+[
+"bg",
+"в",
+"f"
 ],
 [
 "mk",
 "всушност",
 "f s u ʃ n ɔ s t"
-],
-[
-"bg",
-"все",
-"f s ɛ"
 ]
 ],
 "langs": [
 [
 "ru",
-0.84
-],
-[
-"mk",
-0.69
+1.12
 ],
 [
 "bg",
-0.69
+1.0
+],
+[
+"mk",
+0.7
 ],
 [
 "sr",
@@ -905,12 +895,12 @@
 ]
 ],
 "also": [],
-"count": 1483
+"count": 1722
 },
 "j": {
 "name": "palatal approximant",
 "class": "glide",
-"plain": "y as in “yes”. Also used for j͡a, which this model has no token of its own for",
+"plain": "y as in “yes”",
 "examples": [
 [
 "ru",
@@ -920,7 +910,7 @@
 [
 "hbs",
 "je",
-"j ê"
+"j e"
 ],
 [
 "kk",
@@ -931,15 +921,15 @@
 "langs": [
 [
 "ru",
-4.21
+4.26
 ],
 [
 "hbs",
-3.84
+3.85
 ],
 [
 "kk",
-3.55
+3.64
 ],
 [
 "sr",
@@ -947,25 +937,23 @@
 ],
 [
 "uk",
-2.61
+2.66
 ],
 [
 "be",
-2.14
+2.29
 ],
 [
 "mk",
-2.04
+2.07
 ],
 [
 "bg",
-1.4
+1.42
 ]
 ],
-"also": [
-"j͡a"
-],
-"count": 8883
+"also": [],
+"count": 9023
 },
 "ə": {
 "name": "mid central vowel (schwa)",
@@ -979,39 +967,35 @@
 ],
 [
 "ru",
-"это",
-"ɛ t ə"
+"на",
+"n ə"
 ],
 [
 "bg",
-"са",
-"s ə"
+"хората",
+"x ɔ r ə t̪ ə"
 ]
 ],
 "langs": [
 [
 "kk",
-8.66
+8.73
 ],
 [
 "ru",
-7.45
+8.14
 ],
 [
 "bg",
-7.42
+7.22
 ],
 [
 "sr",
-0.12
-],
-[
-"uk",
-0.01
+0.09
 ]
 ],
 "also": [],
-"count": 9662
+"count": 9831
 },
 "b": {
 "name": "voiced bilabial stop",
@@ -1037,7 +1021,7 @@
 "langs": [
 [
 "kk",
-2.29
+2.28
 ],
 [
 "uk",
@@ -1045,7 +1029,7 @@
 ],
 [
 "mk",
-1.44
+1.45
 ],
 [
 "hbs",
@@ -1057,19 +1041,19 @@
 ],
 [
 "be",
-1.33
+1.35
 ],
 [
 "bg",
-1.28
+1.27
 ],
 [
 "ru",
-1.11
+1.14
 ]
 ],
 "also": [],
-"count": 4613
+"count": 4621
 },
 "p": {
 "name": "voiceless bilabial stop",
@@ -1089,21 +1073,21 @@
 [
 "hbs",
 "prema",
-"p r ě m a"
+"p r ê m a"
 ]
 ],
 "langs": [
 [
 "sr",
-3.14
+3.15
 ],
 [
 "mk",
-3.08
+3.1
 ],
 [
 "hbs",
-2.91
+2.9
 ],
 [
 "bg",
@@ -1115,11 +1099,11 @@
 ],
 [
 "be",
-2.51
+2.53
 ],
 [
 "ru",
-2.41
+2.43
 ],
 [
 "kk",
@@ -1127,7 +1111,7 @@
 ]
 ],
 "also": [],
-"count": 8193
+"count": 8192
 },
 "ɛ": {
 "name": "open-mid front unrounded vowel",
@@ -1153,35 +1137,31 @@
 "langs": [
 [
 "mk",
-8.95
+8.98
 ],
 [
 "bg",
-8.45
+8.31
 ],
 [
 "sr",
-7.52
+7.53
 ],
 [
 "be",
-5.65
+4.91
 ],
 [
 "uk",
-1.86
+1.91
 ],
 [
 "ru",
-1.18
-],
-[
-"kk",
-0.02
+0.5
 ]
 ],
 "also": [],
-"count": 13601
+"count": 12896
 },
 "w": {
 "name": "labial-velar approximant",
@@ -1191,7 +1171,7 @@
 [
 "be",
 "ў",
-"w ɛ"
+"w"
 ],
 [
 "kk",
@@ -1200,35 +1180,31 @@
 ],
 [
 "uk",
-"вони",
-"w ɔ n ɪ"
+"в",
+"w"
 ]
 ],
 "langs": [
 [
 "be",
-2.0
+2.01
 ],
 [
 "kk",
-1.8
+1.82
 ],
 [
 "uk",
-0.78
-],
-[
-"hbs",
-0.02
+1.04
 ]
 ],
 "also": [],
-"count": 1966
+"count": 2051
 },
 "ɑ": {
 "name": "open back unrounded vowel",
 "class": "vowel",
-"plain": "a as in “father”. Also used for ɑʲ, which this model has no token of its own for",
+"plain": "a as in “father”",
 "examples": [
 [
 "kk",
@@ -1249,25 +1225,23 @@
 "langs": [
 [
 "kk",
-12.64
+12.67
 ],
 [
 "be",
-5.33
+5.41
 ],
 [
 "uk",
-4.96
+4.85
 ],
 [
 "sr",
 1.05
 ]
 ],
-"also": [
-"ɑʲ"
-],
-"count": 9604
+"also": [],
+"count": 9601
 },
 "v": {
 "name": "voiced labiodental fricative",
@@ -1275,49 +1249,53 @@
 "plain": "v",
 "examples": [
 [
+"sr",
+"verovatno",
+"v ɛ r o v ɐ t n o"
+],
+[
 "mk",
-"во",
-"v ɔ"
+"возрасни",
+"v ɔ z r a s n i"
 ],
 [
 "bg",
 "в",
 "v"
-],
-[
-"sr",
-"verovatno",
-"v ɛ r o v ɐ t n o"
 ]
 ],
 "langs": [
 [
+"sr",
+3.63
+],
+[
 "mk",
-4.06
+3.47
 ],
 [
 "bg",
-3.69
-],
-[
-"sr",
-3.66
+3.39
 ],
 [
 "ru",
-3.32
+3.08
 ],
 [
 "be",
-2.44
+2.45
 ],
 [
 "kk",
 0.26
+],
+[
+"hbs",
+0.06
 ]
 ],
 "also": [],
-"count": 7028
+"count": 6531
 },
 "ɡ": {
 "name": "voiced velar stop",
@@ -1332,38 +1310,38 @@
 [
 "hbs",
 "mogu",
-"m ǒ ɡ u"
+"m ô ɡ u"
 ],
 [
-"kk",
-"негізгі",
-"n e ɡ ɪ z ɡ ɪ"
+"sr",
+"godine",
+"ɡ o d ɪ n ɛ"
 ]
 ],
 "langs": [
 [
 "mk",
-1.42
+1.41
 ],
 [
 "hbs",
-1.38
-],
-[
-"kk",
-1.32
+1.37
 ],
 [
 "sr",
 1.3
 ],
 [
+"kk",
+1.3
+],
+[
 "bg",
-1.17
+1.2
 ],
 [
 "ru",
-0.86
+0.87
 ],
 [
 "uk",
@@ -1371,7 +1349,7 @@
 ]
 ],
 "also": [],
-"count": 2892
+"count": 2890
 },
 "z": {
 "name": "voiced alveolar fricative",
@@ -1381,7 +1359,7 @@
 [
 "be",
 "з",
-"z ɛ"
+"z"
 ],
 [
 "hbs",
@@ -1405,15 +1383,15 @@
 ],
 [
 "uk",
-1.97
+1.9
+],
+[
+"bg",
+1.89
 ],
 [
 "sr",
 1.88
-],
-[
-"bg",
-1.87
 ],
 [
 "mk",
@@ -1421,7 +1399,7 @@
 ],
 [
 "ru",
-1.25
+1.4
 ],
 [
 "kk",
@@ -1429,7 +1407,7 @@
 ]
 ],
 "also": [],
-"count": 5614
+"count": 5647
 },
 "ʔ": {
 "name": "glottal stop",
@@ -1458,8 +1436,8 @@
 "examples": [
 [
 "mk",
-"во",
-"v ɔ"
+"од",
+"ɔ t"
 ],
 [
 "uk",
@@ -1469,13 +1447,13 @@
 [
 "bg",
 "много",
-"m n ɔ ɡ o"
+"m n ɔ ɡ ɔ"
 ]
 ],
 "langs": [
 [
 "mk",
-10.65
+10.11
 ],
 [
 "uk",
@@ -1483,7 +1461,7 @@
 ],
 [
 "bg",
-1.56
+1.62
 ],
 [
 "be",
@@ -1491,7 +1469,7 @@
 ]
 ],
 "also": [],
-"count": 8547
+"count": 8300
 },
 "ŋ": {
 "name": "velar nasal",
@@ -1504,14 +1482,14 @@
 "e ŋ"
 ],
 [
-"bg",
-"inc",
-"i ŋ k"
-],
-[
 "sr",
 "jedinke",
 "j e d ɪ ŋ k ɛ"
+],
+[
+"mk",
+"конгресменката",
+"k ɔ ŋ ɡ r ɛ s m ɛ ŋ k a t a"
 ]
 ],
 "langs": [
@@ -1520,20 +1498,20 @@
 1.3
 ],
 [
-"bg",
-0.1
-],
-[
 "sr",
 0.1
 ],
 [
 "mk",
-0.1
+0.09
+],
+[
+"bg",
+0.05
 ]
 ],
 "also": [],
-"count": 633
+"count": 604
 },
 "ʊ": {
 "name": "near-close back rounded vowel",
@@ -1542,40 +1520,40 @@
 "examples": [
 [
 "uk",
-"стверджують",
-"s t ʋ ɛ r d͡ʒ ʊ j ʊ tʲ"
+"були",
+"b ʊ ɫ ɪ"
 ],
 [
 "sr",
-"nisu",
-"n i s ʊ"
+"su",
+"s ʊ"
 ],
 [
 "ru",
 "поскольку",
-"p ɐ s k o k ʊ"
+"p ɐ s k o lʲ k ʊ"
 ]
 ],
 "langs": [
 [
 "uk",
-3.11
+3.04
 ],
 [
 "sr",
-2.43
+2.81
 ],
 [
 "ru",
-1.82
+1.83
 ],
 [
 "kk",
-0.62
+0.61
 ]
 ],
 "also": [],
-"count": 2710
+"count": 2785
 },
 "ʃ": {
 "name": "voiceless postalveolar fricative",
@@ -1601,7 +1579,7 @@
 "langs": [
 [
 "bg",
-2.15
+2.17
 ],
 [
 "kk",
@@ -1613,7 +1591,7 @@
 ],
 [
 "mk",
-1.11
+1.12
 ],
 [
 "sr",
@@ -1621,11 +1599,11 @@
 ],
 [
 "hbs",
-0.8
+0.84
 ]
 ],
 "also": [],
-"count": 2913
+"count": 2936
 },
 "ɯ": {
 "name": "close back unrounded vowel",
@@ -1645,26 +1623,16 @@
 "sr",
 "којих",
 "k o j ɪ h"
-],
-[
-"bg",
-"nhk",
-"ɛ n ɛ h k ɛ"
-],
-[
-"uk",
-"nhk",
-"ɛ n h ɛ k"
 ]
 ],
 "langs": [
 [
 "sr",
-0.45
+0.46
 ]
 ],
 "also": [],
-"count": 133
+"count": 126
 },
 "ʁ": {
 "name": "voiced uvular fricative",
@@ -1692,30 +1660,30 @@
 ],
 [
 "ru",
-"к",
-"kʲ ɪ ɫ ɐ mʲ e t r"
+"от",
+"ɐ t"
 ]
 ],
 "langs": [
 [
 "sr",
-5.87
+6.06
 ],
 [
 "uk",
-5.8
+5.9
 ],
 [
 "ru",
-5.23
+5.28
 ],
 [
 "bg",
-1.22
+1.29
 ]
 ],
 "also": [],
-"count": 6232
+"count": 6341
 },
 "x": {
 "name": "voiceless velar fricative",
@@ -1741,15 +1709,15 @@
 "langs": [
 [
 "be",
-1.39
+1.4
 ],
 [
 "uk",
-1.3
+1.31
 ],
 [
 "ru",
-1.12
+1.14
 ],
 [
 "hbs",
@@ -1773,7 +1741,7 @@
 ]
 ],
 "also": [],
-"count": 2321
+"count": 2331
 },
 "æ": {
 "name": "near-open front unrounded vowel",
@@ -1789,11 +1757,6 @@
 "ru",
 "является",
 "j ɪ v lʲ æ j ɪ t͡s ə"
-],
-[
-"sr",
-"cvetanja",
-"t͡s v ɛ t æ ɲ ɐ"
 ]
 ],
 "langs": [
@@ -1803,15 +1766,11 @@
 ],
 [
 "ru",
-0.3
-],
-[
-"sr",
-0.18
+0.29
 ]
 ],
 "also": [],
-"count": 493
+"count": 439
 },
 "ɫ": {
 "name": "velarised alveolar lateral",
@@ -1826,7 +1785,7 @@
 [
 "uk",
 "були",
-"b u ɫ e"
+"b ʊ ɫ ɪ"
 ],
 [
 "mk",
@@ -1841,7 +1800,7 @@
 ],
 [
 "uk",
-2.0
+2.01
 ],
 [
 "mk",
@@ -1849,15 +1808,15 @@
 ],
 [
 "ru",
-1.58
+1.51
 ],
 [
 "bg",
-1.23
+1.28
 ]
 ],
 "also": [],
-"count": 4316
+"count": 4309
 },
 "q": {
 "name": "voiceless uvular stop",
@@ -1873,7 +1832,7 @@
 "langs": [
 [
 "kk",
-2.77
+2.76
 ]
 ],
 "also": [],
@@ -1903,7 +1862,7 @@
 "langs": [
 [
 "kk",
-1.8
+1.79
 ],
 [
 "uk",
@@ -1911,15 +1870,15 @@
 ],
 [
 "bg",
-0.73
+0.72
 ],
 [
 "sr",
-0.67
+0.68
 ],
 [
 "mk",
-0.63
+0.64
 ],
 [
 "hbs",
@@ -1927,12 +1886,12 @@
 ]
 ],
 "also": [],
-"count": 1982
+"count": 1971
 },
 "ʂ": {
 "name": "voiceless retroflex fricative",
 "class": "fricative",
-"plain": "a hard sh with the tongue tip back (Polish “sz”). Also used for ʈ͡ʂ, which this model has no token of its own for",
+"plain": "a hard sh with the tongue tip back (Polish “sz”)",
 "examples": [
 [
 "be",
@@ -1948,17 +1907,15 @@
 "langs": [
 [
 "be",
-2.24
+2.26
 ],
 [
 "ru",
-0.89
+0.9
 ]
 ],
-"also": [
-"ʈ͡ʂ"
-],
-"count": 1438
+"also": [],
+"count": 1442
 },
 "ɣ": {
 "name": "voiced velar fricative",
@@ -1974,31 +1931,20 @@
 "langs": [
 [
 "be",
-1.72
+1.73
 ]
 ],
 "also": [],
-"count": 831
+"count": 834
 },
 "y": {
 "name": "close front rounded vowel",
 "class": "vowel",
-"plain": "ee said with rounded lips (French “tu”, German “über”)",
-"examples": [
-[
-"hbs",
-"shyamu",
-"s x y ǎ m u"
-]
-],
-"langs": [
-[
-"hbs",
-0.02
-]
-],
+"plain": "ee said with rounded lips (French “tu”, German “über”). Rare: not in the test sentences of any trained language",
+"examples": [],
+"langs": [],
 "also": [],
-"count": 7
+"count": 0
 },
 "ɨ": {
 "name": "close central unrounded vowel",
@@ -2019,15 +1965,15 @@
 "langs": [
 [
 "be",
-4.76
+4.79
 ],
 [
 "ru",
-3.26
+3.32
 ]
 ],
 "also": [],
-"count": 3596
+"count": 3604
 },
 "ħ": {
 "name": "voiceless pharyngeal fricative",
@@ -2046,22 +1992,51 @@
 [
 "ru",
 "еще",
-"j ɪ ɕ e"
+"j ɪ ɕ ɵ"
 ],
 [
 "hbs",
-"većinska",
-"ʋ ě t ɕ i n s k a"
+"budući",
+"b ǔ d u t ɕ i"
+],
+[
+"uk",
+"вай-фай",
+"ʋ ɐ i̯ ɕ f ɑ i̯"
 ]
 ],
 "langs": [
 [
 "ru",
-0.48
+0.46
+],
+[
+"hbs",
+0.06
+],
+[
+"uk",
+0.02
+],
+[
+"bg",
+0.01
+],
+[
+"kk",
+0.01
+],
+[
+"be",
+0.01
+],
+[
+"sr",
+0.01
 ]
 ],
 "also": [],
-"count": 191
+"count": 232
 },
 "ɲ": {
 "name": "palatal nasal",
@@ -2087,7 +2062,7 @@
 "langs": [
 [
 "hbs",
-0.8
+0.79
 ],
 [
 "sr",
@@ -2099,7 +2074,7 @@
 ]
 ],
 "also": [],
-"count": 668
+"count": 666
 },
 "ɵ": {
 "name": "close-mid central rounded vowel",
@@ -2113,8 +2088,8 @@
 ],
 [
 "ru",
-"всё",
-"f sʲ ɵ"
+"еще",
+"j ɪ ɕ ɵ"
 ]
 ],
 "langs": [
@@ -2124,21 +2099,21 @@
 ],
 [
 "ru",
-0.2
+0.32
 ]
 ],
 "also": [],
-"count": 430
+"count": 474
 },
 "t͡s": {
 "name": "voiceless alveolar affricate",
 "class": "affricate",
-"plain": "ts as in “cats”. Also used for t̻͡s, which this model has no token of its own for",
+"plain": "ts as in “cats”",
 "examples": [
 [
 "be",
 "з'яўляецца",
-"zʲ ɪ w ɭ ɪ ɛ t͡s t͡s a"
+"z j ɪ w ɭ ɪ ɛ t͡s t͡s a"
 ],
 [
 "ru",
@@ -2148,21 +2123,21 @@
 [
 "hbs",
 "znanstvenici",
-"z n a n s t ʋ ě n i t͡s i"
+"z n ǎ n s t ʋ e n i t͡s i"
 ]
 ],
 "langs": [
 [
 "be",
-2.72
+2.75
 ],
 [
 "ru",
-1.11
+1.14
 ],
 [
 "hbs",
-1.1
+1.12
 ],
 [
 "sr",
@@ -2170,36 +2145,28 @@
 ],
 [
 "mk",
-0.84
+0.85
 ],
 [
 "uk",
-0.42
+0.36
 ],
 [
 "bg",
-0.38
+0.31
 ]
 ],
-"also": [
-"t̻͡s"
-],
-"count": 3109
+"also": [],
+"count": 3079
 },
 "œ": {
 "name": "open-mid front rounded vowel",
 "class": "vowel",
-"plain": "e as in “bed” said with rounded lips (French “neuf”, German “können”)",
-"examples": [
-[
-"ru",
-"number",
-"n œ m b ə r"
-]
-],
+"plain": "e as in “bed” said with rounded lips (French “neuf”, German “können”). Rare: not in the test sentences of any trained language",
+"examples": [],
 "langs": [],
 "also": [],
-"count": 3
+"count": 0
 },
 "ʉ": {
 "name": "close central rounded vowel",
@@ -2213,8 +2180,8 @@
 ],
 [
 "uk",
-"примушують",
-"p r e m u ʃ ʊ j ʉ tʲ"
+"мають",
+"m ɑ j ʉ tʲ"
 ]
 ],
 "langs": [
@@ -2224,11 +2191,11 @@
 ],
 [
 "uk",
-0.01
+0.09
 ]
 ],
 "also": [],
-"count": 96
+"count": 122
 },
 "tʲ": {
 "name": "voiceless alveolar stop, palatalised",
@@ -2243,18 +2210,18 @@
 [
 "uk",
 "потім",
-"p o tʲ i m"
+"p ɔ tʲ i m"
 ],
 [
 "bg",
 "тя",
-"tʲ a"
+"tʲ ɤ"
 ]
 ],
 "langs": [
 [
 "ru",
-1.81
+1.83
 ],
 [
 "uk",
@@ -2266,7 +2233,7 @@
 ]
 ],
 "also": [],
-"count": 1121
+"count": 1124
 },
 "lʲ": {
 "name": "alveolar lateral approximant, palatalised",
@@ -2292,7 +2259,7 @@
 "langs": [
 [
 "ru",
-2.64
+2.7
 ],
 [
 "uk",
@@ -2304,7 +2271,7 @@
 ]
 ],
 "also": [],
-"count": 1731
+"count": 1742
 },
 "sʲ": {
 "name": "voiceless alveolar fricative, palatalised",
@@ -2312,14 +2279,14 @@
 "plain": "s; palatalised: said with the tongue body raised toward the palate: a y-like colour (“soft” consonants)",
 "examples": [
 [
-"uk",
-"осіб",
-"o sʲ i b"
-],
-[
 "ru",
 "всего",
 "f sʲ ɪ v o"
+],
+[
+"uk",
+"осіб",
+"ɔ sʲ i b"
 ],
 [
 "be",
@@ -2329,11 +2296,11 @@
 ],
 "langs": [
 [
-"uk",
-1.32
+"ru",
+1.36
 ],
 [
-"ru",
+"uk",
 1.32
 ],
 [
@@ -2346,7 +2313,7 @@
 ]
 ],
 "also": [],
-"count": 1325
+"count": 1337
 },
 "nʲ": {
 "name": "alveolar nasal, palatalised",
@@ -2356,7 +2323,7 @@
 [
 "ru",
 "не",
-"nʲ e"
+"nʲ ɪ"
 ],
 [
 "uk",
@@ -2372,11 +2339,11 @@
 "langs": [
 [
 "ru",
-2.29
+2.33
 ],
 [
 "uk",
-1.86
+1.87
 ],
 [
 "be",
@@ -2388,7 +2355,7 @@
 ]
 ],
 "also": [],
-"count": 2154
+"count": 2164
 },
 "ʎ": {
 "name": "palatal lateral approximant",
@@ -2404,6 +2371,11 @@
 "sr",
 "ljudi",
 "ʎ u d ɪ"
+],
+[
+"mk",
+"љубов",
+"ʎ u b ɔ f"
 ]
 ],
 "langs": [
@@ -2417,7 +2389,7 @@
 ]
 ],
 "also": [],
-"count": 426
+"count": 434
 },
 "ɒ": {
 "name": "open back rounded vowel",
@@ -2431,7 +2403,7 @@
 "ʈ": {
 "name": "voiceless retroflex stop",
 "class": "stop",
-"plain": "t with the tongue tip curled back (Swedish and Norwegian “rt”). Also used for ʈ͡ʂ, which this model has no token of its own for",
+"plain": "t with the tongue tip curled back (Swedish and Norwegian “rt”)",
 "examples": [
 [
 "be",
@@ -2442,13 +2414,11 @@
 "langs": [
 [
 "be",
-1.31
+1.33
 ]
 ],
-"also": [
-"ʈ͡ʂ"
-],
-"count": 633
+"also": [],
+"count": 640
 },
 "rʲ": {
 "name": "alveolar trill, palatalised",
@@ -2474,7 +2444,7 @@
 "langs": [
 [
 "ru",
-1.52
+1.53
 ],
 [
 "uk",
@@ -2483,14 +2453,10 @@
 [
 "bg",
 0.09
-],
-[
-"be",
-0.04
 ]
 ],
 "also": [],
-"count": 830
+"count": 810
 },
 "t͡ʃ": {
 "name": "voiceless postalveolar affricate",
@@ -2520,11 +2486,11 @@
 ],
 [
 "hbs",
-1.04
+0.99
 ],
 [
 "mk",
-0.96
+0.97
 ],
 [
 "sr",
@@ -2536,7 +2502,7 @@
 ]
 ],
 "also": [],
-"count": 1621
+"count": 1604
 },
 "t͡ɕ": {
 "name": "voiceless alveolo-palatal affricate",
@@ -2562,7 +2528,7 @@
 "langs": [
 [
 "ru",
-1.04
+1.08
 ],
 [
 "sr",
@@ -2570,11 +2536,11 @@
 ],
 [
 "hbs",
-0.55
+0.53
 ]
 ],
 "also": [],
-"count": 771
+"count": 775
 },
 "t̪": {
 "name": "voiceless alveolar stop, dental",
@@ -2590,11 +2556,11 @@
 "langs": [
 [
 "bg",
-6.69
+6.91
 ]
 ],
 "also": [],
-"count": 2913
+"count": 3015
 },
 "c": {
 "name": "voiceless palatal stop",
@@ -2610,16 +2576,16 @@
 "langs": [
 [
 "mk",
-0.27
+0.26
 ]
 ],
 "also": [],
-"count": 119
+"count": 116
 },
 "ɭ": {
 "name": "retroflex lateral approximant",
 "class": "lateral",
-"plain": "l with the tongue tip curled back. Also used for ɭʲ, which this model has no token of its own for",
+"plain": "l with the tongue tip curled back",
 "examples": [
 [
 "be",
@@ -2630,12 +2596,10 @@
 "langs": [
 [
 "be",
-3.71
+3.73
 ]
 ],
-"also": [
-"ɭʲ"
-],
+"also": [],
 "count": 1796
 },
 "mʲ": {
@@ -2645,8 +2609,8 @@
 "examples": [
 [
 "ru",
-"к",
-"kʲ ɪ ɫ ɐ mʲ e t r"
+"время",
+"v rʲ e mʲ ə"
 ],
 [
 "be",
@@ -2662,11 +2626,11 @@
 "langs": [
 [
 "ru",
-1.1
+1.01
 ],
 [
 "be",
-0.61
+0.62
 ],
 [
 "uk",
@@ -2678,7 +2642,7 @@
 ]
 ],
 "also": [],
-"count": 870
+"count": 831
 },
 "ʐ": {
 "name": "voiced retroflex fricative",
@@ -2699,7 +2663,7 @@
 "langs": [
 [
 "ru",
-0.96
+0.97
 ],
 [
 "be",
@@ -2733,7 +2697,7 @@
 "langs": [
 [
 "ru",
-0.8
+0.82
 ],
 [
 "be",
@@ -2745,7 +2709,7 @@
 ]
 ],
 "also": [],
-"count": 664
+"count": 668
 },
 "d͡ʒ": {
 "name": "voiced postalveolar affricate",
@@ -2775,7 +2739,7 @@
 ],
 [
 "mk",
-0.06
+0.05
 ],
 [
 "sr",
@@ -2784,14 +2748,10 @@
 [
 "hbs",
 0.02
-],
-[
-"kk",
-0.01
 ]
 ],
 "also": [],
-"count": 94
+"count": 91
 },
 "ʀ": {
 "name": "uvular trill",
@@ -2837,7 +2797,7 @@
 "langs": [
 [
 "ru",
-0.9
+0.92
 ],
 [
 "uk",
@@ -2849,7 +2809,7 @@
 ]
 ],
 "also": [],
-"count": 576
+"count": 575
 },
 "ɤ": {
 "name": "close-mid back unrounded vowel",
@@ -2869,7 +2829,7 @@
 ]
 ],
 "also": [],
-"count": 363
+"count": 362
 },
 "ʑ": {
 "name": "voiced alveolo-palatal fricative",
@@ -2904,7 +2864,7 @@
 "langs": [
 [
 "ru",
-0.36
+0.37
 ],
 [
 "be",
@@ -2936,7 +2896,7 @@
 ]
 ],
 "also": [],
-"count": 766
+"count": 762
 },
 "ʋ": {
 "name": "labiodental approximant",
@@ -2950,22 +2910,31 @@
 ],
 [
 "uk",
-"в",
-"ʋ"
+"ви",
+"ʋ ɪ"
+],
+[
+"sr",
+"osvežavajuće",
+"o s v ɛ ʒ ɐ ʋ ɑ j ʊ t͡ɕ ɛ"
 ]
 ],
 "langs": [
 [
 "hbs",
-3.53
+3.49
 ],
 [
 "uk",
-1.94
+1.68
+],
+[
+"sr",
+0.01
 ]
 ],
 "also": [],
-"count": 1991
+"count": 1890
 },
 "kʲ": {
 "name": "voiceless velar stop, palatalised",
@@ -2974,13 +2943,13 @@
 "examples": [
 [
 "ru",
-"к",
-"kʲ ɪ ɫ ɐ mʲ e t r"
+"языке",
+"j ɪ z ɨ kʲ e"
 ],
 [
 "uk",
 "років",
-"r ɔ kʲ i u̯"
+"r o kʲ i u̯"
 ],
 [
 "bg",
@@ -2991,7 +2960,7 @@
 "langs": [
 [
 "ru",
-0.5
+0.42
 ],
 [
 "uk",
@@ -2999,7 +2968,7 @@
 ],
 [
 "bg",
-0.34
+0.33
 ],
 [
 "be",
@@ -3007,7 +2976,7 @@
 ]
 ],
 "also": [],
-"count": 487
+"count": 452
 },
 "d̪": {
 "name": "voiced alveolar stop, dental",
@@ -3023,11 +2992,11 @@
 "langs": [
 [
 "bg",
-2.03
+2.32
 ]
 ],
 "also": [],
-"count": 883
+"count": 1013
 },
 "d͡ʑ": {
 "name": "voiced alveolo-palatal affricate",
@@ -3042,7 +3011,7 @@
 [
 "hbs",
 "također",
-"t â k o d͡ʑ e r"
+"t a k ǒ d͡ʑ e r"
 ]
 ],
 "langs": [
@@ -3090,7 +3059,7 @@
 ],
 [
 "be",
-0.12
+0.11
 ],
 [
 "bg",
@@ -3098,7 +3067,7 @@
 ]
 ],
 "also": [],
-"count": 294
+"count": 287
 },
 "ɟ": {
 "name": "voiced palatal stop",
@@ -3138,7 +3107,7 @@
 [
 "ru",
 "буффало-питсбург",
-"b ʊ f a ɫ ɐ pʲ i d͡z b ʊ r k"
+"b ʊ f a ɫ ə pʲ i d͡z b ʊ r k"
 ]
 ],
 "langs": [
@@ -3152,34 +3121,27 @@
 ]
 ],
 "also": [],
-"count": 55
+"count": 53
 },
 "ɦ": {
 "name": "voiced glottal fricative",
 "class": "fricative",
-"plain": "a breathy, voiced h (Dutch and Czech h). Also used for ɦʲ, which this model has no token of its own for",
+"plain": "a breathy, voiced h (Dutch and Czech h)",
 "examples": [
 [
 "uk",
 "його",
 "j ɔ ɦ ɔ"
-],
-[
-"ru",
-"nhk",
-"ɛ n ɦ a ɡ r ə"
 ]
 ],
 "langs": [
 [
 "uk",
-1.35
+1.37
 ]
 ],
-"also": [
-"ɦʲ"
-],
-"count": 469
+"also": [],
+"count": 473
 },
 "i̯": {
 "name": "close front unrounded vowel, non-syllabic",
@@ -3188,27 +3150,18 @@
 "examples": [
 [
 "uk",
-"й",
-"i̯"
-],
-[
-"bg",
-"дейвид",
-"d ɛ i̯ v i t"
+"який",
+"j ɐ k ɪ i̯"
 ]
 ],
 "langs": [
 [
 "uk",
-0.88
-],
-[
-"bg",
-0.01
+0.83
 ]
 ],
 "also": [],
-"count": 308
+"count": 285
 },
 "zʲ": {
 "name": "voiced alveolar fricative, palatalised",
@@ -3217,8 +3170,8 @@
 "examples": [
 [
 "be",
-"з'яўляецца",
-"zʲ ɪ w ɭ ɪ ɛ t͡s t͡s a"
+"будзе",
+"b u d zʲ ɛ"
 ],
 [
 "ru",
@@ -3234,7 +3187,7 @@
 "langs": [
 [
 "be",
-0.52
+0.45
 ],
 [
 "ru",
@@ -3250,7 +3203,7 @@
 ]
 ],
 "also": [],
-"count": 435
+"count": 400
 },
 "o̝": {
 "name": "close-mid back rounded vowel, raised",
@@ -3259,18 +3212,18 @@
 "examples": [
 [
 "bg",
-"които",
-"k o i t̪ o̝"
+"като",
+"k a t o̝"
 ]
 ],
 "langs": [
 [
 "bg",
-1.8
+2.52
 ]
 ],
 "also": [],
-"count": 783
+"count": 1097
 },
 "ɡʲ": {
 "name": "voiced velar stop, palatalised",
@@ -3284,8 +3237,13 @@
 ],
 [
 "bg",
-"ги",
-"ɡʲ i"
+"агент",
+"ə ɡʲ ɛ n t"
+],
+[
+"mk",
+"г",
+"ɡʲ"
 ]
 ],
 "langs": [
@@ -3295,11 +3253,15 @@
 ],
 [
 "bg",
-0.1
+0.06
+],
+[
+"mk",
+0.02
 ]
 ],
 "also": [],
-"count": 140
+"count": 129
 },
 "ǎ": {
 "name": "open front unrounded vowel, accent ˇ (rising)",
@@ -3308,18 +3270,18 @@
 "examples": [
 [
 "hbs",
-"iako",
-"i ǎ k o"
+"nakon",
+"n ǎ k o n"
 ]
 ],
 "langs": [
 [
 "hbs",
-1.86
+2.21
 ]
 ],
 "also": [],
-"count": 696
+"count": 826
 },
 "t͡ʂ": {
 "name": "voiceless retroflex affricate",
@@ -3385,7 +3347,7 @@
 "langs": [
 [
 "ru",
-0.14
+0.15
 ],
 [
 "uk",
@@ -3397,7 +3359,7 @@
 ]
 ],
 "also": [],
-"count": 121
+"count": 122
 },
 "ǒ": {
 "name": "close-mid back rounded vowel, accent ˇ (rising)",
@@ -3406,18 +3368,18 @@
 "examples": [
 [
 "hbs",
-"koji",
-"k ǒ j i"
+"koje",
+"k ǒ j e"
 ]
 ],
 "langs": [
 [
 "hbs",
-2.03
+2.19
 ]
 ],
 "also": [],
-"count": 759
+"count": 818
 },
 "ě": {
 "name": "close-mid front unrounded vowel, accent ˇ (rising)",
@@ -3426,18 +3388,18 @@
 "examples": [
 [
 "hbs",
-"tijekom",
-"t j ě k o m"
+"rekao",
+"r ě k a o"
 ]
 ],
 "langs": [
 [
 "hbs",
-1.56
+1.64
 ]
 ],
 "also": [],
-"count": 585
+"count": 612
 },
 "ǐ": {
 "name": "close front unrounded vowel, accent ˇ (rising)",
@@ -3446,18 +3408,18 @@
 "examples": [
 [
 "hbs",
-"većina",
-"ʋ e t͡ɕ ǐ n a"
+"nisu",
+"n ǐ s u"
 ]
 ],
 "langs": [
 [
 "hbs",
-1.27
+1.47
 ]
 ],
 "also": [],
-"count": 475
+"count": 549
 },
 "χ": {
 "name": "voiceless uvular fricative",
@@ -3475,18 +3437,23 @@
 "examples": [
 [
 "hbs",
-"ili",
-"î l i"
+"biti",
+"b î t i"
+],
+[
+"uk",
+"xvi",
+"k ɐ ʋ î"
 ]
 ],
 "langs": [
 [
 "hbs",
-1.28
+1.03
 ]
 ],
 "also": [],
-"count": 477
+"count": 388
 },
 "ê": {
 "name": "close-mid front unrounded vowel, accent ˆ (falling)",
@@ -3495,18 +3462,18 @@
 "examples": [
 [
 "hbs",
-"je",
-"j ê"
+"nije",
+"n i j ê"
 ]
 ],
 "langs": [
 [
 "hbs",
-2.53
+1.02
 ]
 ],
 "also": [],
-"count": 947
+"count": 381
 },
 "ʃʲ": {
 "name": "voiceless postalveolar fricative, palatalised",
@@ -3535,18 +3502,23 @@
 "examples": [
 [
 "hbs",
-"da",
-"d â"
+"kao",
+"k â o"
+],
+[
+"bg",
+"james",
+"j â m ɛ s"
 ]
 ],
 "langs": [
 [
 "hbs",
-1.96
+1.35
 ]
 ],
 "also": [],
-"count": 731
+"count": 509
 },
 "tʼ": {
 "name": "voiceless alveolar stop, ejective",
@@ -3571,11 +3543,11 @@
 "langs": [
 [
 "mk",
-0.42
+0.43
 ]
 ],
 "also": [],
-"count": 185
+"count": 190
 },
 "xʲ": {
 "name": "voiceless velar fricative, palatalised",
@@ -3590,7 +3562,7 @@
 [
 "ru",
 "сухим",
-"s u xʲ ɪ m"
+"s ʊ xʲ i m"
 ]
 ],
 "langs": [
@@ -3620,11 +3592,11 @@
 "langs": [
 [
 "hbs",
-0.63
+0.79
 ]
 ],
 "also": [],
-"count": 235
+"count": 296
 },
 "ô": {
 "name": "close-mid back rounded vowel, accent ˆ (falling)",
@@ -3640,11 +3612,11 @@
 "langs": [
 [
 "hbs",
-1.78
+1.5
 ]
 ],
 "also": [],
-"count": 664
+"count": 563
 },
 "û": {
 "name": "close back rounded vowel, accent ˆ (falling)",
@@ -3660,11 +3632,11 @@
 "langs": [
 [
 "hbs",
-0.98
+0.81
 ]
 ],
 "also": [],
-"count": 367
+"count": 305
 },
 "uʲ": {
 "name": "close back rounded vowel, palatalised",
@@ -3727,12 +3699,12 @@
 "t͡sʲ": {
 "name": "voiceless alveolar affricate, palatalised",
 "class": "affricate",
-"plain": "ts as in “cats”; palatalised: said with the tongue body raised toward the palate: a y-like colour (“soft” consonants). Also used for t̻͡sʲ, which this model has no token of its own for",
+"plain": "ts as in “cats”; palatalised: said with the tongue body raised toward the palate: a y-like colour (“soft” consonants)",
 "examples": [
 [
 "uk",
 "році",
-"r ɔ t͡sʲ i"
+"r o t͡sʲ i"
 ],
 [
 "be",
@@ -3742,13 +3714,13 @@
 [
 "bg",
 "цяло",
-"t͡sʲ a ɫ o"
+"t͡sʲ a ɫ o̝"
 ]
 ],
 "langs": [
 [
 "uk",
-0.73
+0.8
 ],
 [
 "be",
@@ -3759,10 +3731,8 @@
 0.03
 ]
 ],
-"also": [
-"t̻͡sʲ"
-],
-"count": 402
+"also": [],
+"count": 425
 },
 "d͡ʐ": {
 "name": "voiced retroflex affricate",
@@ -3811,18 +3781,18 @@
 "examples": [
 [
 "hbs",
-"svrhu",
-"s ʋ ř x u"
+"prvi",
+"p ř v i"
 ]
 ],
 "langs": [
 [
 "hbs",
-0.05
+0.17
 ]
 ],
 "also": [],
-"count": 17
+"count": 64
 },
 "t͡sʼ": {
 "name": "voiceless alveolar affricate, ejective",
@@ -3865,8 +3835,8 @@
 ],
 [
 "bg",
-"инвазия",
-"i ɱ v a z i j ə"
+"информация",
+"i ɱ f o r m a t s i j ə"
 ]
 ],
 "langs": [
@@ -3876,20 +3846,26 @@
 ],
 [
 "bg",
-0.02
+0.04
 ]
 ],
 "also": [],
-"count": 32
+"count": 38
 },
 "t͡ʃʼ": {
 "name": "ejective postalveolar affricate",
 "class": "affricate",
-"plain": "ch said with a pop from the throat, no breath. Rare: not in the test sentences of any trained language",
-"examples": [],
+"plain": "ch said with a pop from the throat, no breath",
+"examples": [
+[
+"hbs",
+"klöckera",
+"k l t͡ʃʼ e r a"
+]
+],
 "langs": [],
 "also": [],
-"count": 0
+"count": 3
 },
 "ɣʲ": {
 "name": "voiced velar fricative, palatalised",
@@ -3927,23 +3903,18 @@
 "examples": [
 [
 "hbs",
-"prvi",
-"p r̂ ʋ i"
-],
-[
-"uk",
-"рс",
-"r̂ ə s ə"
+"vrlo",
+"ʋ r̂ l o"
 ]
 ],
 "langs": [
 [
 "hbs",
-0.22
+0.12
 ]
 ],
 "also": [],
-"count": 85
+"count": 44
 },
 "ɡʷ": {
 "name": "voiced velar stop, labialised",

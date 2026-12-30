@@ -1,22 +1,17 @@
 # Changelog
 
-## [2.3.0] - Unreleased (2.2.3)
+## [2.3.0] - 2026-12-30
 
-```bash
-# Unreleased, install from:
-pip install git+https://github.com/tabahi/bournemouth-forced-aligner
-```
+### Changed
 
-### Changedap
 - The std set's G2P is now the [ZerZabar](https://github.com/tabahi/zerzabar) library
-  (`zerzabar==0.1.4`), a pip dependency, in place of the bundled `standard_g2p` and the 1.2 GB
+  (`zerzabar>=0.1.8`), a pip dependency, in place of the bundled `standard_g2p` and the 1.2 GB
   CharsiuG2P model. Words are looked up in a pronunciation dictionary first, and a small neural
   model reads the rest. There is one G2P model per language group (3-100 MB, dictionary
   included), downloaded the first time one of its languages is used.
-  - The mbfa models and their phoneme labels are unchanged. Many words get better phonemes ("the",
-    "have", "said", "through"), so alignments differ from 2.2.
-    On English, mbfa-latin's boundary F1 @25 rises by 0.3 points on both TIMIT and Buckeye
-    ([evaluation](docs/evaluation.md)).
+  - Many words get better phonemes ("the", "have", "said", "through"), so alignments differ from
+    2.2. On English this alone raised the boundary F1 @25 of 2.2's mbfa-latin by 0.3 points on both
+    TIMIT and Buckeye ([evaluation](docs/evaluation.md)).
   - Numbers, percentages and ordinals are read out, and English acronyms are spelled. A number
     stays one word in the output.
   - Quote marks around a word are no longer read as part of it.
@@ -24,17 +19,41 @@ pip install git+https://github.com/tabahi/bournemouth-forced-aligner
     "в школе" `f`), but not across a pause.
   - Romanian and Kurdish are read by ZerZabar's fallback model.
   - Output words keep the case of the transcript (`The`, not `the`).
-  - `en-GB` is read with US pronunciations: ZerZabar has no British dictionary.
+  - `en-GB` is read with US pronunciations: ZerZabar has no British dictionary. No data available with compatible licenses.
+- `mbfa-latin` is a new model, trained on the same 36 languages from the trunk of `mbfa-fallback`. F1 @25
+  goes from 74.4 to 75.8 on TIMIT and from 71.5 to 72.2 on Buckeye.
+  On the word starts of WildPhonemes it scores lower than the old model: by 4.5 points in Spanish, 4.1 in French and 2.9 in
+  English. That reference started partly from the old model's alignments, which may explain
+  some of it ([evaluation](docs/evaluation.md)).
+- English (`en-us`, `en-GB`) is aligned with the new `mbfa-english` by default; every other latin-script language still
+  with `mbfa-latin`. F1 @25 on TIMIT is 78.0, against 75.8 with `mbfa-latin`, and on Buckeye 75.4 against 72.2. On the English word
+  starts of WildPhonemes the two are level: 74.0% and 73.1% within 25 ms, difference +1.0 (−1.2 to +3.1).
+  `model_name="mbfa-latin"` keeps the old choice. An aligner made for English needs `load_model(preset="fr")` to switch to
+  French; `phonemizer.set_backend("fr")` would keep the English-only model.
+- `mbfa-abjad` is a new model with 93 tokens (new: `ɽ`, `ĩ`, `ũ`). BFA 2.2 refuses it: upgrade. It was
+  trained on Pashto in place of Central Kurdish, so Kurdish is now aligned without having been
+  trained on.
+- `mbfa-latin` and `mbfa-abjad` keep their names, so a machine that ran 2.2 has the old ones in its
+  Hugging Face cache. BFA downloads these two again, once. Offline it warns: the old `mbfa-latin`
+  still works, the old `mbfa-abjad` is refused.
 - `g2p_model_dir` is now a local folder of ZerZabar models. `$BFA_G2P_DIR` is gone (an error says so);
   use `$ZERZABAR_MODELS`.
 - `transformers` is only installed with the `[web]` extra, for Whisper. torch 2.1 or newer is needed.
-
+- The decoder's search is about 1.9× as fast as in 2.2, and filling pauses no longer converts the whole recording for every
+  segment. With a GPU, 10 Buckeye interviews take 47 s, against 76 s with the old code (`CUPE-3-en`, `duration_max=10`,
+  `n_jobs=1`). The alignments are the same.
+  
 ### Added
 - Pins, your own pronunciations: `BFA(pins=...)`, `aligner.pin(word, ipa)`, `aligner.unpin(word)`,
   `balign --pins FILE`.
 - `lang="rare"` (or `"unknown"`) for any language BFA has no code for, from IPA or from the G2P's guess
-  at the spelling. mbfa-latin aligns it, or the model you name:
+  at the spelling. mbfa-fallback aligns it, or the model you name:
   `BFA(lang="rare", model_name="mbfa-abjad")`.
+- `mbfa-fallback`, one model for every language, trained on 63 of them. It is the model of
+  `lang="rare"`; any other language takes it by name (`model_name="mbfa-fallback"`).
+- `mbfa-english`, trained on 9.1 h of English LibriTTS alone: the default for English.
+- `mbfa-urdu` (`mbfa-abjad` fine-tuned on Urdu, no better than it so far), by name only.
+- Pashto (`ps`), aligned with `mbfa-abjad`, which was trained on it. Its alignments have not been scored.
 - `use_dictionary=False` (`--no-dictionary`), `g2p_rules=False` (`--no-g2p-rules`) and `g2p_revision=`
   (`--g2p-revision`). The G2P models are not pinned: the newest on the Hub are used, unless
   `g2p_revision` names a tag or commit.
@@ -50,6 +69,17 @@ pip install git+https://github.com/tabahi/bournemouth-forced-aligner
   labels the word without its marks.
 - `tools/upgrade_zerzabar.py` moves BFA to another ZerZabar release and keeps it only if all tests
   pass.
+
+- Evaluation on [WildPhonemes](https://doi.org/10.5281/zenodo.24484757), word edges in 14 languages:
+  `evaluation/wildphonemes.py`, scores in [evaluation](docs/evaluation.md).
+- TIMIT and Buckeye scores of `mbfa-english`, the new `mbfa-latin` and `mbfa-fallback`, and the timings of 2.3.0 beside those of
+  2.0.1: with a GPU 2.3.0 takes 1.0-1.2× as long, 1.1-1.7× with `n_jobs=4`, on a CPU about the same ([evaluation](docs/evaluation.md#cost)). The
+  corrupted-transcript test and the plots are no longer on that page.
+
+- Docs: the language support page is much shorter and refers to ZerZabar's documentation for how words are read. The phoneme
+  guides and the tone guide moved to [ZerZabar](https://github.com/tabahi/zerzabar/tree/main/docs/phoneme-guides); the old
+  addresses redirect there. ZerZabar also generates them, and the copy in the web interface. The copy is up to date with ZerZabar
+  0.1.8 and now covers Pashto.
 
 ### Fixed
 - std: a phoneme aligned as two tokens (`ɔ͡ɪ` as `ɔ ɪ`) had its label written twice in the output. The
@@ -79,9 +109,9 @@ pip install git+https://github.com/tabahi/bournemouth-forced-aligner
   is one segment. The output TextGrid has the phonemes and words tiers, then the input tier
   unchanged. The reader takes Praat's long and short text formats in UTF-8 or UTF-16, with no
   new dependency.
-- Docs: [gold inventory](docs/phoneme-guides/gold-inventory.md) lists all 270 tokens, which
+- Docs: [gold inventory](https://github.com/tabahi/zerzabar/blob/main/docs/phoneme-guides/tokens-by-group.md) lists all 270 tokens, which
   language group's model has each, and how other IPA spellings are mapped onto them
-  (generated by `tools/build_gold_inventory_page.py`).
+  (generated by ZerZabar's `scripts/build_tokens_by_group.py`).
 
 ### Fixed
 - `convert_to_textgrid` (and `balign --textgrid`) wrote only the first segment of a
@@ -261,7 +291,7 @@ pip install git+https://github.com/tabahi/bournemouth-forced-aligner
   It has a **Uniform seed** mode for building reference data that favours no aligner (word
   boundaries moved a random 20–40 ms, phonemes spread evenly in each word, seed saved in the
   `.vs.json`), tooltips on every control, and a phoneme and tone guide
-  ([docs/phoneme-guides/](docs/phoneme-guides/), built by `tools/build_annotation_guides.py`).
+  ([phoneme guides](https://github.com/tabahi/zerzabar/tree/main/docs/phoneme-guides)).
   Also: **Align word** (BFA on one word alone, its labels kept), slowed playback with the pitch
   kept (WSOLA), and **SIL at pauses** (`punctuation_sil` on for the web interface's alignments).
 - `BFA.frame_posteriors(audio_wav, start_sec, end_sec)`: the model's per-frame phoneme (and
@@ -466,6 +496,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - click>=8.0.0
 - phonemizer>=3.3.0
 
+[2.3.0]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.3.0
+[2.2.1]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.2.1
 [2.2.0]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.2.0
 [2.1.0]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.1.0
 [2.0.2]: https://github.com/speech-industry/bournemouth-forced-aligner/releases/tag/v2.0.2

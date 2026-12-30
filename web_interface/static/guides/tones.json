@@ -146,7 +146,7 @@
 "55": {
 "name": "Tone 1, high level",
 "desc": "ā; yīnpíng 阴平",
-"share": 19.7,
+"share": 20.3,
 "examples": [
 [
 "一",
@@ -154,7 +154,7 @@
 ],
 [
 "它",
-"tʰ u ɔ55"
+"tʰ a55"
 ],
 [
 "中",
@@ -165,12 +165,8 @@
 "35": {
 "name": "Tone 2, rising",
 "desc": "á; yángpíng 阳平",
-"share": 26.7,
+"share": 22.3,
 "examples": [
-[
-"的",
-"d i35"
-],
 [
 "和",
 "x ɤ35"
@@ -178,18 +174,18 @@
 [
 "人",
 "ʐ ə35 n"
+],
+[
+"而",
+"a35 ɻ"
 ]
 ]
 },
 "214": {
 "name": "Tone 3, dipping",
 "desc": "ǎ; shǎngshēng 上声. Before another syllable it is often only low (21).",
-"share": 17.7,
+"share": 16.9,
 "examples": [
-[
-"了",
-"l j ɑ ʊ214"
-],
 [
 "可以",
 "kʰ ɤ214 i214"
@@ -197,13 +193,17 @@
 [
 "有",
 "j o ʊ214"
+],
+[
+"很",
+"x ə214 n"
 ]
 ]
 },
 "51": {
 "name": "Tone 4, falling",
 "desc": "à; qùshēng 去声",
-"share": 34.8,
+"share": 34.3,
 "examples": [
 [
 "在",
@@ -222,19 +222,19 @@
 "3": {
 "name": "Neutral tone",
 "desc": "qīngshēng 轻声: short and unstressed; its pitch follows the tone before it",
-"share": 1.0,
+"share": 6.2,
 "examples": [
 [
-"一个",
-"i35 ɡ ɤ3"
+"的",
+"d ɤ3"
 ],
 [
-"他们",
-"tʰ a55 m ə3 n"
+"了",
+"l ɤ3"
 ],
 [
-"男子",
-"n a35 n d͡z ɯ3"
+"地",
+"d ɤ3"
 ]
 ]
 },
@@ -242,12 +242,7 @@
 "name": "(rare)",
 "desc": "only in spelled-out letters and foreign words",
 "share": 0.0,
-"examples": [
-[
-"npws",
-"ɛ55 n b j ɑ ʊ55 ɛ5 s"
-]
-]
+"examples": []
 }
 }
 },
@@ -266,7 +261,7 @@
 "5": {
 "name": "Tone 1, high level",
 "desc": "Jyutping 1 (and the high entering tone, 7)",
-"share": 27.6,
+"share": 27.5,
 "examples": [
 [
 "的",
@@ -285,7 +280,7 @@
 "35": {
 "name": "Tone 2, high rising",
 "desc": "Jyutping 2",
-"share": 11.2,
+"share": 11.6,
 "examples": [
 [
 "影響",
@@ -297,14 +292,14 @@
 ],
 [
 "使",
-"s i35"
+"s ɐ i35"
 ]
 ]
 },
 "3": {
 "name": "Tone 3, mid level",
 "desc": "Jyutping 3 (and the mid entering tone, 8)",
-"share": 13.6,
+"share": 13.7,
 "examples": [
 [
 "世界",
@@ -323,7 +318,7 @@
 "21": {
 "name": "Tone 4, low falling",
 "desc": "Jyutping 4",
-"share": 17.6,
+"share": 17.4,
 "examples": [
 [
 "成為",
@@ -342,7 +337,7 @@
 "13": {
 "name": "Tone 5, low rising",
 "desc": "Jyutping 5",
-"share": 7.3,
+"share": 7.2,
 "examples": [
 [
 "有",
@@ -361,7 +356,7 @@
 "2": {
 "name": "Tone 6, low level",
 "desc": "Jyutping 6 (and the low entering tone, 9)",
-"share": 22.7,
+"share": 22.6,
 "examples": [
 [
 "動物",
@@ -396,7 +391,7 @@
 "33": {
 "name": "ngang, level",
 "desc": "no mark: a",
-"share": 29.0,
+"share": 30.1,
 "examples": [
 [
 "trong",
@@ -415,7 +410,7 @@
 "32": {
 "name": "huyền, low falling",
 "desc": "grave: à",
-"share": 17.2,
+"share": 17.0,
 "examples": [
 [
 "và",
@@ -434,7 +429,7 @@
 "24": {
 "name": "sắc, rising",
 "desc": "acute: á",
-"share": 13.6,
+"share": 13.4,
 "examples": [
 [
 "có",
@@ -453,7 +448,7 @@
 "45": {
 "name": "sắc, high rising (checked)",
 "desc": "acute on a syllable ending in p, t, c, ch: các, nhất",
-"share": 8.7,
+"share": 8.5,
 "examples": [
 [
 "các",
@@ -472,7 +467,7 @@
 "21": {
 "name": "nặng, low, glottalised",
 "desc": "dot below: ạ",
-"share": 16.8,
+"share": 16.6,
 "examples": [
 [
 "một",
@@ -491,7 +486,7 @@
 "312": {
 "name": "hỏi, dipping",
 "desc": "hook above: ả",
-"share": 10.2,
+"share": 10.1,
 "examples": [
 [
 "của",
@@ -510,7 +505,7 @@
 "35": {
 "name": "ngã, broken rising",
 "desc": "tilde: ã; often with a glottal break in the middle",
-"share": 4.3,
+"share": 4.2,
 "examples": [
 [
 "những",
@@ -529,21 +524,8 @@
 "3": {
 "name": "(rare)",
 "desc": "only in foreign words",
-"share": 0.1,
-"examples": [
-[
-"martelly",
-"m a r t ɛ3 l i33"
-],
-[
-"knp",
-"k a33 n p3"
-],
-[
-"auckland",
-"ă3 w k l a33 n d"
-]
-]
+"share": 0.0,
+"examples": []
 }
 }
 },
@@ -563,7 +545,7 @@
 "3": {
 "name": "mid tone",
 "desc": "siang saman",
-"share": 34.0,
+"share": 34.1,
 "examples": [
 [
 "ใน",
@@ -582,7 +564,7 @@
 "21": {
 "name": "low tone",
 "desc": "siang ek",
-"share": 22.1,
+"share": 22.4,
 "examples": [
 [
 "ต่าง",
@@ -620,7 +602,7 @@
 "45": {
 "name": "high tone",
 "desc": "siang tri",
-"share": 15.2,
+"share": 15.5,
 "examples": [
 [
 "และ",
@@ -639,7 +621,7 @@
 "114": {
 "name": "rising tone",
 "desc": "siang chattawa: starts low, then rises",
-"share": 8.8,
+"share": 8.7,
 "examples": [
 [
 "ของ",
@@ -658,40 +640,14 @@
 "33": {
 "name": "(rare)",
 "desc": "only in foreign words",
-"share": 0.5,
-"examples": [
-[
-"super-g",
-"<unk> u p ɛ33 r <unk> ɛ33"
-],
-[
-"-",
-"<unk> a33"
-],
-[
-"anna",
-"a33 n a33"
-]
-]
+"share": 0.0,
+"examples": []
 },
 "35": {
 "name": "(rare)",
 "desc": "only in foreign words",
-"share": 0.1,
-"examples": [
-[
-"jong",
-"j ɔ35 <unk>"
-],
-[
-"robin",
-"<unk> ɔ b i35 n"
-],
-[
-"range",
-"<unk> a35 ŋ"
-]
-]
+"share": 0.0,
+"examples": []
 }
 }
 }
